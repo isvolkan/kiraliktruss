@@ -1,99 +1,181 @@
+<% const varlikAdres = typeof varlik === 'function' ? varlik : (y) => y; -%>
 <%- include('_ust') %>
+<%# Çalışma ekle / düzenle (/yonetim/projeler/yeni, /:id/duzenle) — A yönü stüdyosu (y-onizleme.css).
+    Komuta: "Çalışmalar / Yeni çalışma" yolu, KAYDEDİLMEDİ, [Düzenle | Önizle] (telefon), [Bilgisayar | Telefon], (düzenlemede)
+    Sitede aç ve Sil, Geri al ve Kaydet (düzenlemede yalnız değişiklik varken görünür). Solda form (FOTOĞRAF · BİLGİLER; tür
+    açılır kutu değil; seçenekler turler tablosundan, yönetim → Türler), sağda --koyu sahnede sitenin gerçek kartı ya da çalışma sayfasının üstü
+    (iframe /yonetim/onizleme/kabuk/calisma; POST /yonetim/onizleme/calisma). Seçilen yerel fotoğraf kaydetmeden önizlemede görünür.
+    Sil ayrı formdur (düğmesi form="cal-sil" ile komutada; <dialog> onayı). -%>
 <%
-  // Alan yardımcıları: hatalı alana sınıf, aria-invalid ve hata satırına bağlantı
   const h = hatalar;
   const sinif = (ad) => 'alan' + (h[ad] ? ' hatali' : '');
   const aria = (ad) => (h[ad] ? ` aria-invalid="true" aria-describedby="${ad}-hata"` : '');
-  const kac = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const hataSatiri = (ad) => (h[ad] ? `<p class="alan-hata" id="${ad}-hata">${kac(h[ad])}</p>` : '');
   const deger = (ad) => (p[ad] === null || p[ad] === undefined ? '' : p[ad]);
-  const oneCikan = p.one_cikan === true || p.one_cikan === 'on';
-  const fotoAdres = !yeni && p.foto ? `/gorsel/${p.id}?boy=kucuk&v=${p.guncelleme ? new Date(p.guncelleme).getTime() : ''}` : '';
+  const fotoAdres = !yeni && p.foto ? gorselUrl({ id: p.id, v: new Date(p.guncelleme).getTime() }, true) : '';
+  const hataVar = Object.keys(h).length > 0;
+  const kabukAdres = '/yonetim/onizleme/kabuk/calisma?genislik=1440' + (!yeni ? '&id=' + p.id : '');
+  // Kaydet yalnız değişiklik varken görünür (düzenlemede). Yeni çalışmada ve hata dönüşünde hep görünür.
+  const gizlenir = !yeni && !hataVar ? ' data-izle-goster' : '';
 %>
-<p class="geri"><a class="bag-ok" href="/yonetim/projeler"><span class="ok ok-geri" aria-hidden="true"><%- include('../parca/ok', { yon: 'sol' }) %></span> Projeler</a></p>
-<div class="y-bas">
-  <div>
-    <p class="etiket"><%= yeni ? 'Örnek çalışma ekle' : 'Proje No. ' + p.id %></p>
-    <h1><%= baslik %></h1>
-  </div>
-</div>
-
-<%- include('_hata-ozet', { hatalar }) %>
-
-<form class="y-form beyaz-kart" method="post" action="<%= yeni ? '/yonetim/projeler' : '/yonetim/projeler/' + p.id %>" enctype="multipart/form-data" novalidate>
+<form class="y-studyo y-cal-form" method="post" action="<%= yeni ? '/yonetim/projeler' : '/yonetim/projeler/' + p.id %>" enctype="multipart/form-data" data-calisma-form data-izle data-proje-id="<%= yeni ? '' : p.id %>"<%= hataVar ? ' data-ilk-yenile' : '' %><% if (locals.kayitli) { %> data-kayitli="<%= JSON.stringify(locals.kayitli) %>"<% } %> data-onz-duzen data-gorunen="duzenle" novalidate>
   <%# Jeton dosyadan önce gelmeli: dosya 3 MB'ı aşıp yükleme kesilse de jeton okunmuş olur %>
   <input type="hidden" name="_csrf" value="<%= csrf %>">
-  <div class="y-form-iki">
-    <div class="<%= sinif('musteri') %>">
-      <label for="musteri">Müşteri <span aria-hidden="true">*</span><span class="gizli">(zorunlu)</span></label>
-      <input id="musteri" name="musteri" value="<%= deger('musteri') %>" required maxlength="100"<%- aria('musteri') %>>
-      <%- hataSatiri('musteri') %>
+
+  <div class="y-komuta">
+    <div class="y-komuta-yol">
+      <a href="/yonetim/projeler">Çalışmalar</a><span class="y-bolu" aria-hidden="true">/</span>
+      <h1><%= yeni ? 'Yeni çalışma' : 'No. ' + p.id %></h1>
     </div>
-    <div class="<%= sinif('etkinlik') %>">
-      <label for="etkinlik">Etkinlik / fuar</label>
-      <input id="etkinlik" name="etkinlik" value="<%= deger('etkinlik') %>" maxlength="120"<%- aria('etkinlik') %>>
-      <%- hataSatiri('etkinlik') %>
+    <% if (!yeni && sitede && sitede.length) { %><p class="y-komuta-ek">Sitede: <b><%= sitede.join(' · ') %></b></p><% } %>
+    <div class="y-komuta-sag">
+      <span class="y-rozet-kaydedilmedi" data-izle-durum hidden>Kaydedilmedi</span>
+      <div class="y-segment y-onz-sekmeler" role="group" aria-label="Görünüm" data-yalniz-js>
+        <button type="button" data-onz-sekme="duzenle" aria-pressed="true">Düzenle</button>
+        <button type="button" data-onz-sekme="onizle" aria-pressed="false">Önizle</button>
+      </div>
+      <div class="y-segment y-studyo-cihaz" role="group" aria-label="Önizleme genişliği" data-yalniz-js>
+        <button type="button" data-cihaz-sec="masaustu" aria-pressed="true">Bilgisayar</button>
+        <button type="button" data-cihaz-sec="telefon" aria-pressed="false">Telefon</button>
+      </div>
+      <% if (!yeni) { %>
+        <a class="y-metin-dugme" href="/calismalar/<%= p.id %>" target="_blank" rel="noopener">Sitede aç<span class="gizli"> (yeni sekmede açılır)</span></a>
+        <button class="y-metin-dugme y-tehlike" type="submit" form="cal-sil">Sil</button>
+      <% } %>
+      <button class="btn btn-2" type="reset" data-izle-geri<%- gizlenir %>>Geri al</button>
+      <button class="btn btn-1" type="submit"<%- gizlenir %>><%= yeni ? 'Çalışmayı ekle' : 'Kaydet' %></button>
     </div>
-  </div>
-  <div class="y-form-uc">
-    <div class="<%= sinif('sehir') %>">
-      <label for="sehir">Şehir</label>
-      <input id="sehir" name="sehir" value="<%= deger('sehir') %>" maxlength="60"<%- aria('sehir') %>>
-      <%- hataSatiri('sehir') %>
-    </div>
-    <div class="<%= sinif('yil') %>">
-      <label for="yil">Yıl</label>
-      <input id="yil" name="yil" type="number" inputmode="numeric" min="2000" max="2100" value="<%= deger('yil') %>"<%- aria('yil') %>>
-      <%- hataSatiri('yil') %>
-    </div>
-    <div class="<%= sinif('tur') %>">
-      <label for="tur">Tür <span aria-hidden="true">*</span><span class="gizli">(zorunlu)</span></label>
-      <select id="tur" name="tur"<%- aria('tur') %>>
-        <% for (const [k, ad] of Object.entries(TURLER)) { %><option value="<%= k %>"<%= p.tur === k ? ' selected' : '' %>><%= ad %></option><% } %>
-      </select>
-      <%- hataSatiri('tur') %>
-    </div>
-  </div>
-  <div class="<%= sinif('aciklama') %>">
-    <label for="aciklama">Açıklama</label>
-    <textarea id="aciklama" name="aciklama" rows="4" maxlength="1000"<%- aria('aciklama') %>><%= deger('aciklama') %></textarea>
-    <%- hataSatiri('aciklama') %>
   </div>
 
-  <div class="y-foto-alan">
-    <div class="<%= sinif('gorsel') %>">
-      <label for="gorsel">Fotoğraf<% if (yeni) { %> <span aria-hidden="true">*</span><span class="gizli">(zorunlu)</span><% } %></label>
-      <p class="yardim" id="gorsel-yardim">JPEG, PNG ya da WebP, en fazla 3 MB. Sunucu WebP'ye çevirir ve küçük boyunu da üretir.<% if (!yeni) { %> Boş bırakırsanız mevcut fotoğraf kalır.<% } %><% if (Object.keys(h).length && !h.gorsel) { %> Formda hata olduğu için dosyayı yeniden seçin.<% } %></p>
-      <input id="gorsel" type="file" name="gorsel" accept="image/jpeg,image/png,image/webp" aria-describedby="gorsel-yardim<%= h.gorsel ? ' gorsel-hata' : '' %>"<%- h.gorsel ? ' aria-invalid="true"' : '' %>>
-      <%- hataSatiri('gorsel') %>
+  <div class="y-alan y-studyo-alan">
+    <div class="y-studyo-ayar y-cal-ayar y-kayar" data-onz-panel="duzenle">
+      <%- include('_hata-ozet', { hatalar }) %>
+
+      <fieldset class="y-studyo-bolum">
+        <legend class="y-etiket">Bilgiler</legend>
+        <div class="<%= sinif('musteri') %>">
+          <label for="musteri">Müşteri <span aria-hidden="true">*</span><span class="gizli">(zorunlu)</span></label>
+          <input id="musteri" name="musteri" value="<%= deger('musteri') %>" required maxlength="100"<%- aria('musteri') %>>
+          <%- hataSatiri('musteri') %>
+        </div>
+        <div class="<%= sinif('etkinlik') %>">
+          <label for="etkinlik">Etkinlik / fuar</label>
+          <input id="etkinlik" name="etkinlik" value="<%= deger('etkinlik') %>" maxlength="120"<%- aria('etkinlik') %>>
+          <%- hataSatiri('etkinlik') %>
+        </div>
+        <div class="y-form-iki">
+          <div class="<%= sinif('sehir') %>">
+            <label for="sehir">Şehir</label>
+            <input id="sehir" name="sehir" value="<%= deger('sehir') %>" maxlength="60"<%- aria('sehir') %>>
+            <%- hataSatiri('sehir') %>
+          </div>
+          <div class="<%= sinif('yil') %>">
+            <label for="yil">Yıl</label>
+            <input id="yil" name="yil" type="number" inputmode="numeric" min="2000" max="2100" value="<%= deger('yil') %>"<%- aria('yil') %>>
+            <%- hataSatiri('yil') %>
+          </div>
+        </div>
+        <fieldset class="y-cal-tur<%= h.tur ? ' hatali' : '' %>" id="tur">
+          <legend class="y-etiket">Tür <span aria-hidden="true">*</span><span class="gizli">(zorunlu)</span></legend>
+          <div class="y-segment y-cal-turler">
+            <% for (const t of turListe) { %>
+              <label><input type="radio" name="tur" value="<%= t.anahtar %>"<%= p.tur === t.anahtar ? ' checked' : '' %>><%= t.ad %></label>
+            <% } %>
+          </div>
+          <p class="yardim">Yeni tür eklemek ya da adını değiştirmek için: <a href="/yonetim/turler">Türler</a>.</p>
+          <%- hataSatiri('tur') %>
+        </fieldset>
+        <div class="<%= sinif('aciklama') %>">
+          <label for="aciklama">Açıklama</label>
+          <textarea id="aciklama" name="aciklama" rows="4" maxlength="1000"<%- aria('aciklama') %>><%= deger('aciklama') %></textarea>
+          <%- hataSatiri('aciklama') %>
+        </div>
+      </fieldset>
+
+      <%# Dosya alanları DOM'da metin alanlarından SONRA durur (multer yükleme sınırında akışı keserse metin alanları zaten
+          okunmuş olur; 422'de girilen metin kaybolmaz). Ekranda yine en üsttedir: .y-cal-ayar (flex) + order (y-calisma.css). -%>
+      <fieldset class="y-studyo-bolum y-cal-dosyalar">
+        <legend class="y-etiket">Fotoğraf</legend>
+        <div class="y-cal-foto-sec">
+          <figure class="y-cal-foto-oniz" data-foto-kutu>
+            <% if (fotoAdres) { %><img src="<%= fotoAdres %>" alt="Çalışmanın fotoğrafı" width="120" height="90"><% } else { %><img src="/img/onizleme-bos.svg" alt="" width="120" height="90" data-bos-foto><% } %>
+            <figcaption data-foto-yazi><%= fotoAdres ? 'Mevcut fotoğraf' : 'Fotoğraf seçilmedi' %></figcaption>
+          </figure>
+          <div class="<%= sinif('gorsel') %> y-cal-foto-alan">
+            <%# Kapak tek başına zorunlu değil: kapak ya da galeriden en az bir fotoğraf yeter (routes/yonetim-calisma.js) %>
+            <label for="gorsel">Kapak fotoğrafı</label>
+            <input id="gorsel" type="file" name="gorsel" accept="image/jpeg,image/png,image/webp" data-yukle-boy="<%= locals.fotoBoyEnCok || 3145728 %>" aria-describedby="gorsel-yardim<%= h.gorsel ? ' gorsel-hata' : '' %>"<%- h.gorsel ? ' aria-invalid="true"' : '' %>>
+            <p class="yardim" id="gorsel-yardim"><% if (yeni) { %>Boş bırakırsanız galerinin ilk fotoğrafı kapak olur; en az bir fotoğraf gerekli.<% } else if (p.foto) { %>Boş bırakırsanız mevcut kapak kalır.<% } else { %>Boş bırakırsanız galeriye eklediğiniz ilk fotoğraf kapak olur.<% } %> JPEG, PNG ya da WebP; en fazla 3 MB, kendiliğinden küçültülür.<% if (hataVar && !h.gorsel) { %> Formda hata olduğu için dosyayı yeniden seçin.<% } %></p>
+            <%- hataSatiri('gorsel') %>
+          </div>
+        </div>
+        <%# [coklu-foto] Galeri: çoklu yükleme; düzenlemede mevcut fotoğraflar (kapak + galeri) tek tek silinir / kapak yapılır.
+            Sil ve Kapak yap düğmeleri formun DIŞINDAKİ küçük formlara bağlıdır (form="…"): ana formun dosyaları onlarla gitmez. -%>
+        <div class="<%= sinif('fotolar') %> y-cal-galeri-alan">
+          <%# data-hata-temizle: galeriden fotoğraf seçilince "en az bir fotoğraf" (kapak) hatası da kalkar (yonetim.js) %>
+          <label for="fotolar">Galeri fotoğrafları ekle</label>
+          <input id="fotolar" type="file" name="fotolar" multiple data-hata-temizle="gorsel" accept="image/jpeg,image/png,image/webp" data-yukle-boy="<%= locals.fotoBoyEnCok || 3145728 %>" data-yukle-en-cok="<%= locals.fotoEnCok || 20 %>" aria-describedby="fotolar-yardim<%= h.fotolar ? ' fotolar-hata' : '' %>"<%- h.fotolar ? ' aria-invalid="true"' : '' %>>
+          <p class="yardim" id="fotolar-yardim">Birden çok fotoğraf seçebilirsiniz: bir seferde en çok <%= locals.fotoEnCok || 20 %>, her biri en fazla 3 MB. Çalışma sayfasında kapakla birlikte galeri olarak görünür (kapak hariç en çok <%= locals.projeFotoEnCok || 60 %>).</p>
+          <%- hataSatiri('fotolar') %>
+        </div>
+        <% if (!yeni && p.foto) { %>
+          <% const galeriFotolar = locals.fotolar || []; %>
+          <ul class="y-cal-galeri" aria-label="Mevcut fotoğraflar (<%= galeriFotolar.length + 1 %>)">
+            <li class="y-cal-galeri-kapak">
+              <img src="<%= fotoAdres %>" alt="Kapak fotoğrafı" width="120" height="90" loading="lazy">
+              <span class="y-cal-galeri-rozet">Kapak</span>
+            </li>
+            <% galeriFotolar.forEach((f, i) => { %>
+              <li>
+                <img src="/gorsel/foto/<%= f.id %>?boy=kucuk" alt="Galeri fotoğrafı <%= i + 1 %>" width="120" height="90" loading="lazy">
+                <span class="y-cal-galeri-dugmeler">
+                  <button class="y-metin-dugme" type="submit" form="foto-kapak-<%= f.id %>">Kapak yap</button>
+                  <button class="y-metin-dugme y-tehlike" type="submit" form="foto-sil-<%= f.id %>">Sil<span class="gizli"> (galeri fotoğrafı <%= i + 1 %>)</span></button>
+                </span>
+              </li>
+            <% }) %>
+          </ul>
+          <% if (!galeriFotolar.length) { %><p class="yardim">Galeride henüz fotoğraf yok; yalnız kapak görünüyor.</p><% } %>
+        <% } %>
+      </fieldset>
     </div>
-    <%# Önizleme: düzenlemede mevcut fotoğraf; yeni dosya seçilince yonetim.js onu gösterir %>
-    <figure class="y-onizleme" data-onizleme<%= fotoAdres ? '' : ' hidden' %>>
-      <img src="<%= fotoAdres %>" alt="<%= yeni ? 'Seçilen fotoğraf' : 'Projenin fotoğrafı' %>" width="300" height="225">
-      <figcaption data-onizleme-yazi><%= yeni ? 'Seçilen fotoğraf' : 'Mevcut fotoğraf' %></figcaption>
-    </figure>
-  </div>
 
-  <div class="alan alan-onay">
-    <input id="one_cikan" type="checkbox" name="one_cikan"<%= oneCikan ? ' checked' : '' %>>
-    <label for="one_cikan">Ana sayfada göster (öne çıkan çalışma)</label>
-  </div>
-
-  <div class="dugmeler">
-    <button class="btn btn-1" type="submit"><%= yeni ? 'Projeyi ekle' : 'Değişiklikleri kaydet' %></button>
-    <a class="btn btn-2" href="/yonetim/projeler">Vazgeç</a>
-    <% if (!yeni) { %><a class="bag-ok" href="/calismalar/<%= p.id %>" target="_blank" rel="noopener">Sitede gör <span class="ok" aria-hidden="true"><%- include('../parca/ok', { yon: 'capraz' }) %></span><span class="gizli"> (yeni sekmede açılır)</span></a><% } %>
+    <section class="y-sahne y-studyo-sahne" data-onz-panel="onizle" aria-labelledby="cal-sahne-baslik">
+      <div class="y-studyo-sahne-ust">
+        <h2 class="y-etiket" id="cal-sahne-baslik">Canlı · Çalışmalar · <span data-gorunum-ad>Kart ve sayfa</span></h2>
+        <div class="y-segment" role="group" aria-label="Önizleme görünümü" data-yalniz-js>
+          <button type="button" data-gorunum-sec="hepsi" aria-pressed="true">Kart ve sayfa</button>
+          <button type="button" data-gorunum-sec="kart" aria-pressed="false">Kart</button>
+          <button type="button" data-gorunum-sec="ust" aria-pressed="false">Sayfa üstü</button>
+        </div>
+        <% if (!yeni) { %>
+          <div class="y-segment" role="group" aria-label="Önizlenen sürüm" data-yalniz-js>
+            <button type="button" data-surum-sec="sitedeki" aria-pressed="false">Sitedeki</button>
+            <button type="button" data-surum-sec="taslak" aria-pressed="true">Taslak</button>
+          </div>
+        <% } %>
+        <span class="y-studyo-olcek" data-olcek-yazi aria-hidden="true"></span>
+      </div>
+      <div class="y-studyo-cerceve-kap y-kayar" data-onz-tam>
+        <div class="y-cerceve" data-cerceve data-cihaz="masaustu" data-sigdir>
+          <iframe src="<%= kabukAdres %>" title="Çalışma önizlemesi" sandbox="allow-same-origin" tabindex="-1"></iframe>
+        </div>
+      </div>
+      <p class="y-studyo-hata" data-onizleme-durum role="status" hidden></p>
+    </section>
   </div>
 </form>
 
 <% if (!yeni) { %>
-  <section class="y-tehlike-alan" aria-labelledby="sil-baslik">
-    <h2 id="sil-baslik" class="h3">Projeyi sil</h2>
-    <p>Proje ve fotoğrafı kalıcı olarak silinir; sitedeki sayfası da kalkar.</p>
-    <form method="post" action="/yonetim/projeler/<%= p.id %>/sil" data-onay="Bu proje silinsin mi? Bu işlem geri alınamaz.">
-      <input type="hidden" name="_csrf" value="<%= csrf %>">
-      <button class="btn y-btn-tehlike" type="submit">Projeyi sil</button>
-    </form>
-  </section>
+  <form id="cal-sil" class="y-cal-sil-form y-tehlike-alan" method="post" action="/yonetim/projeler/<%= p.id %>/sil" data-onay="“<%= p.musteri %>” çalışması kalıcı olarak silinsin mi? Fotoğrafı ve sitedeki sayfası da kalkar. Bu işlem geri alınamaz." data-onay-dugme="Çalışmayı sil">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+  </form>
+  <% for (const f of (locals.fotolar || [])) { %>
+    <form id="foto-kapak-<%= f.id %>" class="y-cal-galeri-form" method="post" action="/yonetim/projeler/<%= p.id %>/fotolar/<%= f.id %>/kapak"><input type="hidden" name="_csrf" value="<%= csrf %>"></form>
+    <form id="foto-sil-<%= f.id %>" class="y-cal-galeri-form" method="post" action="/yonetim/projeler/<%= p.id %>/fotolar/<%= f.id %>/sil" data-onay="Bu fotoğraf galeriden kalıcı olarak silinsin mi? Bu işlem geri alınamaz." data-onay-dugme="Fotoğrafı sil"><input type="hidden" name="_csrf" value="<%= csrf %>"></form>
+  <% } %>
 <% } %>
+
+<script src="<%= varlikAdres('/js/onizleme.js') %>" defer></script>
+<script src="<%= varlikAdres('/js/yonetim-calisma.js') %>" defer></script>
 <%- include('_alt') %>

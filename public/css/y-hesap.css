@@ -1,0 +1,18 @@
+/* Yönetim — Hesap (/yonetim/hesap; A yönü). İki bölme yan yana: şifre değiştir · ziyaretçi kayıtlarının saklama süresi.
+   Ekrana sığar; bölme içeriği uzarsa (hata özeti, onay) yalnız o bölme kayar. Yeni renk yok. */
+.y-hesap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); gap: 16px; padding: 16px; }
+.y-hesap-giris { grid-column: 1 / -1; min-height: 160px; }
+.y-hesap-giris .y-tur-kirmizi th { color: var(--hata); }
+.y-hesap-ayrinti { color: var(--gri); }
+.y-hesap-govde { padding: 16px; }
+.y-hesap-govde > p { max-width: 62ch; margin-bottom: 16px; }
+.y-hesap-govde .y-form { max-width: 520px; }
+.y-hesap-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; }
+.y-hesap-saklama-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.y-hesap-saklama-form .alan { margin: 0; }
+.y-hesap-saklama-form input { width: 120px; }
+.y-saklama-onay { margin-bottom: 16px; padding: 12px; border: 2px solid var(--hata); }
+.y-saklama-onay h3 { color: var(--hata); margin-bottom: 4px; }
+.y-hesap-eposta .y-bas-ek { text-transform: none; letter-spacing: 0; color: var(--yazi); font-weight: 600; }
+@media (min-width: 1024px) { .y-hesap { overflow: hidden; } }
+@media (max-width: 1023.98px) { .y-hesap { grid-template-columns: minmax(0, 1fr); } }

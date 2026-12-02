@@ -1,44 +1,53 @@
-<%# Girişli yönetim sayfalarının ortak üst kısmı: yan menü (masaüstü) / üst çubuk + açılır menü (telefon). _alt.ejs kapatır. -%>
+<%# Girişli yönetim sayfalarının ortak üst kısmı (A yönü "Kalkış Panosu"). _alt.ejs kapatır.
+    Sol menü YOK: 48 px --koyu üst yön şeridi (sitenin yön tabelası dili). Solda logo + YÖNETİM, ardından altı sayfa; sağda
+    Hesap · gündüz/gece anahtarı · "Siteyi gör ↗" (paneldeki TEK ok: uygulamadan çıkıp siteye gidildiğini söyler) · Çıkış.
+    Etkin sayfa: şeridin tam boyunda --zemin dolgu, --yazi yazı.
+    Telefon / tablet (<1024 px): şeritte logo + "Menü" (köşede okunmamış sayısı); menü sağdan --koyu çekmece açar.
+    JS kapalıyken çekmece #y-menu adresiyle (:target) açılır, "Kapat" bağlantısı kapatır.
+    Sayfa içeriği <main> içinde: her sayfa önce .y-komuta (40 px komuta şeridi: başlık, sekmeler, eylemler), sonra .y-alan
+    (çalışma alanı). Masaüstünde <main> 100dvh - 48 px yüksekliğe kilitlidir; yalnız sayfanın belirttiği bölmeler kayar. -%>
 <%
   // Menü kalemleri: [yazı, adres, etkin mi]
   const menu = [
     ['Pano', '/yonetim', yol === '/yonetim' || yol === '/yonetim/'],
-    ['Projeler', '/yonetim/projeler', yol.startsWith('/yonetim/projeler')],
     ['Teklifler', '/yonetim/teklifler', yol.startsWith('/yonetim/teklifler')],
-    ['İşlem günlüğü', '/yonetim/islemler', yol.startsWith('/yonetim/islemler')],
-    ['Hesap', '/yonetim/hesap', yol.startsWith('/yonetim/hesap')],
+    ['Çalışmalar', '/yonetim/projeler', yol.startsWith('/yonetim/projeler') || yol.startsWith('/yonetim/turler') || yol.startsWith('/yonetim/iceaktar')],
+    ['Vitrin', '/yonetim/vitrin', yol.startsWith('/yonetim/vitrin')],
+    ['Planlayıcı', '/yonetim/planlayici', yol.startsWith('/yonetim/planlayici')],
+    ['Hareketler', '/yonetim/gunluk', yol.startsWith('/yonetim/gunluk') || yol.startsWith('/yonetim/islemler')],
   ];
+  const hesapEtkin = yol.startsWith('/yonetim/hesap');
 %>
 <%- include('_bas') %>
-<body class="yonetim-govde">
+<body class="yonetim-govde<%= locals.govdeSinif ? ' ' + govdeSinif : '' %>">
 <a class="atla" href="#icerik">İçeriğe geç</a>
-<div class="y-duzen">
-  <header class="y-yan">
-    <div class="y-yan-ust">
-      <a class="y-logo" href="/yonetim" aria-label="Kiralık Truss yönetim panosu"><img src="/img/logo.png" alt="" width="166" height="72"><span class="y-logo-et">Yönetim</span></a>
-      <%- include('_tema') %>
-      <button class="y-menu-ac" type="button" aria-expanded="false" aria-controls="y-menu">Menü</button>
+<header class="y-serit">
+  <a class="y-logo" href="/yonetim" aria-label="Kiralık Truss yönetim panosu"><img src="/img/logo-temiz.png" srcset="/img/logo-temiz.png 1x, /img/logo-temiz@2x.png 2x" alt="" width="166" height="72"><span class="y-logo-et">Yönetim</span></a>
+  <a class="y-menu-ac" href="#y-menu" role="button" aria-controls="y-menu" aria-expanded="false">Menü<% if (okunmamis) { %> <span class="y-rozet" aria-label="<%= okunmamis %> okunmamış teklif"><%= okunmamis %></span><% } %></a>
+  <nav class="y-menu" id="y-menu" aria-label="Yönetim menüsü" tabindex="-1">
+    <div class="y-menu-bas">
+      <span class="y-menu-ad" aria-hidden="true">Menü</span>
+      <a class="y-menu-kapat" href="#icerik" role="button">Kapat</a>
     </div>
-    <nav class="y-menu" id="y-menu" aria-label="Yönetim menüsü">
-      <ul>
-        <% for (const [ad, href, etkin] of menu) { %>
-          <li><a href="<%= href %>"<% if (etkin) { %> aria-current="page"<% } %>>
-            <span><%= ad %></span>
-            <% if (ad === 'Teklifler' && okunmamis) { %><span class="y-rozet" aria-label="<%= okunmamis %> okunmamış"><%= okunmamis %></span><% } %>
-          </a></li>
-        <% } %>
-      </ul>
-      <ul class="y-menu-alt">
-        <li><a href="/" target="_blank" rel="noopener">Siteyi gör <span class="ok" aria-hidden="true"><%- include('../parca/ok', { yon: 'capraz' }) %></span><span class="gizli"> (yeni sekmede açılır)</span></a></li>
-        <li>
-          <form method="post" action="/yonetim/cikis">
-            <input type="hidden" name="_csrf" value="<%= csrf %>">
-            <button type="submit">Çıkış</button>
-          </form>
-        </li>
-      </ul>
-      <p class="y-kim"><span class="gizli">Giriş yapan: </span><%= yonetici.eposta %></p>
-    </nav>
-  </header>
-  <main id="icerik" class="y-icerik<%= locals.genis ? ' y-icerik-genis' : '' %>" tabindex="-1">
-    <% if (bildirim) { %><div class="y-bildirim" role="status"><%= bildirim %></div><% } %>
+    <ul class="y-menu-ana">
+      <% for (const [ad, href, etkin] of menu) { %>
+        <li><a href="<%= href %>"<% if (etkin) { %> aria-current="page"<% } %>><%= ad %><% if (ad === 'Teklifler' && okunmamis) { %> <span class="y-rozet" aria-label="<%= okunmamis %> okunmamış"><%= okunmamis %></span><% } %></a></li>
+      <% } %>
+    </ul>
+    <ul class="y-menu-alt">
+      <li><a href="/yonetim/hesap"<% if (hesapEtkin) { %> aria-current="page"<% } %>>Hesap</a></li>
+      <li class="y-menu-tema"><%- include('_tema') %></li>
+      <li><a href="/" target="_blank" rel="noopener">Siteyi gör <span class="ok" aria-hidden="true"><%- include('../parca/ok', { yon: 'capraz' }) %></span><span class="gizli"> (yeni sekmede açılır)</span></a></li>
+      <li>
+        <form method="post" action="/yonetim/cikis">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button type="submit">Çıkış</button>
+        </form>
+      </li>
+    </ul>
+  </nav>
+  <a class="y-menu-perde" href="#icerik" tabindex="-1" aria-hidden="true"></a>
+</header>
+<main id="icerik" class="y-icerik" tabindex="-1">
+  <% const bildirimMetni = typeof locals.bildirimAl === 'function' ? locals.bildirimAl() : null; %>
+  <% if (bildirimMetni) { %><div class="y-bildirim" role="status"><p><%= bildirimMetni %></p><button class="y-bildirim-kapat" type="button" data-bildirim-kapat aria-label="Bildirimi kapat">Kapat</button></div><% } %>

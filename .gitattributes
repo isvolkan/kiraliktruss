@@ -1,0 +1,2 @@
+# Dışarıdan alınan dosyalar bayt bayt saklanır (dosya başlarındaki SHA-256 notu tutsun; satır sonu dönüştürülmesin)
+public/vendor/** -text

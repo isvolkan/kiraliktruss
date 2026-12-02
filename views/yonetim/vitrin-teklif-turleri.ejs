@@ -1,0 +1,48 @@
+<% const varlikAdres = typeof varlik === 'function' ? varlik : (y) => y; -%>
+<%- include('_ust') %>
+<%# Vitrin · Teklif türleri: Teklif iste ve Teşekkürler sayfalarındaki etkinlik türü döşeme fotoğrafları.
+    Her tür için en çok bir çalışma (seçici: _vitrin-secici.ejs, tek). Boş bırakılan tür sitede varsayılan
+    fotoğrafına düşer (Düğün / Diğer için varsayılan yok → truss çizimi). JS: public/js/vitrin.js. -%>
+<form class="y-studyo y-vt y-vt-imza" method="post" action="/yonetim/vitrin/teklif" data-vitrin-form data-izle data-liste="teklif">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <input type="hidden" name="teklif_turleri" value="<%= turler.map((t) => t.k).join(',') %>">
+
+  <div class="y-komuta">
+    <h1>Vitrin</h1>
+    <%- include('_vitrin-sekme', { aktif: 'teklif' }) %>
+    <div class="y-komuta-sag">
+      <span class="y-rozet-kaydedilmedi" data-izle-durum hidden>Kaydedilmedi</span>
+      <button class="btn btn-2" type="reset" data-izle-geri data-izle-goster>Geri al</button>
+      <button class="btn btn-1 y-kaydet" type="submit" data-izle-goster>Kaydet<span class="y-kaydet-uzun">&nbsp;ve yayınla</span></button>
+    </div>
+  </div>
+
+  <div class="y-alan y-studyo-alan y-vt-imza-alan">
+    <div class="y-studyo-ayar y-vt-ayar y-kayar">
+      <%- include('_hata-ozet', { hatalar }) %>
+      <p class="y-vt-nerede"><b>Teklif · <%= teklifBaslik %></b> Teklif iste ve Teşekkürler sayfalarındaki etkinlik türü döşemelerinde gösterilecek fotoğraflar. Boş bıraktığınız türde varsayılan fotoğraf (yoksa truss çizimi) görünür.</p>
+
+      <% turler.forEach((t, i) => {
+        const alan = 'tur_' + t.k;
+        const varsayilanAd = t.varsayilan ? t.varsayilan.filter(Boolean).join(' — ') : '';
+      %>
+        <fieldset class="y-studyo-bolum y-vt-yuva" id="<%= alan %>"<%- hatalar[alan] ? ` aria-describedby="${alan}-hata"` : '' %>>
+          <legend class="y-etiket"><%= i + 1 %> · <%= t.ad %></legend>
+          <% if (hatalar[alan]) { %><p class="alan-hata" id="<%= alan %>-hata"><%= hatalar[alan] %></p><% } %>
+          <%- include('_vitrin-secici', {
+            alan, bicim: 'cip', tek: true, modlar: '', sinir: 1,
+            etiket: t.ad + ' türündeki çalışma', araEtiket: 'Çalışma seç: ' + t.ad,
+            yardim: varsayilanAd ? 'Varsayılan: ' + varsayilanAd + '.' : 'Varsayılan fotoğraf yok (boş bırakılırsa truss çizimi görünür).',
+            bos: varsayilanAd ? 'Seçilmedi: sitede varsayılan fotoğraf görünür.' : 'Seçilmedi: sitede fotoğraf yerine çizim görünür.',
+            dusenYazi: varsayilanAd
+              ? 'Seçili çalışma silinmiş ya da fotoğrafsız; bu türde varsayılan fotoğraf görünür.'
+              : 'Seçili çalışma silinmiş ya da fotoğrafsız; bu türde fotoğraf yerine çizim görünür.',
+            satirlar: t.satirlar, dusen: t.dusen }) %>
+        </fieldset>
+      <% }) %>
+    </div>
+  </div>
+</form>
+
+<script src="<%= varlikAdres('/js/vitrin.js') %>" defer></script>
+<%- include('_alt') %>

@@ -1,0 +1,60 @@
+<%_ /* Planlayıcı "Keşif listesi / Plan özeti" paneli. Değişkenler: h (PlanlaHesap.hesapla sonucu), profil, ayar, gun, H.
+     views/planla.ejs ve yönetim önizlemesi (routes/yonetim-onizleme.js) kullanır; tarayıcıda PlanlaHesap.ozetYaz(kok, h, profilAdi) günceller. */
+-%>
+        <aside class="pl-sag" id="pl-panel-liste" data-panel="liste" aria-labelledby="pl-hesap-baslik">
+          <div class="beyaz-kart pl-hesap" data-hesap>
+            <div class="pl-hesap-ust">
+              <div class="pl-hesap-bas">
+                <h2 class="pl-hesap-baslik" id="pl-hesap-baslik">Keşif listesi</h2>
+                <p class="pl-ozet-satir" data-h="ozet"><%= h.kalipAdi %><%= h.orta ? ' (orta kirişli)' : '' %> · <%= profil.ad %></p>
+              </div>
+              <p class="pl-toplam" aria-live="polite" aria-atomic="true"><span class="pl-toplam-sayi" data-h="metretul"><%= H.m(h.metretul) %></span> <span class="pl-toplam-birim">metretül truss</span></p>
+            </div>
+
+            <div class="pl-hesap-govde">
+              <div class="pl-parcalar" data-h="parca-kutu"<%= h.boyTanimsiz ? ' hidden' : '' %>>
+                <h3 class="pl-kucuk-baslik">Parça listesi</h3>
+                <table class="pl-tablo">
+                  <thead><tr><th scope="col">Boy</th><th scope="col">Adet</th></tr></thead>
+                  <tbody data-h="parcalar">
+                    <% for (const p of h.parcalar) { %><tr><td><%= H.parcaAdi(p) %></td><td><%= p.adet %></td></tr><% } %>
+                  </tbody>
+                </table>
+                <p class="yardim pl-parca-not" data-h="parca-not"><%= h.parcaSayisi %> parça<%= h.ekYeri ? ' · ' + h.ekYeri + ' ek yeri' : '' %><%= h.parcaToplam > h.metretul + 0.001 ? ' · parça boyları yüzünden ' + H.m(h.parcaToplam - h.metretul) + ' m fazla' : '' %></p>
+              </div>
+
+              <dl class="pl-sayilar">
+                <div data-h="kose-satir"<%= h.koseBlok ? '' : ' hidden' %>><dt>Köşe / bağlantı bloğu</dt><dd data-h="kose"><%= h.koseBlok %></dd></div>
+                <div data-h="plaka-satir"<%= h.ayakPlakasi ? '' : ' hidden' %>><dt>Ayak plakası</dt><dd data-h="plaka"><%= h.ayakPlakasi %></dd></div>
+                <div data-h="kule-satir"<%= h.kule ? '' : ' hidden' %>><dt>Kule</dt><dd data-h="kule"><%= h.kule %></dd></div>
+              </dl>
+
+              <p class="yardim pl-yay-not" data-h="yay-not"<%= h.dilim ? '' : ' hidden' %>>Yay parçalarının boyu, uygunluğu ve fiyatı teklifte netleşir.</p>
+
+              <% if (ayar.stok) { /* dairede stok oranı yoktur: kutu gizli çizilir, kalıp değişince JS açar */ %>
+                <div class="pl-stok" data-h="stok-kutu"<%- locals.kesitOnizleme ? ' data-gizlenebilir' : '' %><%= h.stokYuzde ? '' : ' hidden' %>>
+                  <p class="pl-stok-yazi" data-h="stok"><%= h.stokYuzde ? H.stokYazi(h.stokYuzde) : '' %></p>
+                  <div class="pl-stok-cubuk" aria-hidden="true"><span data-h="stok-cubuk" style="width: <%= Math.min(100, h.stokYuzde || 0) %>%"></span></div>
+                </div>
+              <% } else if (locals.kesitOnizleme) { /* önizleme: ayar kaydedilmeden stok girilirse görünsün */ %><div class="pl-stok" data-h="stok-kutu" data-gizlenebilir hidden><p class="pl-stok-yazi" data-h="stok"></p><div class="pl-stok-cubuk" aria-hidden="true"><span data-h="stok-cubuk"></span></div></div><% } %>
+
+              <% if (h.fiyat || (h.dilim && Number(ayar.metretulFiyat) > 0)) { %>
+                <div class="pl-fiyat" data-h="fiyat-kutu"<%- locals.kesitOnizleme ? ' data-gizlenebilir' : '' %><%= h.fiyat ? '' : ' hidden' %>>
+                  <div class="alan pl-gun">
+                    <label for="pl-gun">Kaç gün?</label>
+                    <input id="pl-gun" type="number" name="gun" min="1" max="60" step="1" inputmode="numeric" value="<%= gun %>">
+                  </div>
+                  <p class="pl-fiyat-yazi" data-h="fiyat"><%- H.fiyatYazi(h) /* yalnız sayı ve sabit metin; istemciyle aynı */ %></p>
+                  <% if (ayar.paraNotu) { %><p class="yardim"><%= ayar.paraNotu %></p><% } %>
+                </div>
+              <% } else if (locals.kesitOnizleme) { %><div class="pl-fiyat" data-h="fiyat-kutu" data-gizlenebilir hidden><p class="pl-fiyat-yazi" data-h="fiyat"></p></div><% } %>
+
+              <p class="pl-guvenlik">Bu bir ön plandır; statik ve yük kontrolünü ekibimiz yapar.</p>
+            </div>
+
+            <div class="pl-gonder-kap">
+              <button class="btn btn-1 pl-gonder" type="submit" data-gonder>Bu planla teklif iste</button>
+              <p class="alan-hata" data-gonder-hata role="alert" hidden></p>
+            </div>
+          </div>
+        </aside>

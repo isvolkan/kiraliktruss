@@ -84,6 +84,60 @@ test('D3 seed: ADMIN_SIFRE_SIFIRLA=true şifreyi günceller, oturumları siler; 
     assert.strictEqual(r.status, 302, 'büyük harf/boşluklu e-posta ile giriş çalışmalı');
   } finally {
     await pool.query('DELETE FROM kullanicilar WHERE eposta = $1', [eposta]);
+    await pool.query('DELETE FROM sistem_isaretleri WHERE anahtar = $1', ['admin_sifre_sifirlama:' + eposta]);
+  }
+});
+
+test('G3 seed: ADMIN_SIFRE_SIFIRLA açık unutulursa ikinci açılışta uygulanmaz; oturumlar düşmez', async () => {
+  const eposta = `test-birkez-${Date.now()}@ornek.invalid`;
+  const yabanci = 'yok-' + eposta;
+  const env = (sifre, ek = {}) => ({ ADMIN_EMAIL: eposta, ADMIN_PASSWORD: sifre, ADMIN_SIFRE_SIFIRLA: 'true', ...ek });
+  const calistir = (e) => {
+    const s = spawnSync(process.execPath, ['db/seed.js'], { cwd: KOK, env: { ...process.env, ...e }, encoding: 'utf8' });
+    assert.strictEqual(s.status, 0, s.stdout + s.stderr);
+    assert.ok(!(s.stdout + s.stderr).includes(e.ADMIN_PASSWORD), 'şifre loga yazılmaz');
+    return s.stdout + s.stderr;
+  };
+  try {
+    // Aynı şifreli hesap zaten var: sıfırlama oturumları düşürmez
+    seedCalistir({ ADMIN_EMAIL: eposta, ADMIN_PASSWORD: 'birinci-sifre-11' });
+    const kullanici = (await pool.query('SELECT id, sifre_hash FROM kullanicilar WHERE eposta = $1', [eposta])).rows[0];
+    const sid = 'test-birkez-' + Date.now();
+    const oturumAc = () => pool.query(`INSERT INTO oturumlar (sid, sess, expire) VALUES ($1, $2, now() + interval '1 hour') ON CONFLICT (sid) DO NOTHING`,
+      [sid, JSON.stringify({ cookie: {}, kullanici: { id: kullanici.id, eposta } })]);
+    const oturumVar = async () => (await pool.query('SELECT 1 FROM oturumlar WHERE sid = $1', [sid])).rowCount === 1;
+    const hash = async () => (await pool.query('SELECT sifre_hash FROM kullanicilar WHERE eposta = $1', [eposta])).rows[0].sifre_hash;
+    await oturumAc();
+    calistir(env('birinci-sifre-11'));
+    assert.ok(await oturumVar(), 'şifre zaten eşleşiyor: oturum durur');
+    assert.strictEqual(await hash(), kullanici.sifre_hash);
+
+    // Yeni şifreyle sıfırlama bir kez uygulanır
+    calistir(env('ikinci-sifre-222'));
+    assert.ok(await bcrypt.compare('ikinci-sifre-222', await hash()));
+    assert.ok(!(await oturumVar()));
+
+    // Panelden şifre değişti, değişken açık unutuldu: her açılışta geri yazılmaz
+    const panelden = await bcrypt.hash('panelden-sifre-333', 4);
+    await pool.query('UPDATE kullanicilar SET sifre_hash = $2 WHERE id = $1', [kullanici.id, panelden]);
+    await oturumAc();
+    for (let i = 0; i < 2; i++) {
+      const cikti = calistir(env('ikinci-sifre-222'));
+      assert.match(cikti, /ADMIN_SIFRE_SIFIRLA HÂLÂ AÇIK/);
+    }
+    assert.strictEqual(await hash(), panelden);
+    assert.ok(await oturumVar());
+    const isaret = (await pool.query('SELECT deger FROM sistem_isaretleri WHERE anahtar = $1', ['admin_sifre_sifirlama:' + eposta])).rows[0].deger;
+    assert.match(isaret, /^\$2[aby]\$/, 'işarette yalnız bcrypt özeti');
+
+    // E-posta hiçbir hesaba uymuyorsa ikinci yönetici açılmaz
+    const cikti = calistir({ ADMIN_EMAIL: yabanci, ADMIN_PASSWORD: 'baska-sifre-444', ADMIN_SIFRE_SIFIRLA: 'true' });
+    assert.match(cikti, /hesap yok/);
+    assert.strictEqual((await pool.query('SELECT 1 FROM kullanicilar WHERE eposta = $1', [yabanci])).rowCount, 0);
+  } finally {
+    await pool.query('DELETE FROM oturumlar WHERE sess->\'kullanici\'->>\'eposta\' = $1', [eposta]);
+    await pool.query('DELETE FROM kullanicilar WHERE eposta = ANY($1)', [[eposta, yabanci]]);
+    await pool.query('DELETE FROM sistem_isaretleri WHERE anahtar = ANY($1)', [['admin_sifre_sifirlama:' + eposta, 'admin_sifre_sifirlama:' + yabanci]]);
   }
 });
 

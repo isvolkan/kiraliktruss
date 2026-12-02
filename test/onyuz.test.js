@@ -40,7 +40,7 @@ test('H1: /kvkk 200 döner, teklif formu ve alt bilgi /kvkk bağlantısı içeri
 
   const t = await request(app).get('/teklif');
   assert.strictEqual(t.status, 200);
-  assert.match(t.text, /<a href="\/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni<\/a>'ni okudum/);
+  assert.match(t.text, /<a href="\/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni<span class="gizli"> \(yeni sekmede açılır\)<\/span><\/a>'ni okudum/);
 
   const ana = await request(app).get('/');
   const footer = ana.text.match(/<footer[\s\S]*?<\/footer>/)[0];
@@ -105,16 +105,15 @@ test('H10: teklif formunda legend içinde h2 yok', async () => {
   for (const l of legendler) assert.doesNotMatch(l[1], /<h[1-6][\s>]/i, 'legend içinde başlık etiketi yok');
 });
 
-test('H11: hakkımızda otomatik slaytta aria-live yok ve görünür Duraklat düğmesi var', async () => {
+test('H11: hakkımızda otomatik slaytta aria-live yok ve görünür Durdur düğmesi var (WCAG 2.2.2)', async () => {
   const r = await request(app).get('/hakkimizda');
   assert.strictEqual(r.status, 200);
   const fig = r.text.match(/<figure class="hakkinda-foto gosteri"[\s\S]*?<\/figure>/)[0];
   assert.doesNotMatch(fig, /aria-live=/, 'otomatik slaytta başlangıçta aria-live yok');
-  assert.match(fig, /data-duraklat[^>]*aria-pressed="false"/, 'duraklat düğmesi aria-pressed ile tanımlı');
-  assert.match(fig, /Duraklat/, 'görünür Duraklat etiketi');
+  assert.match(fig, /<button class="gosteri-durdur" type="button" data-duraklat aria-label="Gösteriyi durdur">Durdur<\/button>/, 'durdurma düğmesi (yazısı Durdur / Oynat arasında değişir)');
 });
 
-test('H4: kartlarda küçük boy + srcset + sizes, şeritte yalnız ilk 4 eager, detay tam boy', async () => {
+test('H4: kartlarda küçük boy + srcset + sizes, şerit görselleri lazy + decoding=async, detay tam boy ve yer ayrılmış', async () => {
   const ana = await request(app).get('/');
   const serit = ana.text.match(/<ul class="serit-ray">[\s\S]*?<\/ul>/)[0];
   const imgler = [...serit.matchAll(/<img [^>]+>/g)].map(m => m[0]);
@@ -125,18 +124,24 @@ test('H4: kartlarda küçük boy + srcset + sizes, şeritte yalnız ilk 4 eager,
     assert.match(im, /sizes="[^"]+"/);
     assert.match(im, /width="\d+"/);
     assert.match(im, /height="\d+"/);
+    assert.match(im, /decoding="async"/);
+    assert.doesNotMatch(im, /fetchpriority=/);
   }
-  assert.strictEqual((serit.match(/loading="eager"/g) || []).length, 4, 'şeritte yalnız ilk 4 görsel eager');
-  assert.strictEqual((serit.match(/loading="lazy"/g) || []).length, imgler.length - 4, 'şeritte kalan görseller lazy');
+  assert.strictEqual((serit.match(/loading="eager"/g) || []).length, 0, 'ekran altı şeritte eager yok');
+  assert.strictEqual((serit.match(/loading="lazy"/g) || []).length, imgler.length, 'şeritte tüm görseller lazy');
 
-  const hero = ana.text.match(/<div class="hero-zemin"[\s\S]*?<\/div>/)[0];
-  assert.match(hero, /fetchpriority="high"/, 'hero ilk görseli fetchpriority=high');
+  const hero = ana.text.match(/<div class="hero-sahne"[\s\S]*?<\/div>/)[0];
+  assert.strictEqual((hero.match(/fetchpriority="high"/g) || []).length, 1, 'yalnız açılıştaki hero görseli fetchpriority=high');
+  // açılış yuvası yönetimden dolu olabilir (Vitrin · Açılış): hazır fotoğraf ya da seçilen çalışma
+  assert.match(hero, /<img class="aktif" src="(\/img\/hero\/fethi\.webp|\/gorsel\/\d+\?v=\d+)"[^>]*fetchpriority="high"/);
 
   const p = await birProje();
   const detay = await request(app).get('/calismalar/' + p.id);
   const buyuk = detay.text.match(/<a class="foto-ac"[\s\S]*?<\/a>/)[0];
   assert.match(buyuk, new RegExp(`src="/gorsel/${p.id}\\?v=\\d+"`), 'detay büyük görselde tam boy');
   assert.doesNotMatch(buyuk, /boy=kucuk/, 'detay büyük görsel küçük boy değil');
+  assert.match(buyuk, /aspect-ratio:\s*auto\s+3\s*\/\s*2/, 'detay görselinde aspect-ratio ile yer ayırma (auto: yüklenince doğal oran)');
+  assert.doesNotMatch(buyuk, /object-fit:\s*cover/, '3:2 olmayan fotoğraf kırpılmaz');
 });
 
 test('H9: koyu temada --hata ve --basari zemin ve yüzey üstünde WCAG AA (>=4.5:1) sağlar', () => {

@@ -1,0 +1,93 @@
+<%- include('_ust') %>
+<%# Vitrin · Alt bilgi imzası: liste değil site ayarı. Aynı komuta şeridi (VİTRİN + sekmeler, KAYDEDİLMEDİ, Geri al, Kaydet ve yayınla)
+    ve ayar sütunu dili; tek bölüm: footer'daki dev "kiralık truss" yazısının fotoğraf modu. Kayıt anında siteye yansır. -%>
+<form class="y-studyo y-vt y-vt-imza" method="post" action="/yonetim/vitrin/imza" data-izle>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+  <div class="y-komuta">
+    <h1>Vitrin</h1>
+    <%- include('_vitrin-sekme', { aktif: 'imza' }) %>
+    <div class="y-komuta-sag">
+      <span class="y-rozet-kaydedilmedi" data-izle-durum hidden>Kaydedilmedi</span>
+      <button class="btn btn-2" type="reset" data-izle-geri data-izle-goster>Geri al</button>
+      <button class="btn btn-1 y-kaydet" type="submit" data-izle-goster>Kaydet<span class="y-kaydet-uzun">&nbsp;ve yayınla</span></button>
+    </div>
+  </div>
+
+  <div class="y-alan y-studyo-alan y-vt-imza-alan">
+    <div class="y-studyo-ayar y-vt-ayar y-kayar">
+      <p class="y-vt-nerede"><b>Tüm sayfalar · <%= imzaBaslik %></b> Sayfaların en altındaki büyük “kiralık truss” yazısının, üstüne gelince çalışma fotoğraflarıyla dolması. Ziyaretçiler bu seçimi değiştiremez; herkes aynısını görür.</p>
+
+      <fieldset class="y-studyo-bolum">
+        <legend class="y-etiket">Fotoğraf modu</legend>
+        <div class="y-segment y-vt-modlar">
+          <% for (const [k, etiket] of Object.entries(IMZA_MODLAR)) { %>
+            <label><input type="radio" name="imza_mod" value="<%= k %>"<%= imzaMod === k ? ' checked' : '' %>><%= etiket %></label>
+          <% } %>
+        </div>
+        <ul class="yardim y-vt-imza-aciklama">
+          <% for (const [k, etiket] of Object.entries(IMZA_MODLAR)) { %>
+            <li><b><%= etiket %>:</b> <%= IMZA_ACIKLAMA[k] %></li>
+          <% } %>
+        </ul>
+        <p class="yardim">Yalnızca fareli, geniş ekranlarda çalışır; telefonda ve dokunmatik ekranlarda yazı düz kalır.</p>
+      </fieldset>
+
+<%# Fotoğraflar: mod formunun içinde (tek Kaydet ve yayınla). 12 harf yuvası + tek fotoğraf yuvası; çalışma seçimi + dikey odak. Boş yuva varsayılana
+    düşer. Veri: routes/yonetim-altbilgi.js (res.locals.altbilgiYuvalari; kayıt: POST /yonetim/vitrin/imza'ya ön işleyici). Seçici: public/js/y-altbilgi.js, /yonetim/vitrin/ara'yı kullanır. -%>
+<% const yuvalar = locals.altbilgiYuvalari || []; const varlikAdres = typeof varlik === 'function' ? varlik : (y) => y; %>
+<% if (yuvalar.length) { %>
+<link rel="stylesheet" href="<%= varlikAdres('/css/y-altbilgi.css') %>">
+<div class="y-ab" data-altbilgi>
+  <div class="y-ab-bas">
+    <div>
+      <h2 class="y-ab-baslik">Fotoğraflar</h2>
+      <p class="yardim">Her yuvada bir çalışma fotoğrafı seçin. Boş bıraktığınız yuva, “varsayılan” yazan hazır fotoğrafla çalışır. <b>Odak</b>, fotoğrafın dikey kesim yeridir (0 üst, 1 alt); dar harflerde yalnız dikey (portre) fotoğraflarda fark eder, “Tek fotoğraf”ta bütün yazıyı etkiler.</p>
+    </div>
+    <div class="y-ab-islem">
+      <button class="btn btn-2" type="button" data-hepsi-varsayilan>Hepsini varsayılana döndür</button>
+    </div>
+  </div>
+
+  <% for (const grup of [{ ad: 'Harf başına modu · 12 harf', liste: yuvalar.filter((y) => !y.tek) }, { ad: 'Tek fotoğraf modu', liste: yuvalar.filter((y) => y.tek) }]) { %>
+  <fieldset class="y-ab-grup">
+    <legend class="y-etiket"><%= grup.ad %></legend>
+    <ul class="y-ab-yuvalar<%= grup.liste[0] && grup.liste[0].tek ? ' y-ab-tek' : '' %>">
+      <% for (const y of grup.liste) { const g = y.secili || y.varsayilan; %>
+      <li class="y-ab-yuva" data-yuva="<%= y.yuva %>" data-varsayilan-odak="<%= y.varsayilanOdak %>"<% if (y.varsayilan) { %> data-varsayilan-id="<%= y.varsayilan.id %>" data-varsayilan-v="<%= y.varsayilan.v %>" data-varsayilan-ad="<%= y.varsayilan.musteri %>"<% } %>>
+        <span class="y-ab-etiket"><%= y.etiket %></span>
+        <span class="y-ab-kare">
+          <% if (g) { %><img src="<%= gorselUrl(g, true) %>" alt="" width="96" height="<%= y.tek ? 48 : 96 %>" loading="lazy" style="object-position: 50% <%= (y.odak * 100).toFixed(1) %>%"><% } else { %><span class="y-ab-bos">Fotoğraf yok</span><% } %>
+        </span>
+        <span class="y-ab-ad" data-ad><%= g ? g.musteri : 'Fotoğraf yok' %><small data-alt><%= y.secili ? 'No. ' + y.secili.id : (g ? 'varsayılan · No. ' + g.id : '') %></small></span>
+        <input type="hidden" name="foto_<%= y.yuva %>" value="<%= y.secili ? y.secili.id : '' %>" data-foto>
+        <label class="y-ab-odak">Odak <output data-odak-yaz><%= Number(y.odak).toFixed(2) %></output>
+          <input type="range" name="odak_<%= y.yuva %>" min="0" max="1" step="0.05" value="<%= y.odak %>" data-odak aria-label="<%= y.etiket %>: dikey odak">
+        </label>
+        <span class="y-ab-dugmeler">
+          <button type="button" class="y-kucuk-dugme" data-sec aria-expanded="false">Fotoğraf seç<span class="gizli">: <%= y.etiket %></span></button>
+          <button type="button" class="y-ab-bag" data-sifirla<%= y.secili || Math.abs(y.odak - y.varsayilanOdak) > 0.0005 ? '' : ' hidden' %>>Varsayılana dön<span class="gizli">: <%= y.etiket %></span></button>
+        </span>
+      </li>
+      <% } %>
+    </ul>
+  </fieldset>
+  <% } %>
+
+  <%# Ortak arama paneli: "Fotoğraf seç" deyince o yuvanın altına taşınır %>
+  <div class="y-ab-panel" data-panel hidden>
+    <label class="y-etiket" for="altbilgi-ara">Çalışma ara</label>
+    <input class="y-girdi" id="altbilgi-ara" type="search" data-ara placeholder="Müşteri, fuar, şehir, yıl" autocomplete="off">
+    <p class="yardim y-ab-durum" data-durum role="status" aria-live="polite"></p>
+    <ul class="y-vt-sonuclar" data-sonuc></ul>
+    <button type="button" class="y-ab-bag" data-kapat>Kapat</button>
+  </div>
+  <noscript><p class="yardim">Fotoğraf seçmek için tarayıcıda JavaScript açık olmalı.</p></noscript>
+</div>
+<script src="<%= varlikAdres('/js/y-altbilgi.js') %>" defer></script>
+<% } %>
+    </div>
+  </div>
+</form>
+
+<%- include('_alt') %>

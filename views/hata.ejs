@@ -2,8 +2,8 @@
 
 <section class="levha z-alu hata-sayfa">
   <div class="ic">
-    <h1>Bir sorun oluştu.</h1>
-    <p class="giris">Hata bizden kaynaklandı. Biraz sonra yeniden deneyin ya da arayın: <a class="satir-tel" href="tel:<%= firma.telefonLink %>"><%= firma.telefon %></a></p>
+    <h1><%= locals.hataBaslik || 'Bir sorun oluştu.' %></h1>
+    <p class="giris"><%= locals.hataMetni || 'Hata bizden kaynaklandı. Biraz sonra yeniden deneyin ya da arayın:' %> <a class="satir-tel" href="tel:<%= firma.telefonLink %>"><%= firma.telefon %></a></p>
     <div class="dugmeler">
       <a class="btn btn-1" href="/">Ana sayfa <span class="ok ok-geri" aria-hidden="true"><%- include('parca/ok', { yon: 'sol' }) %></span></a>
     </div>

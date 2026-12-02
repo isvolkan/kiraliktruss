@@ -1,0 +1,298 @@
+/* Kiralık Truss — Çalışmalar sayfası kurulum haritası (views/parca/harita.ejs, public/js/harita.js).
+   Harita verisi: public/img/harita/tr-iller.svg — Natural Earth, Admin 1 (kamu malı).
+   Dil: yön tabelası. Alüminyum zeminde çerçevesiz harita (iller yüzey renginde levha gibi), kobalt daireler, ince yaylar,
+   Barlow Condensed il adları, ince çizgiler; gölgesiz, gradyansız. Yalnız sitenin renk değişkenleri (koyu temada değişkenler
+   yeniden tanımlandığı için ayrı tema kuralı yalnız ton payları içindir). Çizgiler vector-effect ile her boyutta aynı incelikte. */
+
+/* ---------- Yerleşim: başlık, filtre, harita ---------- */
+/* Telefon: başlık → harita + il şeridi (+ seçili il kartı) → filtre. 900+: başlık | harita, altında tam genişlik filtre.
+   1200+: solda başlık ve hemen altında filtre; sağda geniş harita (1920'de ~1070 px) iki satıra yayılır. */
+.calismalar-ust.haritali {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "bas" "harita" "suzgec";
+  gap: 20px;
+  scroll-margin-top: var(--bolum); /* il bağlantıları #harita'ya döner: sayfa en üstte kalsın, başlık küçülmesin */
+}
+.calismalar-ust.haritali > .calismalar-ust-sol { grid-area: bas; }
+.harita-alan {
+  grid-area: harita; min-width: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "sahne sahne" "serit dugme"; align-items: end;
+}
+.harita-sahne { grid-area: sahne; }
+.harita-serit { grid-area: serit; min-width: 0; }
+.harita-dugme { grid-area: dugme; }
+.calismalar-ust.haritali > .suzgec { grid-area: suzgec; min-width: 0; }
+@media (min-width: 900px) {
+  .calismalar-ust.haritali {
+    grid-template-columns: minmax(300px, 5fr) minmax(0, 8fr);
+    grid-template-areas: "bas harita" "suzgec suzgec";
+    gap: 24px 48px; align-items: end;
+  }
+}
+@media (min-width: 1200px) {
+  .calismalar-ust.haritali {
+    grid-template-columns: minmax(480px, 5fr) minmax(0, 8fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "bas harita" "suzgec harita";
+    gap: 24px 64px; align-items: start;
+  }
+}
+/* Harita kapalı (JS varken varsayılan): harita ve il şeridi gizli, yalnız düğme; başlık satırının sağında durur, filtre altında
+   tam genişlik. Böylece ilk fotoğraf sırası 1920×1080'de ilk ekrana girer.
+   Açılıp kapanma: sahne ve il şeridi birlikte; D-18 ızgara katlanması (0fr↔1fr; alttaki fotoğraflar zıplamadan kayar) + G-01 perde
+   (içte clip-path, yukarıdan aşağı inset(0 0 100% 0) ↔ inset(0), keskin kenar). Süre ve eğri calismalar.css'teki .calismalar
+   değişkenleri (.6 s, atlas eğrisi). Kapalıyken görünmez + odaklanamaz (visibility geçiş sonunda düşer; harita.js ayrıca inert). */
+.harita-sahne, .harita-serit { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr; }
+.harita-ic, .harita-serit-ic { min-width: 0; min-height: 0; clip-path: inset(-16px); } /* negatif pay: daire/halka/il kartı/odak halkası kırpılmaz */
+.harita-ic { position: relative; }
+html.js:not(.harita-acik) :is(.harita-sahne, .harita-serit) { grid-template-rows: 0fr; visibility: hidden; }
+html.js:not(.harita-acik) :is(.harita-ic, .harita-serit-ic) { overflow: hidden; clip-path: inset(0 0 100% 0); }
+html.js:not(.harita-acik) :is(.harita-cizim, .harita-iller) { opacity: 0; translate: 0 10px; }
+html.js:not(.harita-acik) .harita-kart, html.js:not(.harita-acik) .harita-kart.acik { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .harita-sahne, .harita-serit { transition: grid-template-rows var(--perde-sure, .6s) var(--perde-egri, cubic-bezier(.77, 0, .18, 1)), visibility 0s; }
+  html.js:not(.harita-acik) :is(.harita-sahne, .harita-serit) { transition: grid-template-rows var(--perde-sure, .6s) var(--perde-egri, cubic-bezier(.77, 0, .18, 1)), visibility 0s linear var(--perde-sure, .6s); }
+  .harita-ic, .harita-serit-ic { transition: clip-path var(--perde-sure, .6s) var(--perde-egri, cubic-bezier(.77, 0, .18, 1)); }
+  /* İçerik perdeyle birlikte kısa gelir (.35 s, .2 s gecikme); kapanırken gecikmesiz ve daha kısa */
+  .harita-cizim, .harita-iller { transition: opacity .35s ease-out .2s, translate .35s var(--perde-egri, cubic-bezier(.77, 0, .18, 1)) .2s; }
+  html.js:not(.harita-acik) :is(.harita-cizim, .harita-iller) { transition-duration: .2s; transition-delay: 0s; }
+  /* Açık il kartı kapanışta hemen kaybolmaz, perdeyle silinir: görünürlüğü geçişin sonunda düşer */
+  html.js:not(.harita-acik) .harita-kart.acik { transition: visibility 0s linear var(--perde-sure, .6s); }
+  /* Düğme açık ve kapalı yeri arasında perdeyle birlikte kayar (sıçramaz) */
+  .harita-dugme { transition: margin var(--perde-sure, .6s) var(--perde-egri, cubic-bezier(.77, 0, .18, 1)), translate var(--perde-sure, .6s) var(--perde-egri, cubic-bezier(.77, 0, .18, 1)), border-top-color var(--perde-sure, .6s) linear; }
+}
+/* 1200+: açılınca yerleşim değişir (filtre tam genişlikten sol sütuna). harita.js destekleyen tarayıcıda document.startViewTransition
+   kullanır: yalnız filtre adlandırılır ve eski yerinden yenisine kayar (sayfanın geri kalanı canlı kalır, çapraz geçiş yok). */
+html.vt-suzgec #suzgec { view-transition-name: suzgec-kutu; }
+html.vt-suzgec::view-transition-old(root), html.vt-suzgec::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+@media (prefers-reduced-motion: no-preference) {
+  html.vt-suzgec::view-transition-group(suzgec-kutu) { animation-duration: .6s; animation-timing-function: cubic-bezier(.77, 0, .18, 1); overflow: clip; }
+  /* Kapanış iki adım olduğundan (katlanma .4 s + geçiş .32 s ≈ .8 s) ikisi de açılıştan kısa */
+  html.vt-suzgec:not(.harita-acik)::view-transition-group(suzgec-kutu) { animation-duration: .32s; }
+}
+html.harita-kapaniyor .harita-alan { --perde-sure: .4s; }
+/* Yalnız yeni görüntü, soluklaşmadan: eski ile yeni üst üste binip yazılar çiftlenmesin. Ölçeklenmez (yazı büyüyüp küçülmez):
+   kutu eski ölçüden yeniye kayarken içerik sol üstten kırpılır (perde dili) */
+html.vt-suzgec::view-transition-old(suzgec-kutu) { display: none; }
+html.vt-suzgec::view-transition-new(suzgec-kutu) { animation: none; mix-blend-mode: normal; width: 100%; height: 100%; object-fit: none; object-position: left top; }
+/* .harita-kapaniyor (harita.js, yalnız 1200+ ve View Transition varken): kapanırken sahne ve şerit önce açık yerleşimde katlanır,
+   yerleşim (filtre tam genişliğe) ardından geçişle değişir; böylece geçişin hedef konumu doğru yakalanır, başlık sıçramaz. */
+@media (min-width: 900px) {
+  html.js:not(.harita-acik):not(.harita-kapaniyor) .calismalar-ust.haritali {
+    grid-template-rows: auto auto; grid-template-areas: "bas harita" "suzgec suzgec"; align-items: end;
+  }
+}
+/* 1200+: kapalıyken harita alanı satırın üstünden başlar (açıktaki gibi): açılırken / kapanırken yer değiştirmez */
+@media (min-width: 1200px) {
+  html.js:not(.harita-acik):not(.harita-kapaniyor) .calismalar-ust.haritali > .harita-alan { align-self: start; }
+}
+
+/* Haritayı aç / kapat düğmesi: yalnız JS varken (JS yoksa harita hep açık) */
+.harita-dugme {
+  display: none; align-self: stretch; align-items: center; justify-content: flex-end; gap: 8px; min-width: 126px; min-height: 44px; margin: 14px 0 0; padding: 0 2px 0 14px;
+  border: 0; border-top: 1px solid var(--cizgi); border-radius: 0; background: transparent; color: var(--yazi); cursor: pointer;
+  font: 600 13px/1 var(--govde); white-space: nowrap;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; text-decoration-color: var(--gri);
+}
+html.js .harita-dugme { display: inline-flex; }
+.harita-dugme svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; }
+.harita-dugme:focus-visible { outline: 2px solid var(--mavi-yazi); outline-offset: 2px; }
+@media (hover: hover) { .harita-dugme:hover { color: var(--mavi-yazi); text-decoration-color: currentColor; } }
+/* Kapalı: şeridin çizgisi ve üst payı yok; düğme tek başına */
+html.js:not(.harita-acik) .harita-dugme { margin-top: 0; border-top-color: transparent; }
+/* 1200+ kapalı: düğme büyük başlığın satırında, yazıları aynı taban çizgisinde (başlık boyu --sayfa-h1, satır yüksekliği .92).
+   margin başlık satırını aşmaz (satır büyümez, başlık oynamaz); son birkaç piksel translate ile (yerleşime etkisiz) */
+@media (min-width: 1200px) {
+  html.js:not(.harita-acik) .harita-dugme { margin-top: calc(var(--sayfa-h1) * .92 - 44px); translate: 0 8px; }
+}
+/* Dar ekran: düğme akıştan çıkar, başlık satırının sağında (sayı kendi satırında, düğme onun hizasında) sabit durur; harita ve
+   şerit altında açılır. Kapalıyken boş harita satırının ızgara boşluğu geri alınır. */
+@media (max-width: 899.98px) {
+  .harita-alan { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-areas: "sahne" "serit"; }
+  .harita-dugme, html.js:not(.harita-acik) .harita-dugme {
+    position: absolute; grid-area: auto; right: 0; bottom: calc(100% + 9px); min-width: 0; margin: 0; padding: 0 2px; border-top: 0;
+  }
+  html.js .calismalar-ust.haritali .sonuc-sayisi { flex-basis: 100%; }
+  html.js:not(.harita-acik) .calismalar-ust.haritali > .harita-alan { margin-bottom: -20px; }
+}
+@media (max-width: 899.98px) and (prefers-reduced-motion: no-preference) {
+  .calismalar-ust.haritali > .harita-alan { transition: margin-bottom var(--perde-sure, .6s) var(--perde-egri, cubic-bezier(.77, 0, .18, 1)); }
+}
+
+.harita-alan {
+  --h-ton: var(--mavi-yazi);           /* iş olan ilin tonu */
+  --h-p1: 16%; --h-p2: 30%; --h-p3: 42%;  /* dolgu payları: iş olan / üzerinde / seçili */
+}
+html[data-tema="koyu"] .harita-alan { --h-p1: 20%; --h-p2: 34%; --h-p3: 48%; }
+
+/* ---------- Harita ---------- */
+.harita-sahne { position: relative; container-type: inline-size; } /* kat/perde: yukarıda */
+.harita-cizim { position: relative; padding-top: 22px; } /* üst pay: depo adı; daireler bu kutuya göre konumlanır (kart dışarıda) */
+.harita-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.harita-svg path { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.h-izgara { fill: none; stroke: color-mix(in srgb, var(--yazi) 16%, var(--zemin)); stroke-width: 1px; stroke-dasharray: 2 5; }
+/* 81 il: alüminyum zeminde yüzey renginde levhalar */
+.il-bos { fill: var(--yuzey); stroke: color-mix(in srgb, var(--yazi) 20%, var(--yuzey)); stroke-width: .75px; }
+.il-veri { cursor: pointer; outline: none; }
+.il-veri path {
+  fill: color-mix(in srgb, var(--h-ton) var(--h-p1), var(--yuzey));
+  stroke: color-mix(in srgb, var(--h-ton) 55%, var(--yuzey)); stroke-width: 1px;
+}
+.il-veri.uzerinde path { fill: color-mix(in srgb, var(--h-ton) var(--h-p2), var(--yuzey)); }
+.il-veri.aktif path { fill: color-mix(in srgb, var(--h-ton) var(--h-p3), var(--yuzey)); }
+/* Üzerine gelinen / seçili il çerçevesi: her zaman en üstte (komşu çizgilerinin altında kalmaz) */
+.il-vurgu { fill: none; stroke: var(--mavi-yazi); stroke-width: 2px; pointer-events: none; }
+.il-vurgu.secili { stroke: var(--yazi); stroke-width: 2px; }
+
+/* Depodan yaylar: ince, düz; üzerine gelinen ilinki belirginleşir, ötekiler geri çekilir */
+.h-yay { fill: none; stroke: var(--mavi-yazi); stroke-width: 1.25px; stroke-linecap: round; opacity: .55; pointer-events: none; }
+.h-yay.aktif { stroke: var(--yazi); stroke-width: 2px; opacity: 1; }
+.h-yay.uzerinde { stroke-width: 2px; opacity: 1; }
+.harita-alan[data-uzerinde] .h-yay:not(.uzerinde) { opacity: .2; }
+.h-depo-cizgi { fill: none; stroke: var(--yazi); stroke-width: 1px; pointer-events: none; }
+
+/* İl daireleri (HTML; konum %, boy kaba göre): alan iş sayısıyla orantılı. Kobalt levha üstünde beyaz sayı. */
+.harita-isaretler { position: absolute; inset: 22px 0 0; pointer-events: none; }
+.h-isaret {
+  --d: clamp(16px, 3.3cqw, 36px);
+  position: absolute; left: var(--x); top: var(--y); width: calc(var(--d) * var(--o, 1)); aspect-ratio: 1;
+  translate: -50% -50%; border-radius: 50%; display: grid; place-items: center;
+  background: var(--mavi); color: var(--beyaz); text-decoration: none; pointer-events: auto;
+  outline: 2px solid var(--zemin); outline-offset: 0;
+  font: 700 clamp(11px, 1.5cqw, 17px)/1 var(--baslik); font-variant-numeric: tabular-nums;
+}
+.h-isaret.uzerinde { scale: 1.14; z-index: 1; }
+/* İstanbul dairesi aynı zamanda depo: dışında ince mürekkep halka (yayların çıkış noktası) */
+.h-isaret.depo::after {
+  content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid var(--yazi); pointer-events: none;
+}
+@container (max-width: 479px) { .h-isaret.depo::after { inset: -4px; } }
+.h-isaret.aktif { background: var(--yazi); color: var(--zemin); }
+@container (max-width: 479px) { .h-isaret b { display: none; } .h-isaret { --d: 14px; outline-width: 1.5px; } }
+/* Telefon / dokunmatik: nokta 10–14 px; görünmez 44 px dokunma alanı. Tüm alanlar noktaların altındadır (DOM sırası), böylece
+   birbirine yakın illerde (İstanbul, Çorlu, Bursa) her noktanın kendisi yine kendi ilini açar. */
+.h-dokun { display: none; }
+@media (max-width: 899.98px), (pointer: coarse) {
+  .h-dokun { display: block; position: absolute; left: var(--x); top: var(--y); width: 44px; height: 44px; translate: -50% -50%; pointer-events: auto; }
+  /* Marmara'daki üç il 20–25 px arayla durur: kutular noktadan dışa kaydırılır (nokta kutunun içinde kalır), üst üste binmez */
+  .h-dokun[data-kod="34"] { margin: -14px 0 0 8px; }   /* İstanbul: sağ üste */
+  .h-dokun[data-kod="16"] { margin: 12px 0 0 6px; }    /* Bursa: alta */
+  .h-dokun[data-kod="59"] { margin: -8px 0 0 -12px; }  /* Çorlu (Tekirdağ): sola */
+}
+/* Depo: küçük mürekkep kare; adı haritanın üst kıyısında, ince dikey çizgiyle bağlı */
+.h-depo {
+  position: absolute; left: var(--x); top: var(--y); width: 9px; height: 9px; translate: -50% -50%;
+  background: var(--yazi); outline: 2px solid var(--zemin); z-index: 2;
+}
+.h-depo-ad {
+  position: absolute; left: var(--x); top: 0; translate: -50% -100%; white-space: nowrap;
+  font: 600 11.5px/1 var(--govde); letter-spacing: .08em; text-transform: uppercase; color: var(--yazi);
+  padding-bottom: 4px;
+}
+@container (max-width: 479px) { .h-depo-ad { font-size: 10px; letter-spacing: .06em; } }
+
+/* ---------- İl şeridi: klavye ve ekran okuyucu yolu; seçili il kobalt levha ---------- */
+.harita-iller { margin-top: 14px; border-top: 1px solid var(--cizgi); }
+.harita-iller ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 2px; }
+.hi-il {
+  position: relative; display: inline-flex; align-items: baseline; gap: 7px; min-height: 44px; padding: 12px 10px 6px;
+  font: 700 21px/1 var(--baslik); color: var(--yazi); text-decoration: none; border-radius: 0 0 var(--kose-keskin) var(--kose-keskin);
+}
+.hi-n { font: 600 13px/1 var(--govde); color: var(--gri); font-variant-numeric: tabular-nums; }
+/* Üzerine gelince / odakta: üst çizginin üstüne kobalt şerit (menü alt çizgisi gibi) */
+.hi-il::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 3px; background: var(--mavi-yazi);
+  transform: scaleX(0); transform-origin: left;
+}
+.hi-il.uzerinde::before, .hi-il:focus-visible::before { transform: none; }
+@media (hover: hover) { .hi-il:hover::before { transform: none; } }
+.hi-il:focus-visible { outline: 2px solid var(--mavi-yazi); outline-offset: 2px; }
+.hi-il[aria-current] { background: var(--mavi); color: var(--beyaz); }
+.hi-il[aria-current] .hi-n { color: var(--mavi-acik); }
+.hi-il[aria-current]::before { background: var(--mavi); }
+.hi-il.hi-tumu[aria-current] { background: transparent; color: var(--yazi); }
+.hi-il.hi-tumu[aria-current] .hi-n { color: var(--gri); }
+.hi-il.hi-tumu[aria-current]::before { transform: none; background: var(--yazi); }
+
+/* ---------- İl kartı: haritanın alt kenarından çıkar ----------
+   900+: haritanın üstünde, sağ altta (veri olan iller batı ve ortada: kart onları örtmez), alt kenarı il şeridinin çizgisine
+   oturur; aşağıdan yukarı açılır (clip-path + kayma). Seçili il varsa sunucuda açık gelir (.sabit). Üzerine gelinen il içeriği
+   aynı hücrede durur: kart iller arasında geçerken kapanıp açılmaz, yalnız içerik değişir.
+   Telefon: üzerine gelme yok; yalnız seçili ilin kartı haritanın altında akışta. */
+.harita-kart { display: none; min-width: 0; }
+.harita-kart.sabit { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 12px; padding-top: 12px; border-top: 2px solid var(--mavi-yazi); }
+.harita-kart.hk-js { display: grid; grid-template-columns: minmax(0, 1fr); }
+.harita-kart > .hk-govde { grid-area: 1 / 1; min-width: 0; }
+.hk-govde[hidden] { display: none; }
+.harita-kart > .hk-onizleme, .harita-kart.onizlemede > [data-hk-sabit] { visibility: hidden; }
+.harita-kart.onizlemede > .hk-onizleme { visibility: visible; }
+@media (min-width: 900px) {
+  .harita-kart, .harita-kart.sabit {
+    display: grid; grid-template-columns: minmax(0, 1fr); position: absolute; z-index: 3; right: 0; bottom: -14px;
+    width: clamp(300px, 42%, 480px); margin: 0; padding: 14px 16px 12px;
+    background: var(--yuzey); border: 1px solid var(--cizgi); border-top: 2px solid var(--mavi-yazi); border-bottom: 0;
+    visibility: hidden; clip-path: inset(100% 0 0 0); translate: 0 12px;
+  }
+  .harita-kart.acik { visibility: visible; clip-path: inset(0); translate: 0 0; }
+}
+.hk-ust { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; }
+/* Plaka: il kodu, yön tabelası dili (ince çerçeve, dar kalın rakam) */
+.hk-plaka {
+  align-self: center; padding: 3px 5px 2px; border: 1px solid var(--yazi); border-radius: var(--kose-keskin);
+  font: 700 13px/1 var(--baslik); letter-spacing: .04em; color: var(--yazi); font-variant-numeric: tabular-nums;
+}
+.hk-il { font: 700 clamp(24px, 2vw, 32px)/1 var(--baslik); color: var(--yazi); overflow-wrap: anywhere; }
+.hk-sayi { margin-left: auto; font-size: 14px; color: var(--gri); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hk-sayi b { font: 700 19px/1 var(--baslik); color: var(--yazi); }
+.hk-ornek { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* Kaydırılan kap ayrı div (role=region); içindeki ul liste rolünü korur */
+.hk-kayar {
+  margin: 12px 0 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+  scrollbar-width: thin; scrollbar-color: var(--mavi-yazi) var(--cizgi); padding-bottom: 8px; cursor: grab;
+}
+.hk-kayar.suruklenen { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+.hk-kayar:focus-visible { outline: 2px solid var(--mavi-yazi); outline-offset: 3px; }
+.hk-ornek.kayar { display: flex; gap: 10px; margin: 0; }
+.hk-ornek.kayar > li { flex: 0 0 calc((100% - 20px) / 3.2); scroll-snap-align: start; } /* ilk 3 görünür, dördüncü kenardan kesik */
+.hk-ornek.kayar img { -webkit-user-drag: none; user-select: none; }
+.hk-ornek a, .hk-ornek > li { display: flex; flex-direction: column; min-width: 0; color: var(--yazi); text-decoration: none; }
+.hk-ornek img {
+  display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover;
+  border-radius: var(--kose-keskin); background: color-mix(in srgb, var(--yazi) 8%, var(--zemin));
+}
+.hk-ad { margin-top: 6px; font: 700 15px/1.1 var(--baslik); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hk-ek { margin-top: 2px; font-size: 12px; color: var(--gri); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hk-ornek a:hover .hk-ad { color: var(--mavi-yazi); }
+.hk-ornek a:focus-visible { outline: 2px solid var(--mavi-yazi); outline-offset: 3px; }
+.hk-alt { margin: 8px 0 -8px; }
+.hk-ipucu { margin: 10px 0 0; font: 600 11.5px/1.4 var(--govde); letter-spacing: .08em; text-transform: uppercase; color: var(--gri); }
+
+@media (max-width: 1199.98px) { .hi-il { font-size: 19px; padding-inline: 8px; } }
+
+/* ---------- Telefon ---------- */
+@media (max-width: 899.98px) {
+  .hi-il { font-size: 19px; padding: 12px 9px 6px; }
+  /* Telefonda üzerine gelme yok: önizleme gövdesi hiç çizilmez, seçili ilin kartı (varsa) görünür kalır */
+  .harita-kart > .hk-onizleme { display: none; }
+  .harita-kart.onizlemede > [data-hk-sabit] { visibility: visible; }
+  .hk-ornek, .hk-ornek.kayar { gap: 8px; }
+  .hk-ornek.kayar > li { flex-basis: calc((100% - 16px) / 2.4); }
+  .hk-ad { font-size: 14px; }
+}
+
+/* ---------- Hareket: yaylar depodan çizilir, daireler ardından yerine oturur; azaltılmış harekette hiçbiri ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .il-veri path { transition: fill 160ms linear; }
+  /* Yaylar ve daireler harita her açıldığında yeniden oynar (html.harita-acik eklenince animasyon başlar); kapanırken kaldırılır
+     ama öğeler çizili kalır (perde kapanırken yaylar silinmez). JS yoksa (html:not(.js)) sayfa açılırken bir kez oynar. */
+  .h-yay { stroke-dasharray: 1 1; transition: opacity 200ms linear; }
+  html:not(.js) .h-yay, html.harita-acik .h-yay { stroke-dashoffset: 1; animation: h-ciz 1100ms var(--egri-arayuz) calc(250ms + var(--i, 0) * 120ms) forwards; }
+  .h-isaret { transition: scale 200ms var(--egri-arayuz); }
+  html:not(.js) .h-isaret, html.harita-acik .h-isaret { animation: h-belir 500ms var(--egri-arayuz) calc(150ms + var(--i, 0) * 70ms) backwards; }
+  .hi-il::before { transition: transform var(--sure-hover) var(--egri-arayuz); }
+  /* İl kartı: açılış 450 ms expo-out, kapanış 250 ms; görünürlük kapanışın sonunda düşer (odak/tıklama gizli karta gitmez) */
+  .harita-kart { transition: clip-path 250ms var(--egri-arayuz), translate 250ms var(--egri-arayuz), visibility 0s linear 250ms; }
+  .harita-kart.acik { transition: clip-path 450ms var(--egri-arayuz), translate 450ms var(--egri-arayuz), visibility 0s; }
+}
+@keyframes h-ciz { to { stroke-dashoffset: 0; } }
+@keyframes h-belir { from { scale: 0; } }

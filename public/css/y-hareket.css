@@ -1,0 +1,69 @@
+/* Yönetim — Hareketler (/yonetim/gunluk, /yonetim/islemler; A yönü liste sayfası). Yeni renk yok.
+   Solda 380 px özet / süzgeç sütunu, sağda süzgeç satırı + tablo (ya da akış) + altbilgi. Masaüstünde sayfa kaymaz;
+   yalnız liste bölmesi (ve gerekirse sol sütun) kayar. Tür ve sayfa süzgeci bağlantıdır (açılır kutu yok). */
+
+.y-hrk { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); min-height: 0; }
+.y-hrk-yan { min-height: 0; padding: 16px; background: var(--yuzey); border-right: 1px solid var(--cizgi); }
+.y-hrk-bolum { margin-bottom: 24px; }
+.y-hrk-bolum > h2 { margin-bottom: 8px; }
+.y-hrk-ozet { display: grid; margin: 0; border-top: 1px solid var(--cizgi); }
+.y-hrk-ozet div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 36px; border-bottom: 1px solid var(--cizgi); }
+.y-hrk-ozet dt { color: var(--gri); }
+.y-hrk-ozet dd { margin: 0; font: 800 20px/24px var(--baslik); font-variant-numeric: tabular-nums; }
+.y-hrk-ozet small { margin-left: 6px; font: 400 12px/16px var(--govde); color: var(--gri); }
+.y-hrk .y-yedi-gun { height: 160px; padding-inline: 0; }
+.y-hrk-sirali { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--cizgi); }
+.y-hrk-sirali li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--cizgi); }
+.y-hrk-sirali a { min-width: 0; display: flex; flex-direction: column; text-decoration: none; }
+.y-hrk-sirali a:hover b { text-decoration: underline; }
+.y-hrk-sirali b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.y-hrk-sirali small { font-size: 12px; line-height: 16px; color: var(--gri); }
+.y-hrk-sirali .y-sayi { font-weight: 600; }
+.y-hrk-yan .yardim { margin-top: 6px; }
+
+/* Bağlantı süzgeçleri (tür, sayfa, işlem türü): seçili olan --yazi dolgu */
+.y-cipler { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.y-cipler .y-etiket { min-width: 48px; margin-right: 4px; }
+.y-cipler a {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border: 1px solid var(--cizgi); border-radius: 2px;
+  color: var(--yazi); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap;
+}
+.y-cipler a:hover { border-color: var(--yazi); }
+.y-cipler a[aria-current] { background: var(--yazi); border-color: var(--yazi); color: var(--yuzey); }
+.y-cipler-dikey { flex-direction: column; align-items: stretch; gap: 0; border-top: 1px solid var(--cizgi); }
+.y-cipler-dikey a { min-height: 36px; border: 0; border-bottom: 1px solid var(--cizgi); border-radius: 0; font-weight: 500; font-size: 14px; }
+.y-cipler-dikey a:hover { background: var(--y-hover); }
+.y-hrk-hepsi { margin-top: 12px; }
+
+/* Sağ: süzgeç satırı + liste + altbilgi */
+.y-hrk-ana { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--yuzey); }
+.y-hrk-suzgec { flex: none; display: grid; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--cizgi); }
+.y-hrk-tarih { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; }
+.y-hrk-tarih .y-etiket { min-width: 48px; margin-right: 4px; }
+.y-hrk-tarih .y-girdi { width: 150px; min-height: 28px; padding: 3px 8px; font-size: 13px; }
+.y-hrk-tarih .btn { min-height: 28px; }
+.y-hrk-liste { flex: 1 1 auto; min-height: 0; }
+.y-hrk-bos { padding: 16px; }
+.y-hrk-alt { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 16px; border-top: 1px solid var(--cizgi); }
+.y-hrk-alt .sayfalama { padding: 0; border: 0; justify-content: flex-end; flex: 1; }
+
+/* Olay tablosu */
+.y-olaylar .y-hrk-ad { font-weight: 600; }
+.y-olaylar .y-tur-mavi { color: var(--mavi-yazi); }
+.y-olaylar .y-hrk-ad a { position: relative; z-index: 1; }
+.y-hrk-zaman time { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.y-hrk-zaman b { font-weight: 600; }
+.y-hrk-zaman span { color: var(--gri); font-size: 13px; }
+.y-hrk .y-akis-oge { padding: 10px 16px; }
+
+@media (min-width: 1024px) { .y-hrk { overflow: hidden; } }
+@media (max-width: 1023.98px) {
+  .y-hrk { display: block; }
+  .y-hrk-yan { border-right: 0; border-bottom: 1px solid var(--cizgi); }
+  .y-cipler { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .y-cipler-dikey { flex-direction: row; flex-wrap: wrap; border: 0; gap: 4px; }
+  .y-cipler-dikey a { border: 1px solid var(--cizgi); border-radius: 2px; }
+  .y-cipler a { min-height: 40px; }
+  .y-hrk-tarih .y-girdi { flex: 1 1 130px; width: auto; min-height: 44px; }
+  .y-hrk-tarih .btn { min-height: 44px; }
+}

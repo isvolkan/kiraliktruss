@@ -1,45 +1,112 @@
 <%- include('_ust') %>
+<%# Hesap (/yonetim/hesap; A yönü). Komuta: HESAP + giriş yapan e-posta. Altında yan yana iki bölme: ŞİFRE DEĞİŞTİR ve
+    ZİYARETÇİ KAYITLARI (saklama süresi; azaltınca silinecek kayıt sayısı onaylatılır); altta SON GİRİŞLER (başarılı ve
+    başarısız denemeler; e-posta maskeli). Ekrana sığar, yalnız bölmeler kayar. -%>
 <%
   const h = hatalar;
-  const kac = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const hataSatiri = (ad) => (h[ad] ? `<p class="alan-hata" id="${ad}-hata">${kac(h[ad])}</p>` : '');
-  // Her alanın açıklaması: varsa yardım metni + hata satırı
   const aria = (ad, yardim) => {
     const ids = [yardim, h[ad] ? ad + '-hata' : ''].filter(Boolean).join(' ');
     return (h[ad] ? ' aria-invalid="true"' : '') + (ids ? ` aria-describedby="${ids}"` : '');
   };
 %>
-<div class="y-bas">
-  <div>
-    <p class="etiket"><%= yonetici.eposta %></p>
-    <h1>Hesap</h1>
-  </div>
+<div class="y-komuta">
+  <h1>Hesap</h1>
+  <p class="y-komuta-ek y-hesap-eposta"><span class="gizli">Giriş yapan: </span><span class="y-bas-ek"><%= yonetici.eposta %></span></p>
 </div>
 
-<%- include('_hata-ozet', { hatalar }) %>
+<div class="y-alan y-hesap">
+  <section class="y-panel" aria-labelledby="sifre-baslik">
+    <div class="y-panel-bas"><h2 id="sifre-baslik">Şifre değiştir</h2></div>
+    <div class="y-panel-govde y-kayar y-hesap-govde">
+      <%- include('_hata-ozet', { hatalar }) %>
+      <form class="y-form" method="post" action="/yonetim/hesap/sifre" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <%# Tarayıcının şifre yöneticisi için gizli kullanıcı adı alanı %>
+        <input type="text" name="kullanici" value="<%= yonetici.eposta %>" autocomplete="username" hidden>
+        <div class="alan<%= h.mevcut ? ' hatali' : '' %>">
+          <label for="mevcut">Mevcut şifre</label>
+          <div class="y-sifre">
+            <input id="mevcut" type="password" name="mevcut" required autocomplete="current-password"<%- aria('mevcut') %>>
+            <button class="y-sifre-goster" type="button" data-sifre-goster="mevcut" aria-pressed="false">Göster</button>
+          </div>
+          <%- hataSatiri('mevcut') %>
+        </div>
+        <div class="alan<%= h.yeni ? ' hatali' : '' %>">
+          <label for="yeni">Yeni şifre</label>
+          <div class="y-sifre">
+            <input id="yeni" type="password" name="yeni" required minlength="10" maxlength="72" autocomplete="new-password"<%- aria('yeni', 'yeni-yardim') %>>
+            <button class="y-sifre-goster" type="button" data-sifre-goster="yeni" aria-pressed="false">Göster</button>
+          </div>
+          <p class="yardim" id="yeni-yardim">En az 10 karakter. Uzun bir cümle hatırlaması kolay ve güçlüdür.</p>
+          <%- hataSatiri('yeni') %>
+        </div>
+        <div class="alan<%= h.yeni_tekrar ? ' hatali' : '' %>">
+          <label for="yeni_tekrar">Yeni şifre (tekrar)</label>
+          <div class="y-sifre">
+            <input id="yeni_tekrar" type="password" name="yeni_tekrar" required autocomplete="new-password"<%- aria('yeni_tekrar') %>>
+            <button class="y-sifre-goster" type="button" data-sifre-goster="yeni_tekrar" aria-pressed="false">Göster</button>
+          </div>
+          <%- hataSatiri('yeni_tekrar') %>
+        </div>
+        <div class="y-hesap-alt">
+          <button class="btn btn-1" type="submit">Şifreyi değiştir</button>
+          <span class="yardim">Şifre değişince diğer cihazlardaki oturumlar kapanır.</span>
+        </div>
+      </form>
+    </div>
+  </section>
 
-<form class="y-form y-dar beyaz-kart" method="post" action="/yonetim/hesap/sifre" novalidate>
-  <input type="hidden" name="_csrf" value="<%= csrf %>">
-  <h2 class="h3">Şifre değiştir</h2>
-  <%# Tarayıcının şifre yöneticisi için gizli kullanıcı adı alanı %>
-  <input type="text" name="kullanici" value="<%= yonetici.eposta %>" autocomplete="username" hidden>
-  <div class="alan<%= h.mevcut ? ' hatali' : '' %>">
-    <label for="mevcut">Mevcut şifre</label>
-    <input id="mevcut" type="password" name="mevcut" required autocomplete="current-password"<%- aria('mevcut') %>>
-    <%- hataSatiri('mevcut') %>
-  </div>
-  <div class="alan<%= h.yeni ? ' hatali' : '' %>">
-    <label for="yeni">Yeni şifre</label>
-    <p class="yardim" id="yeni-yardim">En az 10 karakter. Uzun bir cümle hatırlaması kolay ve güçlüdür.</p>
-    <input id="yeni" type="password" name="yeni" required minlength="10" maxlength="72" autocomplete="new-password"<%- aria('yeni', 'yeni-yardim') %>>
-    <%- hataSatiri('yeni') %>
-  </div>
-  <div class="alan<%= h.yeni_tekrar ? ' hatali' : '' %>">
-    <label for="yeni_tekrar">Yeni şifre (tekrar)</label>
-    <input id="yeni_tekrar" type="password" name="yeni_tekrar" required autocomplete="new-password"<%- aria('yeni_tekrar') %>>
-    <%- hataSatiri('yeni_tekrar') %>
-  </div>
-  <button class="btn btn-1 y-tam" type="submit">Şifreyi değiştir</button>
-  <p class="yardim y-not-zaman">Şifre değişince diğer cihazlardaki oturumlar kapanır.</p>
-</form>
+  <section class="y-panel" aria-labelledby="saklama-baslik">
+    <div class="y-panel-bas"><h2 id="saklama-baslik">Ziyaretçi kayıtları</h2></div>
+    <div class="y-panel-govde y-kayar y-hesap-govde">
+      <p>Ziyaretçi olay kayıtları <b><%= saklama %> gün</b> tutulur, daha eskileri kendiliğinden silinir. Kayıtlarda ad, telefon, e-posta ya da IP adresi bulunmaz; yalnız olay türü, sayfa, cihaz türü ve zaman saklanır.</p>
+
+      <% if (saklamaOnay) { %>
+        <div class="y-saklama-onay" role="alert" tabindex="-1" data-hata-ozet>
+          <h3><%= saklamaOnay.silinecek %> kayıt silinecek</h3>
+          <p>Saklama süresi <b><%= saklamaOnay.gun %> gün</b> yapılırsa daha eski <b><%= saklamaOnay.silinecek %> kayıt</b> kalıcı olarak silinir. Bu işlem geri alınamaz.</p>
+          <form class="y-hesap-alt" method="post" action="/yonetim/hesap/saklama">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="saklama_gun" value="<%= saklamaOnay.gun %>">
+            <input type="hidden" name="onay" value="evet">
+            <button class="btn y-btn-tehlike" type="submit">Evet, <%= saklamaOnay.silinecek %> kaydı sil ve kaydet</button>
+            <a class="btn btn-2" href="/yonetim/hesap">Vazgeç</a>
+          </form>
+        </div>
+      <% } %>
+
+      <form class="y-hesap-saklama-form" method="post" action="/yonetim/hesap/saklama">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="alan">
+          <label for="saklama_gun">Saklama süresi (gün, <%= SAKLAMA[0] %>–<%= SAKLAMA[1] %>)</label>
+          <input id="saklama_gun" type="number" name="saklama_gun" value="<%= saklamaOnay ? saklamaOnay.gun : saklama %>" min="<%= SAKLAMA[0] %>" max="<%= SAKLAMA[1] %>" inputmode="numeric" required>
+        </div>
+        <button class="btn btn-2" type="submit">Kaydet</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="y-panel y-hesap-giris" aria-labelledby="giris-baslik">
+    <div class="y-panel-bas"><h2 id="giris-baslik">Son girişler</h2><a href="/yonetim/islemler?tur=giris_basarisiz">Başarısız denemeler</a></div>
+    <div class="y-panel-govde y-kayar">
+      <% if (!girisler.length) { %>
+        <p class="y-bos y-hesap-govde">Kayıt yok.</p>
+      <% } else { %>
+        <table class="y-tablo">
+          <thead><tr><th scope="col">Olay</th><th scope="col">Ayrıntı</th><th scope="col" class="y-sag">Zaman</th></tr></thead>
+          <tbody>
+            <% for (const g of girisler) { const tur = kayit.TURLER[g.tur] || { etiket: g.tur, renk: 'gri' }; %>
+              <tr class="y-tur-<%= tur.renk %>">
+                <th scope="row"><%= tur.etiket %></th>
+                <td data-etiket="Ayrıntı" class="y-hesap-ayrinti"><%= g.mesaj %></td>
+                <td data-etiket="Zaman" class="y-sag y-sayi"><time datetime="<%= g.olusturuldu.toISOString() %>" title="<%= yt.tam(g.olusturuldu) %>"><%= yt.tam(g.olusturuldu) %></time></td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      <% } %>
+    </div>
+  </section>
+</div>
 <%- include('_alt') %>

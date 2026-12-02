@@ -1,0 +1,25 @@
+<% const varlikAdres = typeof varlik === 'function' ? varlik : (y) => y; -%>
+<%# Yönetim önizlemesinin iframe kabuğu (routes/yonetim-onizleme.js). Sitenin gerçek CSS'i ve parçası; BETİK YOKTUR.
+    <html class="js">: site, JS çalışırken nasıl görünüyorsa öyle çizilir (site.css html.js kuralları). Tema panelden gelir;
+    panel (public/js/onizleme.js) tema değişince data-tema'yı, ayar değişince [data-kesit]'in içeriğini yazar.
+    iframe sandbox="allow-same-origin" ile açılır: içerikte betik çalışmaz, kesit inert'tir (tıklanmaz, odak almaz).
+    y-onizleme.css hareketi kapatır (fotoğraf geçişi, şerit animasyonu, başlık açılışı). -%>
+<!doctype html>
+<html lang="tr" class="js" data-tema="<%= tema %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Önizleme · Yönetim · Kiralık Truss</title>
+  <link rel="stylesheet" href="<%= varlikAdres('/css/yazi.css') %>">
+  <link rel="stylesheet" href="<%= varlikAdres('/css/site.css') %>">
+  <link rel="stylesheet" href="<%= varlikAdres('/css/sayfa.css') %>">
+  <% if (kesit === 'plan') { %><link rel="stylesheet" href="<%= varlikAdres('/css/planla.css') %>"><% } %>
+  <link rel="stylesheet" href="<%= varlikAdres('/css/oneriler-sayfa.css') %>">
+  <link rel="stylesheet" href="<%= varlikAdres('/css/y-onizleme.css') %>">
+</head>
+<body class="y-onizleme-govde" data-genislik="<%= genislik %>">
+<div class="y-kesit" data-kesit="<%= kesit %>" inert><%- html %></div>
+</body>
+</html>

@@ -1,0 +1,82 @@
+/* Öneri haritasından seçilen sayfa düzeltmeleri (u2). site.css'ten sonra yüklenir. Hareket prefers-reduced-motion'a saygılı, hover yalnız @media (hover: hover). */
+
+/* ---------- Bölüm başlığı: kelimeler maskeden yükselir (ana sayfa "Son kurulumlardan") ---------- */
+.son-kurulum .bolum-bas { border-bottom: 1px solid var(--cizgi); padding-bottom: 14px; }
+.satir-kap { display: inline-block; overflow: hidden; padding-block: .08em; vertical-align: bottom; }
+.satir-ic { display: inline-block; }
+/* Tek animasyon: site.css'teki genel h2 belirmesi (opaklık + öteleme) bu başlıkta kapalı */
+html.js main h2[data-satir-bas] { opacity: 1; transform: none; transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html.js [data-satir-bas] .satir-ic { transform: translateY(125%); transition: transform .7s cubic-bezier(.16, 1, .3, 1) calc(var(--i, 0) * 90ms); }
+  html.js [data-satir-bas].satir-acik .satir-ic { transform: none; }
+}
+
+/* ---------- Müşteri listesi: satır koyu dolgu, yazı açık (hover yalnız fare; dokunmatikte odakla) ---------- */
+.musteriler a { background-image: none; padding-inline: 12px; transition: background-color .25s ease, color .25s ease; }
+.musteriler .m-yil { font: 500 14px/1 var(--govde); font-variant-numeric: tabular-nums; }
+.musteriler a:focus-visible { background-color: var(--yazi); }
+.musteriler a:focus-visible .m-isim, .musteriler a:focus-visible .m-yil { color: var(--yuzey); }
+@media (hover: hover) {
+  .musteriler a:hover { background-color: var(--yazi); }
+  .musteriler a:hover .m-isim, .musteriler a:hover .m-yil { color: var(--yuzey); }
+}
+@media (prefers-reduced-motion: reduce) { .musteriler a { transition: none; } }
+
+/* ---------- Sayfalama: ← 01 02 03 → (çerçevesiz, tabular-nums, geçerli sayfa altı çizili) ---------- */
+.calismalar .sayfalama { gap: 4px; }
+.calismalar .sayfalama a, .calismalar .sayfalama .pasif {
+  justify-content: center; min-width: 48px; padding: 0 12px; border: 0; background: transparent; color: var(--yazi);
+  font: 600 17px/1 var(--govde); font-variant-numeric: tabular-nums;
+}
+.calismalar .sayfalama .pasif { color: var(--gri); }
+.calismalar .sayfalama a:hover { background: transparent; color: var(--yazi); }
+.calismalar .sayfalama a[aria-current="page"] { color: var(--mavi-yazi); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+@media (hover: hover) { .calismalar .sayfalama a:hover { color: var(--mavi-yazi); } }
+/* Telefon: ← 5 numara → tek satıra sığar (7 × 44 px). Daha uzun listede numaralar üstte, oklar alt satırda. */
+@media (max-width: 479.98px) {
+  .calismalar .sayfalama { gap: 0; }
+  .calismalar .sayfalama a, .calismalar .sayfalama .pasif { min-width: 44px; padding: 0 8px; }
+  .calismalar .sayfalama.uzun > :first-child, .calismalar .sayfalama.uzun > :last-child { order: 2; }
+  .calismalar .sayfalama.uzun::after { content: ''; order: 1; flex-basis: 100%; }
+}
+
+/* ---------- Boş sonuç: dürüst mesaj + gerçek "Son çalışmalar" ---------- */
+.bos-sonuc { padding-bottom: 12px; }
+.bos-alt-baslik { margin: 20px 0 12px; font: 600 15px/1.4 var(--govde); color: var(--gri); }
+.bos-son { gap: 24px; }
+
+/* ---------- Detay: benzer çalışmalar — telefonda yatay karusel + ilerleme çizgisi ---------- */
+.benzer-bar { display: none; }
+@media (max-width: 899.98px) {
+  .benzer-serit { timeline-scope: --benzer-kay; }
+  .benzer-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .benzer-iz { flex: 1; height: 3px; overflow: hidden; background: var(--cizgi); }
+  .benzer-iz > span { display: block; height: 100%; background: var(--yazi); transform-origin: 0 50%; transform: scaleX(var(--ilerleme, .25)); transition: transform .3s ease; }
+  .benzer-say { padding: 6px 12px; border-radius: var(--kose); background: color-mix(in srgb, var(--yazi) 7%, var(--yuzey)); font: 600 14px/1 var(--govde); font-variant-numeric: tabular-nums; }
+  .benzer-serit .izgara-benzer {
+    display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    scroll-timeline: --benzer-kay x;
+  }
+  .benzer-serit .izgara-benzer > li { flex: 0 0 72vw; scroll-snap-align: start; }
+}
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 899.98px) {
+    .benzer-iz > span { transform: scaleX(.25); transition: none; animation: benzer-ilerle linear both; animation-timeline: --benzer-kay; }
+  }
+}
+@keyframes benzer-ilerle { to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .benzer-iz > span { transition: none; } }
+
+/* ---------- 404: dev rakam solda, mesaj sağda ---------- */
+.levha.hata-sayfa { padding-block: 72px; }
+.hata-duzen { display: grid; grid-template-columns: auto 1fr; gap: 56px; align-items: end; }
+.hata-kod { margin: 0; font: 800 clamp(120px, 18vw, 240px)/.82 var(--baslik); letter-spacing: -.04em; color: var(--mavi-yazi); }
+.hata-metin h1 { font-size: clamp(44px, 5vw, 72px); line-height: .95; }
+.hata-tel { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--cizgi); font-size: 15px; color: var(--gri); }
+.hata-tel a { display: inline-block; margin-left: 6px; min-height: 44px; line-height: 44px; font-weight: 700; color: var(--mavi-yazi); text-decoration: none; }
+@media (hover: hover) { .hata-tel a:hover { text-decoration: underline; } }
+@media (max-width: 760px) {
+  .levha.hata-sayfa { padding-block: 36px; }
+  .hata-duzen { grid-template-columns: 1fr; gap: 20px; }
+  .hata-kod { font-size: 120px; }
+}

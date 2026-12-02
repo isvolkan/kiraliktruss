@@ -17,7 +17,7 @@ module.exports = function canliYenile(app, kok) {
 
   for (const klasor of ['views', 'public']) {
     fs.watch(path.join(kok, klasor), { recursive: true }, (olay, dosya) => {
-      if (!dosya || dosya.includes('uploads')) return;
+      if (!dosya) return;
       clearTimeout(zamanlayici); // bir kayıtta gelen birden çok olayı tek yenilemeye indir
       zamanlayici = setTimeout(() => {
         sonTur = dosya.endsWith('.css') ? 'css' : 'sayfa';

@@ -1,19 +1,23 @@
-<%# Yönetim sayfalarının <head> kısmı. Ana sitenin v6 stillerini (renk/yazı değişkenleri, düğme, form alanı) yükler,
-    üstüne yönetime özel yonetim.css gelir. Tema: erken.js kayıtlı seçimi (v6-tema) sayfa çizilmeden uygular. -%>
+<%# Yönetim sayfalarının <head> kısmı. Ana sitenin site.css'i (renk/yazı değişkenleri, .btn, .alan, .gizli) yüklenir,
+    üstüne yönetimin A yönü ("Kalkış Panosu") stilleri (yonetim.css) gelir. Sayfaya özel stil: render'a ekCss: ['y-pano'] gibi
+    dosya adları (public/css/<ad>.css) verilir, en son yüklenir. Tema: yonetim-erken.js panelin kayıtlı seçimini ('y-tema';
+    yoksa açık) sayfa çizilmeden uygular. -%>
+<% const varlikAdres = typeof varlik === 'function' ? varlik : (y) => y; /* içerik özetli adres: lib/varlik.js */ -%>
 <!doctype html>
 <html lang="tr">
 <head>
-  <script src="/js/erken.js"></script>
+  <script src="<%= varlikAdres('/js/yonetim-erken.js') %>"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="robots" content="noindex, nofollow">
   <title><%= baslik %> · Yönetim · Kiralık Truss</title>
   <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600&display=swap&subset=latin-ext">
-  <link rel="stylesheet" href="/css/site.css">
-  <link rel="stylesheet" href="/css/yonetim.css">
-  <script src="/js/yonetim.js" defer></script>
+  <link rel="stylesheet" href="<%= varlikAdres('/css/yazi.css') %>">
+  <link rel="stylesheet" href="<%= varlikAdres('/css/site.css') %>">
+  <link rel="stylesheet" href="<%= varlikAdres('/css/yonetim.css') %>">
+  <% for (const ad of [].concat(locals.ekCss || [])) { if (/^[a-z0-9-]+$/.test(ad)) { %>
+  <link rel="stylesheet" href="<%= varlikAdres('/css/' + ad + '.css') %>">
+  <% } } %>
+  <script src="<%= varlikAdres('/js/yonetim.js') %>" defer></script>
 </head>

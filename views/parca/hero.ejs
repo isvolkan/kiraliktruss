@@ -1,0 +1,90 @@
+<%_ /* Ana sayfa açılışı (hero, taslak C "gece kurulumu"). anasayfa.ejs ve yönetim önizlemesi (routes/yonetim-onizleme.js) kullanır. Her sahnenin fotoğrafı ve künyesi yönetimden seçilebilir (Vitrin · Açılış; heroFotolar: dolu yuvalar [{ yuva, x, id, v, musteri, etkinlik, sehir, yil }], lib/vitrin.js); boş yuva aşağıdaki hazır fotoğraf (public/img/hero; taslak-c'den) ve metniyle çizilir. Düğme / başlık kelimesi ve teklif türü sahneye bağlıdır, değişmez. Sahne listesi lib/vitrin.js YUVALAR ile aynı sıradadır. "Ne için?" seçimi başlığı, fotoğrafı, künyeyi, "Teklif iste" bağlantısındaki etkinlik türünü ve satır içi teklif formundaki "Ne için" seçimini değiştirir (public/js/site.js heroSecici). "Teklif iste" JS varken yerinde tek satırlık 3 soruluk forma açılır (public/js/site.js heroTeklif; stil: site.css .hero-teklif); form GET /teklif'e gider ve teklif sayfasını önceden doldurur, JS yoksa düğme doğrudan /teklif bağlantısıdır. Değişkenler: firma, planlayiciAcik, turler (etkinlik türleri; yoksa sahnelerin türleri), bugun (YYYY-AA-GG; yoksa İstanbul'un bugünü). */ -%>
+<%
+  const varsayilan = 'etkinlik';
+  // k: anahtar, kelime: düğme ve başlık, tur: teklif formundaki etkinlik türü (validators ETKINLIK_TURLERI), x: fotoğrafın yatay odağı
+  const sahneler = [
+    { k: 'fuar', kelime: 'Fuar', tur: 'Fuar standı', dosya: 'hisarlar', yukseklik: 800, x: '50%', ad: 'Hisarlar', yer: 'Bursa Tarım', yil: '2018',
+      alt: 'Çadır salonda HİSARLAR yazılı truss başlık kirişi; altında kırmızı halı ve yeşil tarım makineleri' },
+    { k: 'stand', kelime: 'Stand', tur: 'Fuar standı', dosya: 'tarz-i-hayal', yukseklik: 800, x: '60%', ad: 'Tarz-ı Hayal', yer: 'Mobilya', yil: '2018',
+      alt: 'Fuar salonunda spot ışıklı alüminyum truss tavanlı stand; raflar, bitkiler ve oturma köşesi' },
+    { k: 'toplanti', kelime: 'Toplantı', tur: 'Kongre / toplantı', dosya: 'mali-musavirler', yukseklik: 900, x: '50%', ad: 'Mali Müşavirler Toplantısı', yer: '', yil: '2019',
+      alt: 'Bulutlu akşam göğü altında taş döşeli meydanda kurulan truss iskelet ve şeffaf örtülü çatı; yanında beyaz çadır' },
+    { k: 'tanitim', kelime: 'Tanıtım', tur: 'Lansman / tanıtım', dosya: 'akmina', yukseklik: 800, x: '55%', ad: 'Akmina', yer: 'Uludağ', yil: '2019',
+      alt: 'Çimende yuvarlak truss çerçeveli Akmina tanıtım alanı; limon kostümlü maskot, hoparlörler ve içecek dolabı' },
+    { k: 'etkinlik', kelime: 'Etkinlik', tur: 'Diğer', dosya: 'fethi', yukseklik: 800, x: '40%', ad: "İstanbul'un Fethi Etkinlikleri", yer: 'İstanbul', yil: '2019',
+      alt: 'Gece, çim sahada uzun truss iskeleye asılan LED ekran panelleri; vinç kolu ve taşıma kasaları' },
+  ];
+  // Dolu yuva: fotoğraf ve künye seçilen çalışmadan; boş yuva: hazır dosya ve metin
+  for (const s of sahneler) {
+    const p = (locals.heroFotolar || []).find((f) => f && f.yuva === s.k);
+    if (!p) { s.src = `/img/hero/${s.dosya}.webp`; continue; }
+    Object.assign(s, {
+      src: gorselUrl(p), yukseklik: 800, x: p.x + '%', ad: p.musteri, yer: p.sehir || '', yil: p.yil ? String(p.yil) : '',
+      alt: 'Kiralık Truss kurulumundan fotoğraf: ' + [p.musteri, p.etkinlik !== p.sehir ? p.etkinlik : '', p.sehir, p.yil].filter(Boolean).join(', '),
+    });
+  }
+  const ilk = sahneler.find((s) => s.k === varsayilan);
+  const ilce = String(firma.ilce).split('/')[0].trim();
+  // Satır içi formun "Ne için" listesi: teklif sayfasındakiyle aynı değerler (validators ETKINLIK_TURLERI)
+  const turListesi = (locals.turler && locals.turler.length) ? locals.turler : [...new Set(sahneler.map((s) => s.tur))];
+  const bugunHero = locals.bugun || new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
+  const belgeler = firma.belgeler.slice(0, -1).join(', ') + ' ve ' + firma.belgeler[firma.belgeler.length - 1];
+%>
+<section class="hero z-murekkep" aria-labelledby="hero-baslik" data-hero>
+  <%# Fotoğraf katmanı: yalnız seçili olan sayfayla gelir; diğerleri düğmesine gelinince indirilir (data-src) %>
+  <div class="hero-sahne">
+    <% for (const s of sahneler) { %><img <%- s === ilk ? 'class="aktif" src' : 'data-src' %>="<%= s.src %>" alt="<%= s.alt %>" width="1200" height="<%= s.yukseklik %>" style="--x: <%= s.x %>" data-sahne="<%= s.k %>"<% if (s === ilk) { %> fetchpriority="high"<% } %>><% } %>
+  </div>
+
+  <div class="ic hero-ic">
+    <h1 class="hero-baslik" id="hero-baslik">
+      <span class="hero-satir"><span data-hero-kelime><%= ilk.kelime %></span> için</span>
+      <span class="hero-satir">truss kiralıyoruz.</span>
+    </h1>
+
+    <div class="hero-secici" role="group" aria-labelledby="hero-secici-etiket">
+      <span class="hero-secici-etiket" id="hero-secici-etiket">Ne için?</span>
+      <% for (const s of sahneler) { %><button type="button" aria-pressed="<%= s === ilk %>" data-hero-sec="<%= s.k %>" data-tur="<%= s.tur %>" data-ad="<%= s.ad %>" data-yer="<%= s.yer %>" data-yil="<%= s.yil %>"><%= s.kelime %></button>
+      <% } %>
+    </div>
+
+    <p class="hero-metin"><%= firma.kurulus %>'dan beri <%= ilce %>'nden. Yaklaşık <%= firma.stokMetretul %> metretül orijinal alüminyum truss stoğumuz var; hepsi <%= belgeler %> belgeli.</p>
+
+    <div class="hero-eylem">
+      <div class="hero-teklif" data-hero-teklif-kap>
+        <a class="btn btn-1 hero-teklif-ac" href="/teklif" data-hero-teklif>Teklif iste</a>
+        <%# Üç soru: GET /teklif?etkinlik_turu=…&tarih=…&sehir=… teklif sayfasını önceden doldurur. JS yokken form gizli, düğme düz bağlantıdır %>
+        <form class="hero-teklif-form" id="hero-teklif-form" method="get" action="/teklif" aria-label="Teklif için üç soru" data-hero-form>
+          <div class="htf-alan" style="--i: 0">
+            <label class="gizli" for="htf-tur">Ne için?</label>
+            <select id="htf-tur" name="etkinlik_turu" data-htf-tur>
+              <% for (const t of turListesi) { %><option value="<%= t %>"<%= t === ilk.tur ? ' selected' : '' %>><%= t === 'Diğer' ? 'Etkinlik' : t %></option><% } %>
+            </select>
+          </div>
+          <div class="htf-alan" style="--i: 1">
+            <label class="gizli" for="htf-tarih">Ne zaman?</label>
+            <span class="htf-tarih" data-htf-tarih-kap>
+              <input id="htf-tarih" type="date" name="tarih" min="<%= bugunHero %>">
+              <span class="htf-tarih-yazi bos" aria-hidden="true">Ne zaman?</span>
+            </span>
+          </div>
+          <div class="htf-alan" style="--i: 2">
+            <label class="gizli" for="htf-sehir">Hangi şehir?</label>
+            <input id="htf-sehir" name="sehir" maxlength="60" placeholder="Hangi şehir?" autocomplete="address-level2" enterkeyhint="go">
+          </div>
+          <button class="btn btn-1 htf-devam" type="submit" style="--i: 3">Devam</button>
+          <button class="htf-kapat" type="button" style="--i: 4" aria-label="Teklif formunu kapat" data-htf-kapat>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </form>
+      </div>
+      <p class="hero-ara">ya da arayın: <a href="tel:<%= firma.telefonLink %>"><%= firma.telefon %></a></p>
+    </div>
+    <% if (locals.planlayiciAcik) { /* [planlayici] ikincil bağlantı: ana CTA'nın altında */ %>
+    <p class="hero-planla"><a href="/planla">Kurulumunu planla</a> <span>metretülü ve parça listesini kendiniz görün</span></p>
+    <% } %>
+
+    <p class="hero-kunye"><b data-hero-ad><%= ilk.ad %></b><span data-hero-ek><%= [ilk.yer, ilk.yil].filter(Boolean).map((x) => ' · ' + x).join('') %></span></p>
+    <p class="gizli" aria-live="polite" data-hero-duyuru></p>
+  </div>
+</section>

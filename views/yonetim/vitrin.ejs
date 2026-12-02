@@ -1,0 +1,116 @@
+<% const varlikAdres = typeof varlik === 'function' ? varlik : (y) => y; -%>
+<%- include('_ust') %>
+<%# A/Vitrin stüdyosu (yonler-son.md §3.4). Form komuta şeridini de kapsar: VİTRİN + liste sekmeleri, sağda KAYDEDİLMEDİ ·
+    [Bilgisayar | Telefon] · Geri al · Kaydet ve yayınla (ikisi yalnız değişiklik varken görünür). Solda 380 px ayar sütunu
+    (KAYNAK · SAYI · LİSTE / HER ZAMAN GÖSTERİLSİN · EKLE; numarasız; kendi içinde kayar), sağda --koyu sahne: CANLI etiketi,
+    [Sitedeki | Taslak], ölçek yazısı, ekrana sığdırılmış gerçek site kesiti (iframe) ve film şeridi.
+    Telefonda komuta şeridinde [Düzenle | Önizle]; Geri al / Kaydet şeritte kalır (kesen alt çubuk yok).
+    JS kapalıyken form yine kaydedilir ve sahne kayıtlı hâli gösterir. -%>
+<%
+  const L = LISTELER[ad];
+  const elle = a.mod === 'elle';
+  const otomatik = 'yeni eski rastgele';
+%>
+<form class="y-studyo y-vt" method="post" action="/yonetim/vitrin/<%= ad %>" data-vitrin-form data-izle data-liste="<%= ad %>" data-onz-duzen data-gorunen="duzenle">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+  <div class="y-komuta">
+    <h1>Vitrin</h1>
+    <%- include('_vitrin-sekme', { aktif: ad }) %>
+    <div class="y-komuta-sag">
+      <span class="y-rozet-kaydedilmedi" data-izle-durum hidden>Kaydedilmedi</span>
+      <div class="y-segment y-onz-sekmeler" role="group" aria-label="Görünüm" data-yalniz-js>
+        <button type="button" data-onz-sekme="duzenle" aria-pressed="true">Düzenle</button>
+        <button type="button" data-onz-sekme="onizle" aria-pressed="false">Önizle</button>
+      </div>
+      <div class="y-segment y-studyo-cihaz" role="group" aria-label="Önizleme genişliği" data-yalniz-js>
+        <button type="button" data-cihaz-sec="masaustu" aria-pressed="true">Bilgisayar</button>
+        <button type="button" data-cihaz-sec="telefon" aria-pressed="false">Telefon</button>
+      </div>
+      <button class="btn btn-2" type="reset" data-izle-geri data-izle-goster>Geri al</button>
+      <button class="btn btn-1 y-kaydet" type="submit" data-izle-goster>Kaydet<span class="y-kaydet-uzun">&nbsp;ve yayınla</span></button>
+    </div>
+  </div>
+
+  <div class="y-alan y-studyo-alan">
+    <div class="y-studyo-ayar y-vt-ayar y-kayar" data-onz-panel="duzenle">
+      <p class="y-vt-nerede"><b><%= L.yer %> · <%= L.baslik %></b> <%= L.aciklama %></p>
+
+      <fieldset class="y-studyo-bolum">
+        <legend class="y-etiket">Kaynak</legend>
+        <div class="y-segment y-vt-modlar">
+          <% for (const [k, etiket] of Object.entries(MODLAR)) { %>
+            <label data-aciklama="<%= MOD_ACIKLAMA[k] %>"><input type="radio" name="mod" value="<%= k %>"<%= a.mod === k ? ' checked' : '' %>><%= etiket %></label>
+          <% } %>
+        </div>
+        <p class="yardim y-vt-mod-aciklama" data-mod-aciklama aria-live="polite"><%= MOD_ACIKLAMA[a.mod] %></p>
+        <button class="y-metin-dugme" type="button" data-baska-ornek<%- a.mod === 'rastgele' ? '' : ' hidden' %>>Başka örnek</button>
+      </fieldset>
+
+      <fieldset class="y-studyo-bolum">
+        <legend class="y-etiket">Sayı</legend>
+        <div class="y-vt-sayi">
+          <label for="sinir">En çok</label>
+          <input class="y-girdi" id="sinir" type="number" name="sinir" value="<%= a.sinir %>" min="<%= SINIR[0] %>" max="<%= SINIR[1] %>" inputmode="numeric" required aria-describedby="sinir-yardim">
+          <span class="yardim" id="sinir-yardim"><%= SINIR[0] %>–<%= SINIR[1] %> arası</span>
+        </div>
+        <div class="alan-onay y-vt-tekil" data-mod-goster="<%= otomatik %>"<%- elle ? ' hidden' : '' %>>
+          <input type="hidden" name="tekil" value="0">
+          <input id="tekil" type="checkbox" name="tekil" value="on"<%= a.tekil ? ' checked' : '' %>>
+          <label for="tekil">Aynı müşteriden yalnız bir çalışma</label>
+        </div>
+      </fieldset>
+
+      <fieldset class="y-studyo-bolum" data-mod-goster="elle"<%- elle ? '' : ' hidden' %>>
+        <legend class="y-etiket">Liste</legend>
+        <%- include('_vitrin-secici', {
+          alan: 'secili', bicim: 'sira', modlar: 'elle', sinir: a.sinir,
+          yardim: 'Sitede bu sırayla görünür. Satırı seçip Başa / Öne / Geri ile taşıyın (Alt + yukarı/aşağı tuşu da olur); bilgisayarda sürükleyebilirsiniz.',
+          bos: 'Liste boş: bu bölüm sitede görünmez. Aşağıdan arayıp ekleyin.',
+          satirlar: secili.satirlar, dusen: secili.dusen }) %>
+      </fieldset>
+
+      <fieldset class="y-studyo-bolum" data-mod-goster="<%= otomatik %>"<%- elle ? ' hidden' : '' %>>
+        <legend class="y-etiket">Her zaman gösterilsin <span class="y-vt-istege">isteğe bağlı</span></legend>
+        <%- include('_vitrin-secici', {
+          alan: 'sabit', bicim: 'cip', modlar: otomatik, sinir: a.sinir,
+          yardim: 'Seçtiğiniz işler sıralama ne olursa olsun listeye girer; kalan yerler kendiliğinden dolar.',
+          bos: 'Seçilmedi: liste tamamen kendiliğinden dolar.',
+          satirlar: sabit.satirlar, dusen: sabit.dusen }) %>
+      </fieldset>
+    </div>
+
+    <section class="y-sahne y-studyo-sahne" data-onz-panel="onizle" aria-labelledby="sahne-baslik">
+      <div class="y-studyo-sahne-ust">
+        <h2 class="y-etiket" id="sahne-baslik">Canlı · <%= L.yer %> · <%= L.kisa || L.baslik %></h2>
+        <div class="y-segment" role="group" aria-label="Önizlenen sürüm" data-yalniz-js>
+          <button type="button" data-surum-sec="sitedeki" aria-pressed="false">Sitedeki</button>
+          <button type="button" data-surum-sec="taslak" aria-pressed="true">Taslak</button>
+        </div>
+        <span class="y-studyo-olcek" data-olcek-yazi aria-hidden="true"></span>
+      </div>
+      <div class="y-studyo-cerceve-kap y-kayar" data-onz-tam>
+        <div class="y-cerceve" data-cerceve data-cihaz="masaustu" data-sigdir<%- onizleme.length ? '' : ' hidden' %>>
+          <iframe src="/yonetim/onizleme/kabuk/<%= ad %>?genislik=1440" title="Önizleme: <%= L.yer %>, <%= L.baslik %>" sandbox="allow-same-origin" tabindex="-1"></iframe>
+        </div>
+        <div class="y-vt-bos-sahne" data-sahne-bos<%- onizleme.length ? ' hidden' : '' %>>
+          <p>Henüz çalışma seçilmedi: bu bölüm sitede görünmez.</p>
+          <button class="btn btn-2" type="button" data-otomatik-doldur data-yalniz-js>Otomatikten doldur</button>
+        </div>
+      </div>
+      <p class="y-studyo-hata" data-onizleme-durum role="status" hidden></p>
+      <div class="y-vt-film-kap">
+        <ol class="y-vt-film" data-film aria-label="Görünen çalışmalar; seçince önizlemede gösterilir">
+          <% onizleme.forEach((r, i) => { %>
+            <li><button type="button" data-film-sira="<%= i %>" data-id="<%= r.id %>" data-v="<%= r.v || '' %>" data-musteri="<%= r.musteri %>" data-alt="<%= [r.sehir, r.yil].filter(Boolean).join(' · ') %>" aria-pressed="<%= i === 0 %>"><img src="<%= gorselUrl(r, true) %>" alt="" width="156" height="88"<%- i > 7 ? ' loading="lazy"' : '' %>><span class="y-vt-film-no"><%= i + 1 %></span><span class="y-vt-film-ad"><%= r.musteri %></span></button></li>
+          <% }) %>
+        </ol>
+        <p class="y-vt-film-ozet" aria-live="polite"><span data-film-ozet><b><%= onizleme.length %></b> çalışma görünüyor<%= a.mod === 'rastgele' ? ' · bu bir örnek; sitede her açılışta değişir' : '' %></span></p>
+      </div>
+    </section>
+  </div>
+</form>
+
+<script src="<%= varlikAdres('/js/onizleme.js') %>" defer></script>
+<script src="<%= varlikAdres('/js/vitrin.js') %>" defer></script>
+<%- include('_alt') %>

@@ -1,0 +1,120 @@
+/* Yönetim — A/Pano (/yonetim; yonler-son.md §3.2). Yalnız site.css değişkenleri; yeni renk yok.
+   Masaüstünde (≥1024) .y-alan ekran yüksekliğinin kalanıdır: levha 76 + BU HAFTA 32 + iki sütun (3fr | 2fr). Solda TAKİPTE
+   (içeriği kadar, en çok kalan yer) + SON İŞLEMLER (esnek); sağda SİTEDE ŞU AN + PLANLAYICI + ZİYARET · 7 GÜN (esnek).
+   1440×780'de esnek kutular aşağıdan kısalır, kalanı bozulmaz. */
+
+.y-pano { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+
+/* ---------- Mavi levha ---------- */
+.y-pano-levha {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
+  min-height: 76px; padding: 10px 16px;
+}
+.y-pano-levha-bilgi { min-width: 0; flex: 1 1 420px; }
+.y-pano-levha .y-etiket a { color: var(--beyaz); text-decoration: underline; text-underline-offset: 3px; }
+.y-pano-levha-satir { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin-top: 2px; }
+.y-pano-levha-ad { font: 800 28px/30px var(--baslik); color: var(--beyaz); text-decoration: none; overflow-wrap: anywhere; }
+.y-pano-levha-ad:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.y-pano-levha-ek { font-size: 15px; color: var(--mavi-acik); }
+.y-pano-levha-eylem { display: flex; gap: 8px; flex: none; }
+.y-pano-ara, .y-pano-ac {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 2px;
+  font: 600 15px/1 var(--govde); text-decoration: none; white-space: nowrap;
+}
+.y-pano-ara { background: var(--beyaz); color: var(--murekkep); min-width: 216px; }
+.y-pano-ara:hover { background: var(--mavi-acik); }
+.y-pano-ac { min-width: 96px; border: 1px solid var(--mavi-acik); color: var(--beyaz); }
+.y-pano-ac:hover { background: var(--mavi-koyu); }
+
+/* Bekleyen yokken: 44 px sakin beyaz satır (paneller yerinde kalır) */
+.y-pano-sakin { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 16px; background: var(--yuzey); border: 1px solid var(--cizgi); }
+.y-pano-sakin b { font-weight: 600; }
+.y-pano-sakin time { color: var(--gri); }
+
+/* ---------- BU HAFTA satırı ---------- */
+.y-pano-hafta {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 32px;
+  border-bottom: 1px solid var(--cizgi); color: var(--gri);
+}
+.y-pano-hafta b { color: var(--yazi); font-weight: 600; }
+.y-pano-hafta .y-metin-bag { margin-left: auto; }
+
+/* ---------- İki sütun ---------- */
+.y-pano-izgara { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+.y-pano-sol, .y-pano-sag { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; }
+.y-pano-bos { padding: 12px; }
+
+/* TAKİPTE: içeriği kadar; yer azalırsa kendi içinde kayar */
+.y-pano-takip { flex: 0 1 auto; }
+.y-pano-takip .y-tablo th:first-child, .y-pano-takip .y-tablo td:first-child { width: 128px; }
+.y-pano-takip .y-t-ana { max-width: 0; width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* SON İŞLEMLER: esnek, kalan yeri doldurur */
+.y-pano-islem { flex: 1 1 0; min-height: 132px; }
+.y-pano-akis { margin: 0; padding: 0; list-style: none; }
+/* 3 sütun: tür etiketi | özet | zaman (sağa yaslı) */
+.y-pano-akis li { display: grid; grid-template-columns: 108px minmax(0, 1fr) 78px; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; border-bottom: 1px solid var(--cizgi); transition: background-color .25s ease; }
+@media (hover: hover) { .y-pano-akis li:hover { background: color-mix(in srgb, var(--yazi) 5%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .y-pano-akis li { transition: none; } }
+.y-pano-akis-tur { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--yazi); }
+.y-pano-akis-metin { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--gri); }
+.y-pano-akis-metin a { text-decoration: none; }
+.y-pano-akis-metin a:hover { color: var(--yazi); text-decoration: underline; }
+.y-pano-akis time { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; color: var(--gri); }
+.y-pano-akis .y-tur-mavi .y-pano-akis-tur { color: var(--mavi-yazi); }
+.y-pano-akis .y-tur-kirmizi .y-pano-akis-tur { color: var(--hata); }
+/* Dar ekran: üstte tür + sağda zaman, altta özet */
+@media (max-width: 520px) {
+  .y-pano-akis li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; padding-block: 8px; }
+  .y-pano-akis-metin { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* SİTEDE ŞU AN: 3 × 2 kare */
+.y-pano-site { flex: none; }
+.y-pano-vitrin { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 12px; list-style: none; }
+.y-pano-vitrin a { display: block; text-decoration: none; }
+.y-pano-kare { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--gri-acik); }
+.y-pano-kare img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.y-pano-kare-ad { display: block; margin-top: 2px; font: 500 12px/16px var(--govde); color: var(--gri); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.y-pano-vitrin a:hover .y-pano-kare-ad { color: var(--yazi); text-decoration: underline; }
+
+/* PLANLAYICI */
+.y-pano-plan { flex: none; }
+.y-pano-plan-govde { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; }
+.y-pano-plan-govde b { font-weight: 600; margin-right: 12px; }
+.y-pano-plan-ek { color: var(--gri); }
+
+/* ZİYARET · 7 GÜN: çubuklar (bugün --mavi) */
+.y-pano-ziyaret { flex: 1 1 0; min-height: 132px; }
+.y-pano-ziyaret-top { font-size: 13px; color: var(--gri); }
+.y-pano-ziyaret-top b { color: var(--yazi); font-weight: 600; }
+
+/* ---------- Masaüstü: ekrana kilitli ---------- */
+@media (min-width: 1024px) {
+  .y-pano { overflow: hidden; }
+  .y-pano-izgara { flex: 1 1 auto; min-height: 0; }
+}
+/* Telefon / tablet: tek sütun, sayfa kayar */
+@media (max-width: 1023.98px) {
+  .y-pano-izgara { grid-template-columns: minmax(0, 1fr); }
+  .y-pano-levha-eylem { width: 100%; }
+  .y-pano-ara { flex: 1 1 auto; min-width: 0; }
+  .y-pano-islem, .y-pano-ziyaret { flex: none; }
+  .y-pano-islem .y-panel-govde { max-height: 360px; }
+  .y-pano-ziyaret { min-height: 200px; }
+}
+@media (max-width: 719.98px) {
+  .y-pano { padding: 12px 16px 24px; gap: 12px; }
+  .y-pano-levha { padding: 12px 16px; }
+  .y-pano-levha-ad { font-size: 26px; line-height: 28px; }
+  /* TAKİPTE telefonda: durum · tarih / müşteri · Ara (no, şehir, metretül gizli) */
+  .y-pano-takip .y-tablo tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "durum tarih" "ad ara"; gap: 2px 12px; align-items: center; }
+  .y-pano-takip .y-tablo td[data-etiket] { display: block; padding: 0; }
+  .y-pano-takip .y-tablo td[data-etiket]::before { content: none; }
+  .y-pano-takip td[data-etiket="Durum"] { grid-area: durum; width: auto; }
+  .y-pano-takip td[data-etiket="Tarih"] { grid-area: tarih; text-align: right; color: var(--gri); }
+  .y-pano-takip .y-t-ana { grid-area: ad; max-width: none; width: auto; white-space: normal; }
+  .y-pano-takip .y-t-islem { grid-area: ara; padding: 0 !important; }
+  .y-pano-takip td[data-etiket="No"], .y-pano-takip td[data-etiket="Şehir"], .y-pano-takip td[data-etiket="Metretül"] { display: none !important; }
+  .y-pano-vitrin { gap: 8px; }
+}

@@ -1,4 +1,15 @@
-  </main>
-</div>
+<%# Girişli yönetim sayfalarının kapanışı. Onay penceresi: form[data-onay] gönderilince yonetim.js bunu açar
+    (metin: data-onay, düğme yazısı: data-onay-dugme). JS kapalıyken pencere hiç açılmaz, form doğrudan gönderilir. -%>
+</main>
+<dialog class="y-dialog" id="y-onay" aria-labelledby="y-onay-baslik" aria-describedby="y-onay-metin">
+  <form method="dialog">
+    <h2 class="y-dialog-baslik" id="y-onay-baslik">Emin misiniz?</h2>
+    <p id="y-onay-metin" data-onay-metin></p>
+    <div class="y-dialog-dugmeler">
+      <button class="btn btn-2" type="submit" value="hayir" autofocus>Vazgeç</button>
+      <button class="btn btn-1 y-btn-tehlike" type="submit" value="evet" data-onay-evet>Evet</button>
+    </div>
+  </form>
+</dialog>
 </body>
 </html>

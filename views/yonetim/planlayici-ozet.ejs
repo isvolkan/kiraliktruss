@@ -1,0 +1,26 @@
+<%# Teklif ayrıntısında 3D plan kartı (--koyu sahne). Kullanım (_teklif-ayrinti.ejs): planlayiciPlan varsa
+    include('planlayici-ozet', { plan }). Veri: lib/planlayici.js teklifPlani() (routes/yonetim-teklif.js okur).
+    Üstte "3D PLAN" etiketi + kaynağı, ortada çizim (3D görsel ya da 2B SVG), altta tek satır özet (açık gri). -%>
+<% const mm = (n) => String(Math.round(n * 100) / 100).replace('.', ','); %>
+<section class="y-sahne ypl-sahne" aria-labelledby="ypl-plan-baslik">
+  <div class="ypl-sahne-bas">
+    <h3 id="ypl-plan-baslik" class="y-etiket">3D plan</h3>
+    <span class="ypl-sahne-no">Planlayıcıdan gelen plan</span>
+  </div>
+  <div class="ypl-gorsel-kutu">
+    <% if (plan.gorselVar) { %>
+      <img src="/planla/plan/<%= plan.id %>.png" alt="Planın 3D görünüşü: <%= plan.ozet %>" width="480" height="320" loading="lazy">
+    <% } else { %>
+      <div class="tk-cizim"><%- plan.svg %></div>
+    <% } %>
+  </div>
+  <dl class="ypl-kunye">
+    <div><dt>Plan</dt><dd><%= plan.ozet %></dd></div>
+    <div><dt>Profil</dt><dd><%= plan.profil && plan.profil.ad %> · <%= mm(plan.metretul) %> m</dd></div>
+    <% if (!plan.boyTanimsiz && plan.parcalar.length) { %>
+      <div><dt>Parçalar</dt><dd><%= plan.parcalar.map((p) => mm(p.boy) + ' m' + (p.yay ? ' yay' : '') + '×' + p.adet).join(', ') %> (<%= plan.parcaSayisi %> parça)</dd></div>
+    <% } %>
+    <div><dt>Bloklar</dt><dd><%= plan.koseBlok %> köşe/bağlantı · <%= plan.ayakPlakasi %> ayak plakası<%= plan.kule ? ' · ' + plan.kule + ' kule' : '' %></dd></div>
+    <div><dt>Plan no.</dt><dd><%= plan.id %></dd></div>
+  </dl>
+</section>

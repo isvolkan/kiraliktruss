@@ -1,25 +1,51 @@
+<% const varlikAdres = typeof varlik === 'function' ? varlik : (y) => y; -%>
 <%- include('parca/bas', {
   aciklama: 'Teklif talebiniz Kiralık Truss ekibine ulaştı. En kısa sürede sizinle iletişime geçeceğiz.',
 }) %>
+<link rel="stylesheet" href="<%= varlikAdres('/css/teklif.css') %>">
+<% const o = locals.ozet || null; const foto = o ? locals.turFoto || null : null; %>
 
-<section class="levha z-mavi tesekkur">
+<section class="z-mavi tesekkur" data-tesekkur>
   <div class="ic">
-    <%# Başlık ilk boyamada görünür; yalnız küçük bir süs animasyonu var (hareket azaltmada kapalı, bkz. site.css) %>
-    <h1 class="tesekkur-baslik">İsteğiniz bize ulaştı.</h1>
-    <p class="giris">En geç <%= firma.donusSuresi %> sizi arayacağız.</p>
-    <% if (typeof ozet !== 'undefined' && ozet) { %>
-      <dl class="tesekkur-ozet" aria-label="Gönderdiğiniz talebin özeti">
-        <% if (ozet.tur) { %><div><dt>Etkinlik</dt><dd><%= ozet.tur %></dd></div><% } %>
-        <% if (ozet.tarih) { %><div><dt>Kurulum tarihi</dt><dd><%= ozet.tarih %></dd></div><% } %>
-        <% if (ozet.sehir) { %><div><dt>Şehir</dt><dd><%= ozet.sehir %></dd></div><% } %>
-      </dl>
-    <% } %>
-    <p class="tesekkur-acil">Acil mi? Hemen arayın: <a class="satir-tel" href="tel:<%= firma.telefonLink %>"><%= firma.telefon %></a></p>
-    <div class="dugmeler">
-      <a class="btn btn-1" href="/calismalar">Çalışmalara bak <span class="ok" aria-hidden="true"><%- include('parca/ok', { yon: 'sag' }) %></span></a>
-      <a class="btn btn-2" href="/">Ana sayfa <span class="ok ok-geri" aria-hidden="true"><%- include('parca/ok', { yon: 'sol' }) %></span></a>
+    <%# Telefonda sıra: başlık, talep fişi, adımlar. Masaüstünde fiş sağda %>
+    <div class="tks-duzen<%= o ? ' ozetli' : '' %>">
+      <div class="tks-bas">
+        <%# Başlık ilk boyamada görünür; yalnız küçük bir süs animasyonu var (hareket azaltmada kapalı, bkz. site.css) %>
+        <h1 class="tesekkur-baslik">İsteğiniz bize ulaştı.</h1>
+        <p class="giris">En geç <%= firma.donusSuresi %> sizi arayacağız.</p>
+      </div>
+      <% if (o) { %>
+        <div class="tks-fis">
+          <% if (foto) { %>
+            <figure>
+              <img src="<%= gorselUrl(foto, true) %>" alt="" width="600" height="400" decoding="async">
+              <figcaption>İşlerimizden: <%= [foto.musteri, foto.etkinlik].filter(Boolean).join(', ') %></figcaption>
+            </figure>
+          <% } %>
+          <h2 class="goruldu">Talebiniz</h2>
+          <dl class="tesekkur-ozet" aria-label="Gönderdiğiniz talebin özeti">
+            <% if (o.tur) { %><div><dt>Etkinlik</dt><dd><%= o.tur %></dd></div><% } %>
+            <% if (o.tarih) { %><div><dt>Kurulum tarihi</dt><dd><%= o.tarih %></dd></div><% } %>
+            <% if (o.sehir) { %><div><dt>Şehir</dt><dd><%= o.sehir %></dd></div><% } %>
+          </dl>
+        </div>
+      <% } %>
+      <div class="tks-alt">
+        <ol class="tks-adimlar" aria-label="Sırada ne var">
+          <li class="tamam"><strong>Gönderdiniz</strong>Talebiniz bize ulaştı.</li>
+          <li><strong>Ölçüyü kontrol ederiz</strong>Gerekirse kurulum yeri için sizi ararız.</li>
+          <li><strong>Teklif gelir</strong>Telefonla ya da e-postayla iletiriz.</li>
+        </ol>
+        <p class="tesekkur-acil">Acil mi? Hemen arayın: <a class="satir-tel" href="tel:<%= firma.telefonLink %>"><%= firma.telefon %></a></p>
+        <div class="dugmeler">
+          <a class="btn btn-1" href="/calismalar">Çalışmalara bak</a>
+          <a class="btn btn-2" href="/">Ana sayfa</a>
+        </div>
+      </div>
     </div>
   </div>
 </section>
+<%# Gönderim tamam: formun tarayıcıdaki taslağı silinir %>
+<script src="<%= varlikAdres('/js/teklif.js') %>" defer></script>
 
 <%- include('parca/son') %>

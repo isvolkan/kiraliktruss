@@ -1,18 +1,21 @@
+<% const varlikAdres = typeof varlik === 'function' ? varlik : (y) => y; -%>
 <%
   const altMenu = [
     ['Çalışmalar', '/calismalar'],
     ['Hakkımızda', '/hakkimizda'],
     ['İletişim', '/iletisim'],
   ];
+  if (locals.planlayiciAcik) altMenu.splice(1, 0, ['Planla', '/planla']); // üst menüyle aynı: planlayıcı açıksa
   const devYazi = 'kiralık truss';
+  const imzaModu = locals.imzaModu === 'tek' ? 'tek' : 'harf'; // yönetimden (Vitrin · Alt bilgi), site geneli; app.js
 %>
 </main>
 
 <footer class="alt z-murekkep">
   <div class="ic">
-    <%# Dev imza: her harf ayrı span (üstüne gelince beyaza döner); ekran okuyucu bütünü tek etiketle okur %>
-    <p class="dev-imza" role="img" aria-label="Kiralık Truss"><% let hi = 0; for (const h of devYazi) { %><% if (h === ' ') { %> <% } else { %><span class="harf" aria-hidden="true" data-h="<%= h %>" style="--i:<%= hi++ %>"><%= h %></span><% } %><% } %></p>
-
+    <%# Dev imza: footer'ın en üstünde, kenardan kenara. Her harf ayrı span (üstüne gelince içi proje fotoğrafıyla dolar:
+        css/footer-imza.css, js/footer-imza.js); data-mod (harf | tek) yönetimdeki Vitrin · Alt bilgi ayarıdır; ekran okuyucu bütünü tek etiketle okur %>
+    <p class="dev-imza" role="img" aria-label="Kiralık Truss" data-mod="<%= imzaModu %>"><% let hi = 0; for (const h of devYazi) { %><% if (h === ' ') { %> <% } else { %><span class="harf" aria-hidden="true" data-h="<%= h %>" style="--i:<%= hi++ %>"><%= h %></span><% } %><% } %></p>
     <div class="alt-sutunlar">
       <div>
         <p class="etiket">Adres</p>
@@ -35,7 +38,7 @@
         </ul>
       </div>
     </div>
-    <p class="telif">© <%= new Date().getFullYear() %> Kiralık Truss · <%= firma.kurulus %>'dan beri</p>
+    <p class="telif">© <%= new Date().getFullYear() %> Kiralık Truss · <%= firma.kurulus %>'dan beri · <a class="telif-bag" href="https://www.zeplinmimarlik.com.tr/" target="_blank" rel="noopener" title="Zeplin Mimarlık">Zeplin Mimarlık<span class="gizli"> (yeni sekmede açılır)</span></a></p>
   </div>
 </footer>
 
@@ -49,12 +52,18 @@
   <% if (!teklifSayfasi) { %>
   <a class="mobil-eylem-teklif" href="/teklif">
     <span>Teklif iste</span>
-    <span class="ok" aria-hidden="true"><%- include('ok', { yon: 'sag' }) %></span>
   </a>
   <% } %>
 </nav>
 
 <%# Yukarı çık: sayfa bir ekrandan fazla kayınca sağ altta kayarak belirir (JS); JS yoksa hiç görünmez %>
 <button class="yukari" type="button" aria-label="Sayfanın başına dön" tabindex="-1"><span aria-hidden="true"><%- include('ok', { yon: 'yukari' }) %></span></button>
+
+<%# Olay işaretçisi (arama / WhatsApp / e-posta / harita tıklaması, sayfa sayacı): kişisel veri yok, çerez yok. Bkz. public/js/olay.js, routes/olay.js %>
+<script src="<%= varlikAdres('/js/olay.js') %>" defer></script>
+<link rel="stylesheet" href="<%= varlikAdres('/css/footer-imza.css') %>">
+<script src="<%= varlikAdres('/js/footer-imza.js') %>" defer></script>
+<%# Sayfa düzeyi ince ayarlar: tüm site ve sayfa CSS dosyalarından sonra gelmeli (önden yükleme bas.ejs) %>
+<link rel="stylesheet" href="<%= varlikAdres('/css/oneriler-sayfa.css') %>">
 </body>
 </html>

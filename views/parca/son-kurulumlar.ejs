@@ -1,0 +1,27 @@
+<%_ /* Ana sayfa "Son kurulumlardan" şeridi. Değişkenler: seritProjeler, sayilar, gorselUrl. anasayfa.ejs ve yönetim önizlemesi kullanır; çıktı sitede birebir aynı kalmalı. */ -%>
+<% if (seritProjeler.length) { /* [yonetim-vitrin] liste yönetimden boşaltılırsa bölüm hiç basılmaz */ %>
+<section class="levha z-alu son-kurulum" aria-labelledby="son-baslik">
+  <div class="ic">
+    <div class="bolum-bas">
+      <%# Başlık kelime kelime maskeden yükselir (oneriler-sayfa.css/js); JS yoksa düz görünür %>
+      <h2 id="son-baslik" data-satir-bas><% 'Son kurulumlardan'.split(' ').forEach((k, i) => { %><%- i ? ' ' : '' %><span class="satir-kap"><span class="satir-ic" style="--i: <%= i %>"><%= k %></span></span><% }) %></h2>
+      <%# Sağ küme: tüm çalışmalar bağlantısı + altında ilerleme izi ve sayaç (JS: site.js serit; JS yoksa gizli, şerit elle kayar) %>
+      <div class="serit-bas-sag">
+        <a class="bag-ok" href="/calismalar">Tüm çalışmalar (<%= sayilar.proje %>)</a>
+        <%_ if (seritProjeler.length > 1) { /* tek projede izlenecek sıra yok: iz ve sayaç hiç basılmaz */ -%>
+        <div class="serit-ilerleme" aria-hidden="true">
+          <span class="serit-iz" data-serit-iz><span class="serit-iz-dolu" style="--oran: <%= (1 / seritProjeler.length).toFixed(4) %>"></span></span>
+          <span class="serit-sayac" data-serit-sayac>01 / <%= String(seritProjeler.length).padStart(2, '0') %></span>
+        </div>
+        <%_ } -%>
+      </div>
+    </div>
+  </div>
+  <div class="serit" id="serit" data-oto="38" tabindex="0" role="region" aria-label="Son kurulumlar şeridi<% if (seritProjeler.length > 1) { %>, sol ve sağ ok tuşlarıyla kaydırılır<% } %>">
+    <ul class="serit-ray">
+      <%# Şerit ekran altında: tüm kartlar kaydırdıkça (lazy + decoding=async) yüklenir, hero LCP ile yarışmaz %>
+      <% seritProjeler.forEach((p) => { %><li><%- include('kart', { p, olcu: '(max-width: 487px) and (-webkit-min-device-pixel-ratio: 3) 200px, (min-width: 2477px) 520px, (min-width: 1810px) 21vw, (min-width: 488px) 380px, 300px' }) %></li><% }) %>
+    </ul>
+  </div>
+</section>
+<% } %>

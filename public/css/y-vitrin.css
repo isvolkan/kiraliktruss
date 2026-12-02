@@ -1,0 +1,115 @@
+/* Yönetim — A/Vitrin stüdyosu (views/yonetim/vitrin.ejs, _vitrin-secici.ejs; public/js/vitrin.js). Ortak stüdyo düzeni
+   y-onizleme.css'tedir; burada yalnız Vitrin'e özel parçalar: KAYNAK 2×2, SAYI, LİSTE satırları (44 px; seçilince altında
+   Başa · Öne · Geri · Çıkar), EKLE araması ve film şeridi (6 kare 156×88; seçili kare 2 px beyaz çerçeve). Yeni renk yok. */
+
+.y-vt fieldset { min-width: 0; }
+.y-vt-nerede { margin: 0 0 16px; color: var(--gri); }
+.y-vt-nerede b { display: block; color: var(--yazi); font-weight: 600; }
+.y-vt-istege { margin-left: 6px; font: 400 12px/16px var(--govde); letter-spacing: 0; text-transform: none; }
+
+/* KAYNAK: 2 × 2 mod düğmesi (seçili --yazi dolgu) */
+.y-vt-modlar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; color: var(--yazi); }
+.y-vt-modlar label { min-height: 36px; margin: 0; }
+.y-vt-mod-aciklama { margin: 8px 0 4px; min-height: 36px; }
+
+/* SAYI: En çok [6] */
+.y-vt-sayi { display: flex; align-items: center; gap: 8px 12px; }
+.y-vt-sayi label { font-weight: 600; }
+.y-vt-sayi .y-girdi { width: 72px; text-align: center; }
+.y-vt-tekil { display: flex; margin: 8px 0 0; }
+
+/* LİSTE satırları */
+.y-vt-secici-yardim { margin-bottom: 8px; }
+.y-vt-sira { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--cizgi); counter-reset: sira; }
+.y-vt-sira > li {
+  counter-increment: sira; display: grid; grid-template-columns: 20px 14px 48px minmax(0, 1fr); grid-template-areas: "no tut foto ad" ". . . dug";
+  align-items: center; gap: 0 8px; min-height: 44px; padding: 0 4px; border-bottom: 1px solid var(--cizgi); background: var(--yuzey);
+}
+.y-vt-secici-cip .y-vt-sira > li { grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-areas: "foto ad dug"; }
+.y-vt-secici-sira .y-vt-sira > li::before { content: counter(sira); grid-area: no; font: 700 13px/1 var(--baslik); color: var(--gri); text-align: right; font-variant-numeric: tabular-nums; }
+.y-vt-tutac { grid-area: tut; color: var(--gri); cursor: grab; letter-spacing: -2px; user-select: none; font-size: 12px; }
+.y-vt-sira img { grid-area: foto; display: block; width: 48px; height: 32px; object-fit: cover; background: var(--gri-acik); }
+.y-vt-ad {
+  grid-area: ad; display: flex; align-items: baseline; gap: 8px; min-width: 0; min-height: 44px; padding: 0; border: 0;
+  background: transparent; color: var(--yazi); font: inherit; text-align: left; cursor: pointer;
+}
+.y-vt-ad b { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.y-vt-ad small { margin-left: auto; flex: none; font-size: 12px; color: var(--gri); }
+button.y-vt-ad { align-items: center; }
+.y-vt-gosterilmez { display: none; flex: none; font: 700 12px/1 var(--baslik); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: var(--gri); }
+.y-vt-dugmeler { grid-area: dug; display: none; gap: 16px; padding: 0 0 10px; }
+.y-vt-secici-cip .y-vt-dugmeler { display: flex; padding: 0; }
+.y-vt-sira > li.secili { background: var(--y-hover); }
+.y-vt-sira > li.secili .y-vt-dugmeler { display: flex; }
+.y-vt-dugmeler button { min-height: 28px; padding: 0; border: 0; background: transparent; color: var(--yazi); font: 600 13px/1 var(--govde); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.y-vt-dugmeler button:hover { text-decoration-thickness: 2px; }
+.y-vt-dugmeler [data-cikar] { color: var(--hata); }
+.y-vt-sira > li:first-child [data-basa], .y-vt-sira > li:first-child [data-yukari], .y-vt-sira > li:last-child [data-asagi] { opacity: .4; }
+.y-vt-suruklenen { opacity: .45; }
+/* Sayıdan fazlası: sitede gösterilmez */
+.y-vt-asim > img, .y-vt-asim .y-vt-ad b { opacity: .45; }
+.y-vt-asim .y-vt-gosterilmez { display: inline; }
+.y-vt-bos { margin: 0; padding: 10px 0; color: var(--gri); border-bottom: 1px solid var(--cizgi); }
+
+/* EKLE: arama + sonuçlar */
+.y-vt-ara { display: grid; gap: 6px; margin: 16px 0 4px; }
+.y-vt-ara-durum { min-height: 18px; }
+.y-vt-sonuclar { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--cizgi); }
+.y-vt-sonuclar:empty { display: none; }
+/* Sonuç satırı: foto · ad (altında fuar ya da şehir · yıl · No.) · Ekle / Eklendi. Sıra satırının grid-area adları burada kullanılmaz:
+   bu ızgarada alan tanımı yoktur, adlı alan örtük sütun açıp satırı dağıtır. */
+.y-vt-sonuclar li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 52px; padding: 6px 4px; border-bottom: 1px solid var(--cizgi); }
+.y-vt-sonuclar img { width: 48px; height: 36px; object-fit: cover; background: var(--gri-acik); }
+.y-vt-sonuc-ad { min-width: 0; }
+.y-vt-sonuc-ad b, .y-vt-sonuc-ad small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.y-vt-sonuc-ad b { font-weight: 600; line-height: 20px; }
+.y-vt-sonuc-ad small { display: flex; font-size: 12px; line-height: 16px; color: var(--gri); }
+/* Yalnız fuar/şehir kısalır; yıl ve numara hep görünür (aynı adlı kayıtları onlar ayırır) */
+.y-vt-sonuc-ad small span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.y-vt-sonuc-ad small span:last-child { flex: none; white-space: pre; }
+.y-vt-sonuclar .y-kucuk-dugme { min-width: 76px; }
+
+/* Açılış yuvaları (vitrin-acilis.ejs): her yuva bir çalışmalık seçici + yatay odak; yuvalar çizgiyle ayrılır */
+.y-vt-yuva-ipucu { margin: -8px 0 16px; }
+.y-vt-yuva { padding-top: 12px; border-top: 1px solid var(--cizgi); scroll-margin-top: 12px; }
+.y-vt-yuva > legend { float: left; width: 100%; }
+.y-vt-yuva > legend + * { clear: both; }
+.y-vt-yuva .y-vt-ara { margin-top: 8px; }
+.y-vt-yuva .y-vt-sonuclar { max-height: 300px; overflow-y: auto; }
+.y-vt-odak { display: grid; grid-template-columns: auto minmax(0, 1fr) 3ch; align-items: center; gap: 8px 12px; margin-top: 4px; }
+.y-vt-odak[hidden] { display: none; }
+.y-vt-odak label { font-weight: 600; }
+.y-vt-odak input { width: 100%; min-height: 44px; margin: 0; accent-color: var(--yazi); }
+.y-vt-odak output { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Sahne: boş durum ve film şeridi */
+.y-vt-bos-sahne { align-self: center; margin: auto; padding: 32px 16px; text-align: center; color: var(--gri-acik); }
+.y-vt-bos-sahne .btn { margin-top: 12px; color: var(--beyaz); }
+.y-vt-film-kap { flex: none; }
+.y-vt-film { display: flex; gap: 8px; margin: 0; padding: 2px 2px 4px; list-style: none; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--gri) transparent; }
+.y-vt-film li { flex: none; width: 156px; }
+.y-vt-film button { position: relative; display: block; width: 100%; padding: 0; border: 2px solid transparent; background: transparent; color: var(--gri-acik); text-align: left; cursor: pointer; }
+.y-vt-film button:hover { border-color: var(--gri); }
+.y-vt-film button[aria-pressed="true"] { border-color: var(--beyaz); color: var(--beyaz); }
+.y-vt-film img { display: block; width: 100%; height: 88px; object-fit: cover; background: var(--gri); }
+.y-vt-film-no { position: absolute; top: 0; left: 0; min-width: 18px; height: 18px; padding: 0 4px; background: var(--murekkep); color: var(--beyaz); font: 700 12px/18px var(--govde); text-align: center; font-variant-numeric: tabular-nums; }
+.y-vt-film-ad { display: block; height: 22px; padding-top: 4px; font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.y-vt-film-ozet { margin-top: 2px; font-size: 12px; color: var(--gri-acik); }
+.y-vt-film-ozet b { color: var(--beyaz); font-weight: 600; }
+
+@media (max-width: 1023.98px) {
+  .y-vt-sekme { order: 3; width: 100%; }
+  .y-vt-dugmeler button { min-height: 44px; font-size: 15px; }
+  .y-vt-film-kap { order: -1; }
+}
+@media (max-width: 767.98px) {
+  .y-vt-film li { width: 120px; }
+  .y-vt-film img { height: 68px; }
+}
+
+/* Alt bilgi sekmesi (views/yonetim/vitrin-imza.ejs): önizleme sahnesi yok; ayar sütunu tek parça, okunur genişlikte */
+.y-vt-imza-alan { grid-template-columns: minmax(0, 1fr); }
+.y-vt-imza-alan .y-studyo-ayar { border-right: 0; }
+.y-vt-imza-alan .y-studyo-ayar > * { max-width: 560px; }
+.y-vt-imza-aciklama { margin: 8px 0 4px; padding: 0; list-style: none; }
+.y-vt-imza-aciklama li { margin: 0 0 4px; }

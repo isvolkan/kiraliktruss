@@ -30,7 +30,10 @@ test('R5 scripts/test.js: uzak veritabanı adresinde çıkış kodu ≠ 0 ve ba�
   assert.match(r.stderr, /db\.example\.com/);
 });
 
-test('R1 istemci-ip: anahtar CF başlığından; geçersizse req.ip; IPv6 /56 alt ağa indirgenir; maskele son bölümü gizler', () => {
+test('R1 istemci-ip: CF_IP_GUVEN=true iken anahtar CF başlığından; geçersizse req.ip; IPv6 /56 alt ağa indirgenir; maskele son bölümü gizler', (t) => {
+  const once = process.env.CF_IP_GUVEN;
+  process.env.CF_IP_GUVEN = 'true';
+  t.after(() => { if (once === undefined) delete process.env.CF_IP_GUVEN; else process.env.CF_IP_GUVEN = once; });
   const istek = (cf, ip) => ({ headers: cf === undefined ? {} : { 'cf-connecting-ip': cf }, ip });
   assert.strictEqual(anahtar(istek('203.0.113.5', '172.69.1.1')), '203.0.113.5');
   assert.strictEqual(anahtar(istek('bozuk', '198.51.100.9')), '198.51.100.9');

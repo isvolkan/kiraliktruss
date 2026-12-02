@@ -1,4 +1,5 @@
-<%# Sayfalama: mevcut süzgeçleri koruyarak önceki / sonraki sayfa bağlantısı. Parametreler: taban, suzgec, sayfa, sayfaSayisi -%>
+<%# Sayfalama: mevcut süzgeçleri koruyarak önceki / sonraki sayfa bağlantısı (ok yok; düz yazı).
+    Parametreler: taban, suzgec, sayfa, sayfaSayisi -%>
 <% if (sayfaSayisi > 1) {
   const adres = (n) => {
     const p = new URLSearchParams();
@@ -9,8 +10,8 @@
   };
 %>
   <nav class="sayfalama" aria-label="Sayfalar">
-    <% if (sayfa > 1) { %><a href="<%= adres(sayfa - 1) %>" rel="prev"><span class="ok" aria-hidden="true"><%- include('../parca/ok', { yon: 'sol' }) %></span> Önceki</a><% } else { %><span class="pasif" aria-hidden="true">Önceki</span><% } %>
+    <% if (sayfa > 1) { %><a href="<%= adres(sayfa - 1) %>" rel="prev">Önceki</a><% } else { %><span class="pasif" aria-hidden="true">Önceki</span><% } %>
     <span>Sayfa <%= sayfa %> / <%= sayfaSayisi %></span>
-    <% if (sayfa < sayfaSayisi) { %><a href="<%= adres(sayfa + 1) %>" rel="next">Sonraki <span class="ok" aria-hidden="true"><%- include('../parca/ok', { yon: 'sag' }) %></span></a><% } else { %><span class="pasif" aria-hidden="true">Sonraki</span><% } %>
+    <% if (sayfa < sayfaSayisi) { %><a href="<%= adres(sayfa + 1) %>" rel="next">Sonraki</a><% } else { %><span class="pasif" aria-hidden="true">Sonraki</span><% } %>
   </nav>
 <% } %>

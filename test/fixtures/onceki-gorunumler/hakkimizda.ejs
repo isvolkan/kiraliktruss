@@ -1,0 +1,36 @@
+<%- include('parca/bas', {
+  aciklama: `${firma.kurulus}'dan beri alüminyum truss kiralama ve teknik kurulum. Yaklaşık ${firma.stokMetretul} metretül, ${firma.belgeler.join(', ')} belgeli orijinal alüminyum truss stoğu.`,
+  ogGorsel: (typeof gosteri !== 'undefined' && gosteri.length) ? gorselUrl(gosteri[0]) : '/img/logo-temiz.png',
+}) %>
+
+<section class="levha z-alu hakkinda">
+  <div class="ic">
+    <%# Masaüstünde başlık + metin solda, fotoğraf sağda (başlıkla aynı üst hizadan); telefonda fotoğraf metnin altında %>
+    <div class="hakkinda-duzen">
+      <div>
+        <h1 class="sayfa-baslik" data-sayfa-baslik>Hakkımızda</h1>
+        <p class="sayfa-giris"><%= firma.kurulus %>'dan beri truss kiralıyoruz.</p>
+        <div class="uzun-metin">
+          <p>Stoğumuzda yaklaşık <%= firma.stokMetretul %> metretül orijinal alüminyum truss sistemi var. Deneyimli teknik ekibimizle, ihtiyacınıza göre projeniz için çözüm üretiyoruz.</p>
+          <p>Truss sistemlerimiz kesinlikle demir kaynatma değildir. Hepsi Avrupa standartlarında imal edilmiştir; TÜV, TSE ve CE belgelidir. Depolama ve nakliye yüzünden deforme olmamış, ilk günkü alüminyum parlaklığındadır.</p>
+        </div>
+      </div>
+<%- include('parca/gosteri') -%>
+    </div>
+    <%# Kısa bilgi: normal metin boyunda; çağrı bloğundan ayrı (altta) %>
+    <div class="hakkinda-bilgi">
+      <div>
+        <h3>Kullanım</h3>
+        <p>Fuar, stand, kongre, konser, tanıtım, düğün ve diğer etkinliklerde kullanılır.</p>
+      </div>
+      <div>
+        <h3>Belgeler</h3>
+        <p><%= firma.belgeler.join(' · ') %> belgeli.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%# Kapanış: ayrı ve belirgin çağrı (başlık, fiyat cümlesi, düğmeler) %>
+<%- include('parca/cagri') %>
+<%- include('parca/son') %>

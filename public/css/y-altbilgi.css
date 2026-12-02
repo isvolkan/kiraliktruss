@@ -1,0 +1,34 @@
+/* Alt bilgi sekmesi · fotoğraf yuvaları (views/yonetim/vitrin-imza.ejs, public/js/y-altbilgi.js). Yeni renk yok: yonetim.css değişkenleri. */
+/* mod formunun ayar sütununda (.y-vt-imza-alan .y-studyo-ayar > * { max-width: 560px } kuralını ezer) */
+.y-vt-imza-alan .y-studyo-ayar > .y-ab { max-width: 1100px; margin: 24px 0 24px; padding: 0; }
+.y-ab-bas { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--cizgi); }
+.y-ab-bas > div:first-child { flex: 1 1 380px; max-width: 640px; }
+.y-ab-baslik { margin: 0 0 4px; font: 700 18px/24px var(--govde); }
+.y-ab-islem { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.y-ab-grup { margin: 20px 0 0; padding: 0; border: 0; min-width: 0; }
+.y-ab-grup > legend { padding: 0 0 8px; }
+.y-ab-yuvalar { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.y-ab-tek { grid-template-columns: minmax(0, 360px); }
+.y-ab-yuva { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: "et et" "kare ad" "kare odak" "dug dug"; gap: 4px 12px; padding: 10px; border: 1px solid var(--cizgi); background: var(--yuzey); }
+.y-ab-etiket { grid-area: et; font-weight: 700; font-size: 13px; line-height: 18px; }
+.y-ab-kare { grid-area: kare; display: block; width: 96px; height: 96px; overflow: hidden; background: var(--gri-acik); }
+.y-ab-tek .y-ab-kare { height: 48px; }
+.y-ab-kare img { display: block; width: 96px; height: 100%; object-fit: cover; }
+.y-ab-bos { display: grid; place-items: center; height: 100%; font-size: 12px; color: var(--gri); }
+.y-ab-ad { grid-area: ad; min-width: 0; font-weight: 600; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.y-ab-ad small { display: block; font-weight: 400; font-size: 12px; color: var(--gri); }
+.y-ab-odak { grid-area: odak; align-self: end; display: grid; gap: 2px; font-size: 12px; color: var(--gri); }
+.y-ab-odak input[type="range"] { width: 100%; min-height: 24px; margin: 0; }
+.y-ab-dugmeler { grid-area: dug; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding-top: 4px; }
+.y-ab-bag { min-height: 28px; padding: 0; border: 0; background: transparent; color: var(--yazi); font: 600 13px/1 var(--govde); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.y-ab-bag[hidden] { display: none; }
+.y-ab-yuva.y-ab-acik { border-color: var(--yazi); }
+.y-ab-panel { margin: 12px 0 0; padding: 12px; border: 1px solid var(--yazi); background: var(--yuzey); display: grid; gap: 6px; max-width: 560px; }
+.y-ab-panel[hidden] { display: none; }
+.y-ab-durum { min-height: 18px; margin: 0; }
+.y-ab-panel .y-ab-bag { justify-self: start; }
+@media (max-width: 767.98px) {
+  .y-ab-yuvalar { grid-template-columns: minmax(0, 1fr); }
+  .y-ab-tek { grid-template-columns: minmax(0, 1fr); }
+  .y-ab-islem .btn { flex: 1 1 auto; }
+}

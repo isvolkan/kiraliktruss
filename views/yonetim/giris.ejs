@@ -1,15 +1,20 @@
+<%# Yönetim girişi (A yönü; ok yok). Solda (telefonda üstte) mavi levha, sağda form. Şifre "Göster" düğmesi ve tema düğmesi JS ile çalışır;
+    JS kapalıyken ikisi de görünmez, form yine çalışır. -%>
 <%- include('_bas') %>
 <body class="yonetim-govde y-giris-govde">
 <a class="atla" href="#icerik">İçeriğe geç</a>
 <main id="icerik" class="y-giris" tabindex="-1">
   <section class="y-giris-levha z-mavi" aria-hidden="true">
     <p class="etiket">Kiralık Truss</p>
-    <p class="y-giris-dev">Yönetim <span class="ok"><%- include('../parca/ok', { yon: 'sag' }) %></span></p>
+    <p class="y-giris-dev">Yönetim</p>
   </section>
   <section class="y-giris-form">
-    <a class="y-logo" href="/"><img src="/img/logo.png" alt="Kiralık Truss ana sayfa" width="166" height="72"></a>
-    <p class="etiket">Yalnız firma yetkilileri</p>
+    <div class="y-giris-ust">
+      <a class="y-logo" href="/"><picture><source srcset="/img/logo-temiz.png 1x, /img/logo-temiz@2x.png 2x" type="image/png"><img src="/img/logo-temiz.png" srcset="/img/logo-temiz.png 1x, /img/logo-temiz@2x.png 2x" alt="Kiralık Truss ana sayfa" width="166" height="72"></picture></a>
+      <%- include('_tema') %>
+    </div>
     <h1>Yönetim girişi</h1>
+    <p class="y-giris-not">Yalnız firma yetkilileri içindir.</p>
     <% if (hata) { %><div class="hata-ozet" role="alert" tabindex="-1" data-hata-ozet><p><%= hata %></p></div><% } %>
     <form method="post" action="/yonetim/giris">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -19,11 +24,14 @@
       </div>
       <div class="alan<%= hata ? ' hatali' : '' %>">
         <label for="sifre">Şifre</label>
-        <input id="sifre" type="password" name="sifre" required autocomplete="current-password">
+        <div class="y-sifre">
+          <input id="sifre" type="password" name="sifre" required autocomplete="current-password">
+          <button class="y-sifre-goster" type="button" data-sifre-goster="sifre" aria-pressed="false">Göster</button>
+        </div>
       </div>
-      <button class="btn btn-1 y-tam" type="submit">Giriş yap <span class="ok" aria-hidden="true"><%- include('../parca/ok', { yon: 'sag' }) %></span></button>
+      <button class="btn btn-1 y-tam" type="submit">Giriş yap</button>
     </form>
-    <p class="y-giris-alt"><a class="bag-ok" href="/"><span class="ok ok-geri" aria-hidden="true"><%- include('../parca/ok', { yon: 'sol' }) %></span> Siteye dön</a></p>
+    <p class="y-giris-alt"><a href="/">Siteye dön</a></p>
   </section>
 </main>
 </body>

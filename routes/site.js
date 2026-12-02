@@ -4,39 +4,28 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { validationResult, matchedData } = require('express-validator');
 const pool = require('../db/pool');
-const { teklifKurallari, ETKINLIK_TURLERI, TELEFON_HTML_DESENI } = require('../validators');
+const { teklifKurallari, ETKINLIK_TURLERI, TELEFON_DESENI, TELEFON_HTML_DESENI } = require('../validators');
 const bildirim = require('../lib/bildirim');
 const istemciIp = require('../lib/istemci-ip');
-const { kucukUret } = require('../lib/gorsel-uret');
-const onbellek = require('../lib/gorsel-onbellek');
+const vitrin = require('../lib/vitrin');
+const gorselUrl = require('../lib/gorsel-url');
+const olay = require('../lib/olay');
+const { haritaHazirla } = require('../lib/harita'); // [arayuz] çalışmalar il haritası
+const suzgec = require('../lib/calismalar-suzgec'); // çalışmalar süzgeci: yıl kirişi ve tür kelimeleri (veriden, sabit değil)
+const turler = require('../lib/turler'); // tür adları turler tablosundan (res.locals.turAdlari / turAdi)
+const onizleme = require('../lib/calismalar-onizleme'); // /calismalar?onizleme=1|2: bellekte sahte veri (DB'ye yazmaz)
+const { benzer } = require('../lib/yonetim-yardim'); // ILIKE joker kaçışı (yönetim aramalarıyla ortak)
+// Sorgu parametresi yardımcıları (tek: ilk değer düz metin, sayi: geçerli pozitif tam sayı ya da null) ve site adresi: app.js ile ortak
+const { tek, sayi, siteAdresi } = require('../lib/girdi');
+const { genelPost } = require('../lib/hiz-siniri');
+const { yalnizAyniKaynak } = require('../lib/ayni-kaynak');
 
 const router = express.Router();
 const SAYFA_BOYU = 24;
-const ENFAZLA_ID = 2147483647; // PostgreSQL integer sınırı; fazlası sorguyu patlatır
-
-// ---------- Sorgu parametresi yardımcıları ----------
-// ?q=a&q=b gibi tekrarlanan parametreler dizi olarak gelir; boş bayt (\0) PostgreSQL'i patlatır.
-// Bu iki yardımcı sayesinde hiçbir sorgu bileşimi 500 vermez.
-
-// İlk değeri düz metin olarak döner; yoksa / geçersizse ''
-function tek(v) {
-  if (Array.isArray(v)) v = v[0];
-  return typeof v === 'string' ? v.replace(/\0/g, '') : '';
-}
-// Geçerli pozitif tam sayı ya da null
-function sayi(v, enFazla = ENFAZLA_ID) {
-  const n = /^\d{1,10}$/.test(tek(v)) ? Number(tek(v)) : 0;
-  return n >= 1 && n <= enFazla ? n : null;
-}
 
 // Görsel sürümü: projenin güncelleme anı (epoch ms). Adreste ?v= olarak taşınır; fotoğraf değişince adres de değişir,
 // böylece tarayıcı yıllarca önbellekte tutabilir (bkz. /gorsel/:id). Sorgulara bu sütun eklenir.
 const SURUM = 'floor(extract(epoch FROM guncelleme) * 1000)::bigint AS v';
-
-// Sitenin tam adresi (canonical, sitemap, paylaşım): SITE_URL varsa o, yoksa isteğin protokol + adresi; sonda / olmaz.
-function siteAdresi(req) {
-  return (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
-}
 
 // ---------- Eski adresler (kalıcı yönlendirme) ----------
 
@@ -52,115 +41,147 @@ router.use((req, res, next) => {
 router.use((req, res, next) => {
   res.locals.siteUrl = siteAdresi(req);
   res.locals.yol = req.path;
-  // Görsel adresi: gorselUrl(proje) tam boy, gorselUrl(proje, true) küçük boy; proje.v varsa sürüm parametresi eklenir
-  res.locals.gorselUrl = (p, kucuk) => {
-    const oz = [];
-    if (kucuk) oz.push('boy=kucuk');
-    if (p.v) oz.push('v=' + p.v);
-    return '/gorsel/' + p.id + (oz.length ? '?' + oz.join('&') : '');
-  };
+  // Görsel adresi: gorselUrl(proje) tam boy, gorselUrl(proje, true) küçük boy; proje.v varsa sürüm parametresi eklenir.
+  // Yönetim önizlemesiyle ortak (lib/gorsel-url.js): sitede ve önizlemede aynı adres üretilir.
+  res.locals.gorselUrl = gorselUrl;
   next();
 });
+router.use(turler.yerelYaz); // her sayfada tür adları (kısa süre bellekte; yönetimden değişince temizlenir)
 
 // Eski sitenin çalışmalar sayfası (kiraliktruss.com/ornek-calismalar, sayfalı alt adresleriyle)
 router.get('/ornek-calismalar{/*kalan}', (req, res) => res.redirect(301, '/calismalar'));
 
+// Eski sitenin .html adresleri (arama motoru sonuçları ve dış bağlantılar kopmasın)
+router.get('/hakkimizda.html', (req, res) => res.redirect(301, '/hakkimizda'));
+router.get('/iletisim.html', (req, res) => res.redirect(301, '/iletisim'));
+router.get('/index.html', (req, res) => res.redirect(301, '/'));
+
+// Olay işaretçisi (arama / WhatsApp / e-posta / harita tıklaması, sayfa sayacı): POST /olay
+router.use(require('./olay'));
+
 // ---------- Sayfalar ----------
 
-// Ana sayfa: hero fotoğrafları, son kurulumlar şeridi, sayılar, müşteri adları ızgarası, mini teklif formu
+// Ana sayfa: hero fotoğrafları, son kurulumlar şeridi, sayılar, müşteri adları listesi, hero'daki satır içi teklif formu.
+// Üç listenin içeriği ve sırası yönetimden belirlenir (/yonetim/vitrin, lib/vitrin.js); boş liste → şablon bölümü basmaz.
 router.get('/', async (req, res) => {
-  const [sayilar, isler, musteriler] = await Promise.all([
+  const [sayilar, v] = await Promise.all([
     pool.query(`SELECT count(*)::int AS proje,
                        count(DISTINCT etkinlik) FILTER (WHERE tur = 'fuar' AND etkinlik <> '')::int AS fuar FROM projeler`),
-    // Fotoğraflı işler, en yeni kurulumdan geriye; aynı müşteriden yalnız en yeni iş.
-    // İlk 6'sı hero'da döner, sonraki 12'si şeritte (şerit hero'yu yinelemez). Panelden eklenen yeni iş kendiliğinden başa geçer.
-    pool.query(`SELECT id, musteri, etkinlik, sehir, yil, v FROM (
-                  SELECT DISTINCT ON (musteri) id, musteri, etkinlik, sehir, yil, olusturma, ${SURUM} FROM projeler
-                  WHERE gorsel IS NOT NULL ORDER BY musteri, yil DESC NULLS LAST, olusturma DESC, id DESC) tekil
-                ORDER BY yil DESC NULLS LAST, olusturma DESC, id DESC LIMIT 18`),
-    // "Kurulum yaptığımız işlerden": fotoğraflı işlerden ayrı müşteri adları, en yeni 12
-    pool.query(`SELECT musteri AS ad, id, yil, v FROM (
-                  SELECT DISTINCT ON (musteri) musteri, id, yil, ${SURUM} FROM projeler
-                  WHERE musteri <> '' AND gorsel IS NOT NULL ORDER BY musteri, yil DESC NULLS LAST, id DESC) tekil
-                ORDER BY yil DESC NULLS LAST, id DESC LIMIT 12`),
+    vitrin.anasayfa(),
   ]);
   res.render('anasayfa', {
     baslik: 'Truss kiralama',
     sayilar: sayilar.rows[0],
-    heroFotolar: isler.rows.slice(0, 6),
-    seritProjeler: isler.rows.slice(6),
-    musteriler: musteriler.rows,
-    turler: ETKINLIK_TURLERI, // mini form
+    heroFotolar: v.hero,
+    seritProjeler: v.serit,
+    musteriler: v.musteriler,
+    turler: ETKINLIK_TURLERI, // hero'daki satır içi teklif formunun "Ne için?" listesi (parca/hero.ejs)
   });
 });
 
 router.get('/hakkimizda', async (req, res) => {
-  // Dönen fotoğraf: müşteri başına bir fotoğraf, 12 kare, her açılışta karışık sıra (JS kapalıyken de ilk kare değişir).
-  // Eski sitenin Hakkımızda'sındaki iş (Maschio Gaspardo, Bursa Tarım) her zaman aralarında. Fotoğraf yoksa sayfa fotoğrafsız çizilir.
-  const GOSTERI_SAYI = 12;
-  const sabit = await pool.query(
-    `SELECT id, musteri, etkinlik, sehir, yil, ${SURUM} FROM projeler
-     WHERE musteri = 'Maschio Gaspardo' AND etkinlik = 'Bursa Tarım' AND gorsel IS NOT NULL ORDER BY id LIMIT 1`);
-  const digerleri = await pool.query(
-    `SELECT * FROM (
-       SELECT DISTINCT ON (musteri) id, musteri, etkinlik, sehir, yil, ${SURUM} FROM projeler
-       WHERE gorsel IS NOT NULL AND musteri <> '' AND musteri <> 'Maschio Gaspardo'
-       ORDER BY musteri, yil DESC NULLS LAST, id DESC) tekil
-     ORDER BY random() LIMIT $1`, [GOSTERI_SAYI - sabit.rows.length]);
-  const kareler = [...sabit.rows, ...digerleri.rows];
-  for (let i = kareler.length - 1; i > 0; i--) { // karıştır (Fisher–Yates)
-    const j = Math.floor(Math.random() * (i + 1));
-    [kareler[i], kareler[j]] = [kareler[j], kareler[i]];
-  }
-  res.render('hakkimizda', {
-    baslik: 'Hakkımızda',
-    // künyenin ikinci satırı: etkinlik adı şehirle aynıysa yinelenmez
-    gosteri: kareler.map(k => ({
-      id: k.id, v: k.v, musteri: k.musteri,
-      alt: [k.etkinlik && k.etkinlik !== k.sehir ? k.etkinlik : k.sehir, k.yil].filter(Boolean).join(' · '),
-    })),
-  });
+  // Dönen fotoğraf gösterisi: içerik ve sıra yönetimden belirlenir (/yonetim/vitrin, lib/vitrin.js). Varsayılan: müşteri başına bir
+  // fotoğraf, 12 kare, her açılışta karışık sıra, eski sitedeki iş (Maschio Gaspardo, Bursa Tarım) sabit. Liste boşsa sayfa fotoğrafsız çizilir.
+  res.render('hakkimizda', { baslik: 'Hakkımızda', gosteri: await vitrin.hakkimizda() });
 });
 
 router.get('/iletisim', (req, res) => res.render('iletisim', { baslik: 'İletişim' }));
 
 // Örnek çalışmalar: tür / şehir / yıl süzgeci, arama, ızgara-liste görünümü, sayfalama
 router.get('/calismalar', async (req, res) => {
-  const tur = tek(req.query.tur), sehir = tek(req.query.sehir).slice(0, 60), yil = tek(req.query.yil);
+  const tur = tek(req.query.tur).slice(0, 60), sehir = tek(req.query.sehir).slice(0, 60);
   const q = tek(req.query.q).slice(0, 100);
   const gorunum = tek(req.query.gorunum) === 'liste' ? 'liste' : 'izgara';
-  const sayfa = sayi(req.query.sayfa, 100000) || 1;
+  const istenenSayfa = sayi(req.query.sayfa, 100000) || 1;
+  // Yıl aralığı (yalnız adresle; arayüzde aralık düğümü yok, kiriş yatay kayar): ?yil_min=2009&yil_max=2014. Tek yıl seçiliyse aralık yok sayılır.
+  const yilDegeri = (v) => (suzgec.yilMi(v) ? v : '');
+  const yil = yilDegeri(tek(req.query.yil)); // geçersiz ya da 1900–2100 dışı yıl yok sayılır, aralığı ezmez
+  let yilMin = yil ? '' : yilDegeri(tek(req.query.yil_min)), yilMax = yil ? '' : yilDegeri(tek(req.query.yil_max));
+  if (yilMin && yilMax && +yilMin > +yilMax) [yilMin, yilMax] = [yilMax, yilMin];
+
+  // Önizleme (yalnız yönetici oturumu ya da NODE_ENV !== production): gerçek projeler yalnız okunur, sahte projeler bellekte eklenir
+  const onz = onizleme.seviye(req, tek(req.query.onizleme));
+  if (onz) {
+    const [gercek, fotolar] = await Promise.all([
+      pool.query(`SELECT id, musteri, etkinlik, sehir, yil, tur, ${SURUM} FROM projeler`),
+      pool.query(`SELECT id, ${SURUM} FROM projeler WHERE gorsel IS NOT NULL ORDER BY id LIMIT 40`),
+    ]);
+    const d = onizleme.hazirla({
+      sev: onz, gercek: gercek.rows, fotolar: fotolar.rows, filtre: { tur, sehir, yil, yilMin, yilMax, q },
+      istenenSayfa, sayfaBoyu: SAYFA_BOYU, adlar: res.locals.turAdlari,
+    });
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    res.set('Cache-Control', 'no-store');
+    return res.render('calismalar', {
+      baslik: 'Örnek çalışmalar (önizleme)', projeler: d.projeler, sonCalismalar: d.sonCalismalar, toplam: d.toplam, sayfa: d.sayfa,
+      sayfaSayisi: d.sayfaSayisi, filtre: { tur, sehir, yil, yilMin, yilMax, q, gorunum }, sehirler: d.sehirler, yillar: d.yillar,
+      turSayilari: d.turSayilari, turAdlari: d.turAdlari, yilSayilari: d.yilSayilari, sehirBilgi: d.sehirBilgi, sehirOrnek: d.sehirOrnek,
+      haritaHazirla, suzgec, onizleme: onz,
+    });
+  }
+
+  // Türler kodda sabit değil: tür sayımı (levhalardaki sayılar) önce gelir; süzgeç yalnız veritabanında gerçekten olan türü kabul eder
+  // (bilinmeyen ?tur= eskisi gibi yok sayılır). Yönetimden yeni tür eklenince kod değişmeden süzülür.
+  const turIs = pool.query('SELECT tur, count(*)::int AS n FROM projeler GROUP BY tur');
 
   // Parametreli sorgu: kullanıcı girdisi SQL'e doğrudan eklenmez (SQL injection koruması)
-  const kosullar = [];
-  const degerler = [];
-  if (['fuar', 'etkinlik', 'kurumsal'].includes(tur)) { degerler.push(tur); kosullar.push(`tur = $${degerler.length}`); }
-  if (sehir) { degerler.push(sehir); kosullar.push(`sehir = $${degerler.length}`); }
-  if (/^\d{4}$/.test(yil)) { degerler.push(+yil); kosullar.push(`yil = $${degerler.length}`); }
-  if (q.trim()) { degerler.push(`%${q.trim()}%`); kosullar.push(`(musteri ILIKE $${degerler.length} OR etkinlik ILIKE $${degerler.length})`); }
-  const where = kosullar.length ? 'WHERE ' + kosullar.join(' AND ') : '';
+  const listeIs = turIs.then(async (turler) => {
+    const kosullar = [];
+    const degerler = [];
+    if (tur && turler.rows.some((r) => r.tur === tur)) { degerler.push(tur); kosullar.push(`tur = $${degerler.length}`); }
+    if (sehir) { degerler.push(sehir); kosullar.push(`sehir = $${degerler.length}`); }
+    if (yil) { degerler.push(+yil); kosullar.push(`yil = $${degerler.length}`); }
+    if (yilMin) { degerler.push(+yilMin); kosullar.push(`yil >= $${degerler.length}`); }
+    if (yilMax) { degerler.push(+yilMax); kosullar.push(`yil <= $${degerler.length}`); }
+    // benzer(): aramadaki % _ \ karakterleri joker sayılmaz, yazıldığı gibi aranır
+    if (q.trim()) { degerler.push(benzer(q.trim())); kosullar.push(`(musteri ILIKE $${degerler.length} OR etkinlik ILIKE $${degerler.length})`); }
+    const where = kosullar.length ? 'WHERE ' + kosullar.join(' AND ') : '';
 
-  const [liste, toplam, secenekler, turler] = await Promise.all([
-    pool.query(`SELECT id, musteri, etkinlik, sehir, yil, tur, ${SURUM} FROM projeler ${where}
-                ORDER BY yil DESC NULLS LAST, id DESC LIMIT ${SAYFA_BOYU} OFFSET ${(sayfa - 1) * SAYFA_BOYU}`, degerler),
-    pool.query(`SELECT count(*)::int AS n FROM projeler ${where}`, degerler),
+    // Liste sorgusu yalnız toplamı bekler (taşan ?sayfa=999 son sayfaya çekilir); süzgeçten bağımsız sorgular bu arada koşar.
+    const { rows } = await pool.query(`SELECT count(*)::int AS n FROM projeler ${where}`, degerler);
+    const sayfaSayisi = Math.max(1, Math.ceil(rows[0].n / SAYFA_BOYU));
+    const sayfa = Math.min(istenenSayfa, sayfaSayisi);
+    const liste = await pool.query(`SELECT id, musteri, etkinlik, sehir, yil, tur, ${SURUM} FROM projeler ${where}
+                ORDER BY yil DESC NULLS LAST, id DESC LIMIT ${SAYFA_BOYU} OFFSET ${(sayfa - 1) * SAYFA_BOYU}`, degerler);
+    return { liste, toplam: rows[0].n, sayfa, sayfaSayisi };
+  });
+
+  const [{ liste, toplam, sayfa, sayfaSayisi }, secenekler, turler, sehirGruplari, sehirOrnekleri, yilGruplari] = await Promise.all([
+    listeIs,
     pool.query(`SELECT array_agg(DISTINCT sehir) FILTER (WHERE sehir IS NOT NULL) AS sehirler,
                        array_agg(DISTINCT yil) FILTER (WHERE yil IS NOT NULL) AS yillar FROM projeler`),
-    pool.query('SELECT tur, count(*)::int AS n FROM projeler GROUP BY tur'), // tür levhalarındaki sayılar
+    turIs, // tür levhalarındaki sayılar
+    pool.query('SELECT sehir, count(*)::int AS n, min(yil) AS ilk, max(yil) AS son FROM projeler WHERE sehir IS NOT NULL GROUP BY sehir'), // [arayuz] harita: şehir sayıları ve yıl aralığı
+    // [arayuz] harita önizlemesi: her şehrin en yeni 12 gerçek çalışması (ad + küçük fotoğraf)
+    pool.query(`SELECT id, musteri, etkinlik, sehir, yil, v FROM (
+                  SELECT id, musteri, etkinlik, sehir, yil, ${SURUM},
+                         row_number() OVER (PARTITION BY sehir ORDER BY yil DESC NULLS LAST, id DESC) AS sira
+                  FROM projeler WHERE sehir IS NOT NULL) t WHERE sira <= 12`),
+    pool.query('SELECT yil, count(*)::int AS n FROM projeler WHERE yil IS NOT NULL GROUP BY yil'), // süzgeçteki yıl kirişi: yıl başına gerçek sayım
   ]);
   const s = secenekler.rows[0];
-  const turSayilari = { tumu: 0, fuar: 0, etkinlik: 0, kurumsal: 0 };
-  for (const r of turler.rows) { turSayilari[r.tur] = r.n; turSayilari.tumu += r.n; }
+  const turSayilari = { tumu: 0 }; // { tumu, <tür>: sayı } — türler veritabanındaki gerçek değerler
+  for (const r of turler.rows) { if (!r.tur) continue; turSayilari[r.tur] = r.n; turSayilari.tumu += r.n; }
+  const sehirBilgi = Object.fromEntries(sehirGruplari.rows.map((r) => [r.sehir, { n: r.n, ilk: r.ilk, son: r.son }])); // [arayuz]
+  const sehirOrnek = {}; // [arayuz] harita önizlemesi
+  for (const r of sehirOrnekleri.rows) (sehirOrnek[r.sehir] = sehirOrnek[r.sehir] || []).push(r);
+  // Sonuç yoksa gerçek "Son çalışmalar" (en yeni 4 kayıt; sayaç/uydurma yok) gösterilir
+  const sonCalismalar = liste.rows.length ? [] : (await pool.query(
+    `SELECT id, musteri, etkinlik, sehir, yil, tur, ${SURUM} FROM projeler ORDER BY yil DESC NULLS LAST, id DESC LIMIT 4`)).rows;
   res.render('calismalar', {
     baslik: 'Örnek çalışmalar',
     projeler: liste.rows,
-    toplam: toplam.rows[0].n,
+    sonCalismalar,
+    toplam,
     sayfa,
-    sayfaSayisi: Math.max(1, Math.ceil(toplam.rows[0].n / SAYFA_BOYU)),
-    filtre: { tur, sehir, yil, q, gorunum },
+    sayfaSayisi,
+    filtre: { tur, sehir, yil, yilMin, yilMax, q, gorunum },
     sehirler: (s.sehirler || []).sort((a, b) => a.localeCompare(b, 'tr')),
     yillar: (s.yillar || []).sort((a, b) => b - a),
     turSayilari,
+    yilSayilari: Object.fromEntries(yilGruplari.rows.map((r) => [r.yil, r.n])),
+    sehirBilgi, sehirOrnek, haritaHazirla, // [arayuz] il haritası verisi (lib/harita.js)
+    suzgec, // yıl kirişi ve tür kelimeleri modeli (lib/calismalar-suzgec.js)
   });
 });
 
@@ -169,92 +190,87 @@ router.get('/calismalar/:id', async (req, res, next) => {
   if (!id) return next(); // 404
   const { rows } = await pool.query(`SELECT id, musteri, etkinlik, sehir, yil, tur, aciklama, ${SURUM} FROM projeler WHERE id = $1`, [id]);
   if (!rows[0]) return next();
-  const benzer = await pool.query(
-    `SELECT id, musteri, etkinlik, sehir, yil, tur, ${SURUM} FROM projeler WHERE id <> $1 AND (tur = $2 OR sehir = $3)
-     ORDER BY yil DESC NULLS LAST LIMIT 4`, [id, rows[0].tur, rows[0].sehir]);
-  res.render('calisma', { baslik: rows[0].etkinlik ? `${rows[0].musteri} — ${rows[0].etkinlik}` : rows[0].musteri, p: rows[0], benzer: benzer.rows });
+  const [yakin, fotolar] = await Promise.all([
+    pool.query(
+      `SELECT id, musteri, etkinlik, sehir, yil, tur, ${SURUM} FROM projeler WHERE id <> $1 AND (tur = $2 OR sehir = $3)
+       ORDER BY yil DESC NULLS LAST LIMIT 4`, [id, rows[0].tur, rows[0].sehir]),
+    require('../lib/proje-foto').liste(id), // [coklu-foto] kapak dışındaki galeri fotoğrafları (views/parca/calisma-ust.ejs)
+  ]);
+  res.render('calisma', { baslik: rows[0].etkinlik ? `${rows[0].musteri} — ${rows[0].etkinlik}` : rows[0].musteri, p: rows[0], benzer: yakin.rows, fotolar });
 });
-
-// Proje fotoğrafını veritabanından verir. /gorsel/:id tam boy, /gorsel/:id?boy=kucuk küçük boy (≤600 px).
-// Tarayıcı önbelleği: ETag eşleşirse fotoğraf baytları hiç okunmadan 304 döner.
-// Adreste ?v=<güncelleme anı> varsa adres fotoğrafa özeldir: bir yıl, değişmez (immutable). v yoksa her seferinde ETag ile
-// sorulur (no-cache): fotoğraf değişince eski adres de en geç sonraki istekte yenilenir.
-router.get('/gorsel/:id', async (req, res, next) => {
-  const id = sayi(req.params.id);
-  if (!id) return next();
-  const kucuk = tek(req.query.boy) === 'kucuk';
-  const surum = tek(req.query.v);
-  const surumlu = /^\d{1,16}$/.test(surum);
-  const cc = surumlu ? 'public, max-age=31536000, immutable' : 'no-cache';
-
-  // Bellek önbelleği: veritabanına hiç gitmeden aynı başlıklarla (ETag, 304, Cache-Control) yanıt verir
-  const onceki = onbellek.al(id, kucuk, surumlu ? surum : '');
-  if (onceki) {
-    res.set('ETag', onceki.etag);
-    res.set('Cache-Control', cc);
-    if (req.fresh) return res.status(304).end();
-    res.type(onceki.tur);
-    return res.send(onceki.veri);
-  }
-
-  // Önce yalnız üst bilgi (baytlar değil): fotoğraf var mı, ne zaman / ne kadar değişti
-  const bilgi = await pool.query(
-    'SELECT gorsel IS NOT NULL AS var, octet_length(gorsel) AS boyut, guncelleme FROM projeler WHERE id = $1', [id]);
-  const b = bilgi.rows[0];
-  if (!b || !b.var) return res.redirect('/img/gorsel-yok.svg');
-
-  // Küçük boy tam boydan türediği için ikisinin ETag'i de tam boyun boyutundan ve güncelleme anından oluşur
-  const etag = onbellek.etagUret(id, kucuk, b.guncelleme.getTime(), b.boyut);
-  res.set('ETag', etag);
-  res.set('Cache-Control', cc);
-  if (req.fresh) return res.status(304).end();
-
-  // Aynı anda gelen aynı görsel istekleri tek okumayı (ve tek sharp işlemini) paylaşır
-  const ak = `${id}:${kucuk}:${b.guncelleme.getTime()}`;
-  let is = yuklemeler.get(ak);
-  if (!is) {
-    const nesil = onbellek.mevcutNesil(id);
-    is = gorselYukle(id, kucuk).then((s) => {
-      if (s && !s.gecici) onbellek.yaz(id, kucuk, { guncelleme: b.guncelleme.getTime(), etag, tur: s.tur, veri: s.veri }, nesil);
-      return s;
-    }).finally(() => yuklemeler.delete(ak));
-    yuklemeler.set(ak, is);
-  }
-  const s = await is;
-  if (!s) return res.redirect('/img/gorsel-yok.svg');
-  if (s.gecici) { // geçici çözüm: tam boyu ver, kalıcı önbelleğe yazdırma
-    res.removeHeader('ETag');
-    res.set('Cache-Control', 'no-cache');
-  }
-  res.type(s.tur);
-  return res.send(s.veri);
-});
-
-const yuklemeler = new Map(); // devam eden görsel okumaları
-
-// Baytları okur; küçük boy yoksa üretip kaydeder. Dönüş: { tur, veri, gecici? } ya da null (fotoğraf yok)
-async function gorselYukle(id, kucuk) {
-  const { rows } = await pool.query('SELECT gorsel, gorsel_tip, gorsel_kucuk FROM projeler WHERE id = $1', [id]);
-  const r = rows[0];
-  if (!r || !r.gorsel) return null;
-  if (!kucuk) return { tur: r.gorsel_tip || 'image/jpeg', veri: r.gorsel };
-  if (r.gorsel_kucuk) return { tur: 'image/webp', veri: r.gorsel_kucuk };
-  // Eski kayıt: küçük boy henüz yok. Şimdi üretip kaydederiz; sonraki istekler hazırını alır.
-  try {
-    const uretilen = await kucukUret(id, r.gorsel);
-    return { tur: 'image/webp', veri: uretilen };
-  } catch (err) {
-    console.error(`Küçük boy üretilemedi (proje ${id}):`, err.message);
-    return { tur: r.gorsel_tip || 'image/jpeg', veri: r.gorsel, gecici: true };
-  }
-}
 
 // ---------- Teklif formu ----------
 
 // Projenin türü (projeler.tur) → formdaki etkinlik türü; eşleşmeyen tür boş kalır
 const PROJE_TURU_ESLEMESI = { fuar: 'Fuar standı' };
 
-// Form; ana sayfadaki mini formdan ya da bir çalışmadan (?ref=id) gelen değerlerle ön doldurulur.
+// Etkinlik türü döşemelerindeki fotoğraflar: yalnız o türe gerçekten uyan işler, [müşteri, etkinlik] adıyla (kimlik veritabanına göre
+// değişebilir). Kayıt silinir ya da fotoğrafsız kalırsa döşeme yazıyla çizilir. "Düğün / özel gün" ve "Diğer" için uyan iş yok.
+const TUR_FOTO = {
+  'Fuar standı': ['Interni', 'Sırha Fuarı'],
+  'Konser / sahne': ['Sabah', 'Yeni Yayın Dönemi'],
+  'Kongre / toplantı': ['Mali Müşavirler Toplantısı', ''],
+  'Lansman / tanıtım': ['Harley Davidson', 'Motoshow'],
+};
+
+// { 'Fuar standı': { id, v, musteri, etkinlik }, … }. Yönetimdeki seçim (vitrin_ayarlari: teklif_tur_fotolari) önceliklidir;
+// boş, silinmiş ya da fotoğrafsız çalışma TUR_FOTO varsayılanına düşer. Önbellek yok: yönetimden kayıt anında siteye yansır.
+// Fotoğraflar süs: sorgu hata verirse form yine açılır (yazılı döşemeler).
+async function turFotolari() {
+  return (await turFotolariOku()) || {};
+}
+turFotolari.temizle = () => {};
+async function turFotolariOku() {
+  try {
+    const secili = await vitrin.teklifTurOku();
+    const seciliIdler = [...new Set(Object.values(secili))];
+    const [seciliSatirlar, varsayilanSatirlar] = await Promise.all([
+      seciliIdler.length
+        ? pool.query(
+            `SELECT id, musteri, coalesce(etkinlik, '') AS etkinlik, ${SURUM} FROM projeler
+             WHERE gorsel IS NOT NULL AND id = ANY($1::int[])`, [seciliIdler])
+        : Promise.resolve({ rows: [] }),
+      pool.query(
+        `SELECT id, musteri, coalesce(etkinlik, '') AS etkinlik, ${SURUM} FROM projeler
+         WHERE gorsel IS NOT NULL AND musteri = ANY($1) ORDER BY id`, [Object.values(TUR_FOTO).map((a) => a[0])]),
+    ]);
+    const seciliHarita = new Map(seciliSatirlar.rows.map((r) => [r.id, r]));
+    const sonuc = {};
+    for (const t of vitrin.TEKLIF_TURLERI) {
+      const id = secili[t.k];
+      if (id && seciliHarita.has(id)) {
+        sonuc[t.ad] = seciliHarita.get(id);
+        continue;
+      }
+      const v = TUR_FOTO[t.ad];
+      if (v) {
+        const r = varsayilanSatirlar.rows.find((x) => x.musteri === v[0] && x.etkinlik === v[1]);
+        if (r) sonuc[t.ad] = r;
+      }
+    }
+    return sonuc;
+  } catch (err) {
+    console.error('Teklif döşeme fotoğrafları okunamadı:', err.message);
+    return null;
+  }
+}
+
+// Teklif formunu çizer (ilk açılış, 422, 429 aynı yoldan). Hata sonrası yeniden çizimde örnek iş kartı da korunur (gizli ref_id).
+async function teklifCiz(req, res, durum, yerel) {
+  const refId = sayi(req.body && req.body.ref_id);
+  if (!res.locals.refIs && refId) {
+    const { rows } = await pool.query(
+      `SELECT id, musteri, etkinlik, sehir, yil, gorsel IS NOT NULL AS foto, ${SURUM} FROM projeler WHERE id = $1`, [refId]);
+    res.locals.refIs = rows[0] || null;
+  }
+  res.status(durum).render('teklif', {
+    baslik: 'Teklif iste', turler: ETKINLIK_TURLERI, telefonDeseni: TELEFON_HTML_DESENI, turFoto: await turFotolari(),
+    telefonKurali: TELEFON_DESENI.source, // tarayıcıdaki doğrulama sunucuyla aynı kuralı kullanır
+    uzunTarih, hatalar: {}, ...yerel,
+  });
+}
+
+// Form; adresteki etkinlik_turu / tarih / sehir ya da bir çalışmadan (?ref=id) gelen değerlerle ön doldurulur.
 // Yalnız geçerli görünen değerler alınır, geri kalanı sessizce yok sayılır.
 router.get('/teklif', async (req, res) => {
   const q = req.query;
@@ -268,20 +284,20 @@ router.get('/teklif', async (req, res) => {
     sehir: tek(q.sehir).trim().slice(0, 60),
     mesaj: '',
   };
-  let ornek = null;
   const ref = sayi(q.ref);
   if (ref) {
-    const { rows } = await pool.query('SELECT musteri, etkinlik, sehir, tur FROM projeler WHERE id = $1', [ref]);
-    if (rows[0]) {
-      ornek = rows[0];
+    // routes/planla.js aynı satırı örnek iş kartı için okuduysa yeniden sorgulanmaz
+    const ornek = res.locals.refIs !== undefined ? res.locals.refIs
+      : (await pool.query('SELECT musteri, etkinlik, sehir, tur FROM projeler WHERE id = $1', [ref])).rows[0];
+    if (ornek) {
       deger.mesaj = 'Örnek gösterdiğim iş: ' + ornek.musteri + (ornek.etkinlik ? ' — ' + ornek.etkinlik : '');
       // Projeden ön seçim; adreste açıkça verilen etkinlik_turu / sehir (yukarıda dolduruldu) her zaman önceliklidir.
       // Yalnız kesin eşleşme: proje türü 'fuar' → "Fuar standı". 'etkinlik' / 'kurumsal' birden çok seçeneğe düşer, boş kalır.
-      if (!deger.etkinlik_turu && PROJE_TURU_ESLEMESI[rows[0].tur]) deger.etkinlik_turu = PROJE_TURU_ESLEMESI[rows[0].tur];
-      if (!deger.sehir && rows[0].sehir) deger.sehir = String(rows[0].sehir).trim().slice(0, 60);
+      if (!deger.etkinlik_turu && PROJE_TURU_ESLEMESI[ornek.tur]) deger.etkinlik_turu = PROJE_TURU_ESLEMESI[ornek.tur];
+      if (!deger.sehir && ornek.sehir) deger.sehir = String(ornek.sehir).trim().slice(0, 60);
     }
   }
-  res.render('teklif', { baslik: 'Teklif iste', turler: ETKINLIK_TURLERI, hatalar: {}, deger, ornek, telefonDeseni: TELEFON_HTML_DESENI });
+  await teklifCiz(req, res, 200, { deger });
 });
 
 // Hız sınırı: aynı istemciden 15 dakikada en fazla 5 GEÇERLİ teklif. Sayaç anahtarı lib/istemci-ip.js'ten gelir
@@ -291,11 +307,11 @@ router.get('/teklif', async (req, res) => {
 const SINIR_PENCERE_MS = 15 * 60 * 1000;
 const teklifSiniri = rateLimit({
   windowMs: SINIR_PENCERE_MS, limit: 5, standardHeaders: true, legacyHeaders: false, keyGenerator: istemciIp.anahtar,
-  handler: (req, res) => {
+  handler: async (req, res) => {
     const reset = req.rateLimit && req.rateLimit.resetTime ? req.rateLimit.resetTime.getTime() : Date.now() + SINIR_PENCERE_MS;
     const dakika = Math.max(1, Math.ceil((reset - Date.now()) / 60000));
-    res.status(429).render('teklif', {
-      baslik: 'Teklif iste', turler: ETKINLIK_TURLERI, deger: req.girdi || {}, telefonDeseni: TELEFON_HTML_DESENI,
+    await teklifCiz(req, res, 429, {
+      deger: req.girdi || {},
       hatalar: { genel: `Çok fazla teklif gönderildi. Yaklaşık ${dakika} dakika sonra tekrar deneyebilir ya da bizi hemen arayabilirsiniz:` },
       aramaLinki: true,
     });
@@ -313,8 +329,9 @@ function formuDuzlestir(req, res, next) {
   next();
 }
 
-// Sıra: düzleştir → doğrula → (bal küpü / 422 burada döner) → hız sınırı → kaydet
-function teklifiDogrula(req, res, next) {
+// Sıra: genel POST sınırı + aynı kaynak (routes/planla.js'te geçtiyse sınır bir kez sayılır) → düzleştir → doğrula
+// → (bal küpü / 422 burada döner) → hız sınırı → kaydet
+async function teklifiDogrula(req, res, next) {
   // Bal küpü (honeypot): insanlar bu gizli alanı görmez; doluysa gönderen bir bottur (veritabanına yazılmaz).
   if (req.body.web_sitesi) return res.redirect('/teklif/tesekkurler');
 
@@ -322,15 +339,34 @@ function teklifiDogrula(req, res, next) {
   if (!sonuc.isEmpty()) {
     const hatalar = {};
     for (const h of sonuc.array()) if (!hatalar[h.path]) hatalar[h.path] = h.msg;
-    return res.status(422).render('teklif', {
-      baslik: 'Teklif iste', turler: ETKINLIK_TURLERI, hatalar, deger: req.girdi, telefonDeseni: TELEFON_HTML_DESENI,
-    });
+    return teklifCiz(req, res, 422, { hatalar, deger: req.girdi });
   }
   next();
 }
 
-router.post('/teklif', formuDuzlestir, teklifKurallari, teklifiDogrula, teklifSiniri, async (req, res) => {
+// Günlük tavanlar (GUVENLIK.md T1; O1): (1) IP bloğu başına (IPv4 /24, IPv6 /56) günde 20 teklif: kayıt şişmesine karşı, dolunca 429 kutusu +
+// telefon; TEKLIF_BLOK_TAVAN ile ayarlanır. (2) Son 24 saatte toplam TEKLIF_GUNLUK_TAVAN (200): teklifi REDDETMEZ, yalnız yönetici e-postasını
+// durdurur (teklif panelde görünür; saatlik e-posta tavanı lib/bildirim.js'te). Çok adresli saldırgan gerçek müşteriyi engelleyemesin.
+// Her ikisi de her istekte okunur.
+const TEKLIF_GUNLUK_TAVAN = 200;
+function gunlukTavan() {
+  const n = Number(process.env.TEKLIF_GUNLUK_TAVAN);
+  return Number.isInteger(n) && n > 0 ? n : TEKLIF_GUNLUK_TAVAN;
+}
+function blokTavani() {
+  const n = Number(process.env.TEKLIF_BLOK_TAVAN);
+  return Number.isInteger(n) && n > 0 ? n : 20;
+}
+
+router.post('/teklif', genelPost, yalnizAyniKaynak, formuDuzlestir, teklifKurallari, teklifiDogrula, teklifSiniri, async (req, res) => {
   const v = matchedData(req);
+  if (!istemciIp.blokPayiAl(req, blokTavani())) {
+    return teklifCiz(req, res, 429, {
+      deger: req.girdi || {},
+      hatalar: { genel: 'Bu adresten kısa sürede çok fazla teklif geldi. Lütfen daha sonra tekrar deneyin ya da bizi hemen arayabilirsiniz:' },
+      aramaLinki: true,
+    });
+  }
   const kayit = await pool.query(
     `INSERT INTO teklifler (ad_soyad, firma, telefon, eposta, etkinlik_turu, sehir, tarih, gun_sayisi, metretul, kurulum, mesaj, kvkk_onay)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, true) RETURNING *`,
@@ -338,13 +374,34 @@ router.post('/teklif', formuDuzlestir, teklifKurallari, teklifiDogrula, teklifSi
      v.gun_sayisi || 1, v.metretul || null, req.body.kurulum === 'on', v.mesaj || null]
   );
   const t = kayit.rows[0];
+  await require('../lib/planlayici').teklifeBagla(t.id, req.body.plan_id).catch((e) => console.error('Plan teklife bağlanamadı:', e.message)); // [planlayici]
   // Yöneticiye e-posta: beklenmez (ziyaretçi hemen yönlenir); hata olursa yalnız loglanır
-  bildirim.yeniTeklif(t).catch((err) => console.error('Teklif bildirimi gönderilemedi:', err.message));
+  bildirimGonder(t);
   islemGunlugunaYaz(t);
+  olay.teklifGeldi(req, t.id).catch(() => {}); // ziyaretçi olay günlüğü: "Teklif geldi" (yönetici gönderimi sayılmaz)
   // Teşekkür sayfası özeti: kişisel veri (ad, telefon, e-posta) yok; yalnız bu oturumda tutulur, adreste taşınmaz, bir kez gösterilir
   req.session.teklifOzet = { tur: t.etkinlik_turu, tarih: v.tarih, sehir: t.sehir };
+  // Oturum yazıldıktan SONRA yönlendir: express-session yönlendirme başlıklarını kayıt bitmeden gönderebiliyor, tarayıcı
+  // teşekkür sayfasını özet daha veritabanında yokken istiyordu (özet boş kalıyordu). Kayıt hata verirse teklif yine alınmıştır.
+  await new Promise((ok) => req.session.save((err) => {
+    if (err) console.error('Teklif özeti oturuma yazılamadı:', err.message);
+    ok();
+  }));
   res.redirect('/teklif/tesekkurler');
 });
+
+// Yöneticiye e-posta: son 24 saatte (bu teklif dahil) toplam tavan aşıldıysa gönderilmez; teklif yine kayıtlıdır. Sayım hata verirse e-posta gider.
+// Tavanın ilk aşıldığı teklifte tek log satırı yazılır. Beklenmez; hata yalnız loglanır.
+async function bildirimGonder(t) {
+  try {
+    const { rows } = await pool.query(`SELECT count(*)::int AS n FROM teklifler WHERE olusturma > now() - interval '24 hours' AND id <> $1`, [t.id]);
+    if (rows[0].n >= gunlukTavan()) {
+      if (rows[0].n === gunlukTavan()) console.log(`[teklif] Günlük teklif tavanı (${gunlukTavan()}) aşıldı; yönetici e-postası gönderilmiyor (teklifler panelde).`);
+      return;
+    }
+  } catch (err) { console.error('Günlük teklif sayımı yapılamadı:', err.message); }
+  bildirim.yeniTeklif(t).catch((err) => console.error('Teklif bildirimi gönderilemedi:', err.message));
+}
 
 // İşlem günlüğü (lib/kayit.js, yönetim paneli): modül yoksa ya da hata verirse teklif akışı etkilenmez
 function islemGunlugunaYaz(t) {
@@ -364,56 +421,21 @@ function uzunTarih(iso) {
   return isNaN(d) ? '' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
-router.get('/teklif/tesekkurler', (req, res) => {
+router.get('/teklif/tesekkurler', async (req, res) => {
   const o = req.session.teklifOzet;
   delete req.session.teklifOzet; // bir kez gösterilir
   const ozet = o ? { tur: o.tur, tarih: uzunTarih(o.tarih), sehir: o.sehir } : null;
-  res.render('tesekkurler', { baslik: 'Talebiniz alındı', ozet });
+  const turFoto = ozet ? (await turFotolari())[ozet.tur] || null : null;
+  res.render('tesekkurler', { baslik: 'Talebiniz alındı', ozet, turFoto });
 });
 
 // ---------- KVKK, arama motoru dosyaları ----------
 
 router.get('/kvkk', (req, res) => res.render('kvkk', { baslik: 'KVKK Aydınlatma Metni' }));
 
-// Önizleme (SITE_DEMO=true) arama motorlarına kapalı; gerçek yayında her şey açık, yönetim hariç
-// Uyandırma / sağlık denetimi: veritabanına dokunmaz, önbelleğe alınmaz
-router.get('/saglik', (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  res.type('text/plain').send('ok');
-});
-
-router.get('/robots.txt', (req, res) => {
-  const satirlar = process.env.SITE_DEMO === 'true'
-    ? ['User-agent: *', 'Disallow: /']
-    : ['User-agent: *', 'Allow: /', 'Disallow: /yonetim', '', `Sitemap: ${siteAdresi(req)}/sitemap.xml`];
-  res.type('text/plain').send(satirlar.join('\n') + '\n');
-});
-
-// Site haritası: sabit sayfalar + her çalışmanın detay sayfası (lastmod = son güncelleme günü)
-router.get('/sitemap.xml', async (req, res) => {
-  const taban = siteAdresi(req);
-  const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const gun = (d) => d.toISOString().slice(0, 10);
-  const { rows } = await pool.query('SELECT id, guncelleme FROM projeler ORDER BY id');
-  const enYeni = rows.reduce((m, r) => (r.guncelleme > m ? r.guncelleme : m), new Date(0));
-  const sayfalar = [
-    ['/', null], ['/calismalar', rows.length ? gun(enYeni) : null], ['/hakkimizda', null],
-    ['/iletisim', null], ['/teklif', null], ['/kvkk', null],
-    ...rows.map((r) => ['/calismalar/' + r.id, gun(r.guncelleme)]),
-  ];
-  const govde = sayfalar.map(([yol, tarih]) =>
-    `  <url><loc>${xml(taban + yol)}</loc>${tarih ? `<lastmod>${tarih}</lastmod>` : ''}</url>`).join('\n');
-  res.type('application/xml').send(
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${govde}\n</urlset>\n`);
-});
-
-// ---------- Bulunamadı / hata (yönetim dahil tüm sitenin son durağı) ----------
+// ---------- Bulunamadı (yönetim dışındaki tüm sitenin son durağı; hatalar app.js'teki genel yakalayıcıya gider: lib/hata.js) ----------
 
 router.use((req, res) => res.status(404).render('404', { baslik: 'Sayfa bulunamadı' }));
 
-router.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
-  console.error(err);
-  res.status(500).render('hata', { baslik: 'Bir sorun oluştu' });
-});
-
 module.exports = router;
+module.exports.turFotolari = turFotolari; // testler önbelleği boşaltabilsin (turFotolari.temizle)

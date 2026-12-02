@@ -1,10 +1,14 @@
 <%- include('parca/bas', { hataSayfasi_: true }) %>
 
 <section class="levha z-alu hata-sayfa">
-  <div class="ic">
-    <p class="etiket">404</p>
-    <h1>Bu sayfayı bulamadık.</h1>
-    <p class="giris">Aradığınız sayfa taşınmış ya da hiç olmamış olabilir. Buradan devam edin:</p>
+  <div class="ic hata-duzen">
+    <p class="hata-kod" aria-hidden="true">404</p>
+    <div class="hata-metin">
+      <h1><span class="gizli">404 — </span>Bu sayfayı bulamadık.</h1>
+      <p class="giris">Aradığınız sayfa taşınmış ya da hiç olmamış olabilir. Buradan devam edin:</p>
+      <%# Telefon config/firma.js'ten (sabit yazılmaz) %>
+      <p class="hata-tel">Bulamadıysanız doğrudan arayın: <a href="tel:<%= firma.telefonLink %>"><%= firma.telefon %></a></p>
+    </div>
   </div>
 </section>
 

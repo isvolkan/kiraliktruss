@@ -57,17 +57,33 @@
   // (animation-timeline: view()) küçülüp sola kayarak söner — bu, kaydırmayla aynı karede compositor'da çizilir, geride kalmaz.
   // Başlık üst çubuğun altına girince ayrı, sabit (position: fixed) küçük etiket soldan kayarak gelir. Her karede JS yok:
   // IntersectionObserver yalnız eşik geçilince bir sınıf değiştirir.
-  const etiket = document.createElement('div');
-  etiket.className = 'sayfa-etiket';
-  etiket.setAttribute('aria-hidden', 'true');
-  etiket.textContent = h1.querySelector('.gizli') ? h1.querySelector('.gizli').textContent : h1.textContent;
-  document.body.appendChild(etiket);
+  // Yalnız mobilde (<768 px): masaüstünde büyük başlık yeterli, etiket hiç kurulmaz (CSS de gizler). Ekran döndürülürse/yeniden
+  // boyutlanırsa eşik geçilince kurulur ya da bırakılır.
   if (!('IntersectionObserver' in window)) return;
-  const ust = document.querySelector('header.ust');
-  const ustH = ust ? Math.round(ust.getBoundingClientRect().height) : 76;
-  new IntersectionObserver((g) => {
-    const e = g[g.length - 1];
-    // Başlık üst çubuğun altında kaybolduysa (yukarıda kaldıysa) etiket görünür
-    etiket.classList.toggle('goster', !e.isIntersecting && e.boundingClientRect.top < ustH);
-  }, { rootMargin: '-' + ustH + 'px 0px 0px 0px', threshold: 0 }).observe(h1);
+  const dar = window.matchMedia('(max-width: 767.98px)');
+  let etiket = null, gozlemci = null;
+  function kur() {
+    etiket = document.createElement('div');
+    etiket.className = 'sayfa-etiket';
+    etiket.setAttribute('aria-hidden', 'true');
+    etiket.textContent = h1.querySelector('.gizli') ? h1.querySelector('.gizli').textContent : h1.textContent;
+    document.body.appendChild(etiket);
+    const ust = document.querySelector('header.ust');
+    const ustH = ust ? Math.round(ust.getBoundingClientRect().height) : 76;
+    gozlemci = new IntersectionObserver((g) => {
+      const e = g[g.length - 1];
+      // Başlık üst çubuğun altında kaybolduysa (yukarıda kaldıysa) etiket görünür
+      etiket.classList.toggle('goster', !e.isIntersecting && e.boundingClientRect.top < ustH);
+    }, { rootMargin: '-' + ustH + 'px 0px 0px 0px', threshold: 0 });
+    gozlemci.observe(h1);
+  }
+  function birak() {
+    if (gozlemci) gozlemci.disconnect();
+    if (etiket) etiket.remove();
+    etiket = gozlemci = null;
+  }
+  function guncelle() { if (dar.matches) { if (!etiket) kur(); } else birak(); }
+  guncelle();
+  if (dar.addEventListener) dar.addEventListener('change', guncelle); else dar.addListener(guncelle);
+
 })();

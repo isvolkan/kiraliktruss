@@ -1,32 +1,43 @@
 <%- include('_ust') %>
-<%# İşlem günlüğü: tam liste, tür süzgeci, sayfalama. Kayıtlar lib/kayit.js ile yazılır. -%>
-<div class="y-bas">
-  <div>
-    <p class="etiket">Kim, ne zaman, ne yaptı</p>
-    <h1>İşlem günlüğü</h1>
-  </div>
+<%# Hareketler / İşlemlerim (A yönü liste sayfası). Solda tür seçimi (bağlantı listesi; açılır kutu yok) ve giriş/okundu
+    kayıtlarını göster/gizle; sağda simgesiz kayıt akışı (yalnız akış bölmesi kayar), altta sayfalama. -%>
+<%
+  const adres = (tur) => '/yonetim/islemler' + (tur ? '?tur=' + encodeURIComponent(tur) : '');
+%>
+<div class="y-komuta">
+  <h1>Hareketler</h1>
+  <%- include('_gunluk-sekme', { etkin: 'islem' }) %>
 </div>
 
-<form class="y-suzgec y-suzgec-tek y-suzgec-sol" method="get" action="/yonetim/islemler" role="search" aria-label="İşlem günlüğünü süz">
-  <div class="alan">
-    <label for="tur">Olay türü</label>
-    <select id="tur" name="tur">
-      <option value="">Tümü</option>
-      <% for (const [k, t] of Object.entries(kayit.TURLER)) { %><option value="<%= k %>"<%= suzgec.tur === k ? ' selected' : '' %>><%= t.etiket %></option><% } %>
-    </select>
-  </div>
-  <div class="y-suzgec-dugmeler">
-    <button class="btn btn-1" type="submit">Süz</button>
-    <% if (suzgec.tur) { %><a class="btn btn-2" href="/yonetim/islemler">Temizle</a><% } %>
-  </div>
-</form>
+<div class="y-alan y-hrk">
+  <aside class="y-hrk-yan y-kayar" aria-label="İşlem türü">
+    <section class="y-hrk-bolum" aria-labelledby="tur-baslik">
+      <h2 id="tur-baslik">İşlem türü</h2>
+      <nav class="y-cipler y-cipler-dikey" aria-label="İşlem türü">
+        <a href="/yonetim/islemler"<%- !suzgec.tur && !hepsi ? ' aria-current="true"' : '' %>>Önemli işlemler</a>
+        <% for (const [k, t] of Object.entries(kayit.TURLER)) { %><a href="<%= adres(k) %>"<%- suzgec.tur === k ? ' aria-current="true"' : '' %>><%= t.etiket %></a><% } %>
+      </nav>
+      <% if (!suzgec.tur) { %>
+        <p class="y-hrk-hepsi">
+          <% if (hepsi) { %><a class="y-metin-bag" href="/yonetim/islemler">Giriş ve okundu kayıtlarını gizle</a>
+          <% } else { %><a class="y-metin-bag" href="/yonetim/islemler?hepsi=1">Giriş ve okundu kayıtlarını da göster</a><% } %>
+        </p>
+      <% } %>
+    </section>
+  </aside>
 
-<p class="y-sonuc"><b><%= toplam %></b> kayıt<%= suzgec.tur ? ' bulundu' : '' %></p>
-
-<% if (!satirlar.length) { %>
-  <p class="y-bos"><%= suzgec.tur ? 'Bu türde kayıt yok.' : 'Henüz işlem kaydı yok.' %></p>
-<% } else { %>
-  <div class="y-liste-dar"><%- include('_akis', { satirlar, ayrintili: true }) %></div>
-<% } %>
-<%- include('_sayfalama', { taban: '/yonetim/islemler', suzgec, sayfa, sayfaSayisi }) %>
+  <section class="y-hrk-ana" aria-label="İşlem kayıtları">
+    <div class="y-hrk-liste y-kayar">
+      <% if (!satirlar.length) { %>
+        <p class="y-bos y-hrk-bos"><%= suzgec.tur ? 'Bu türde kayıt yok.' : 'Henüz işlem kaydı yok.' %></p>
+      <% } else { %>
+        <%- include('_akis', { satirlar }) %>
+      <% } %>
+    </div>
+    <div class="y-hrk-alt">
+      <p class="y-sonuc"><b><%= toplam %></b> kayıt<%= suzgec.tur ? ' bulundu' : '' %></p>
+      <%- include('_sayfalama', { taban: '/yonetim/islemler', suzgec, sayfa, sayfaSayisi }) %>
+    </div>
+  </section>
+</div>
 <%- include('_alt') %>

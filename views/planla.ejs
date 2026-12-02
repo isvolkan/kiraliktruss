@@ -1,0 +1,187 @@
+<%- include('parca/bas', { aciklama, govdeSinif: 'planla-sayfa' }) %>
+<%
+  // İçerik özetli adres (app.locals.varlik, lib/varlik.js); şablon uygulama dışında çizilirse adres olduğu gibi kalır
+  const varlikAdres = typeof varlik === 'function' ? varlik : (y) => y;
+  // Kalıp ikonları: 64×64, ortografik teknik çizim dili (Prolyte / teknik pafta). [kalıp, zemin/ölçü vurgusu]
+  const ikonlar = {
+    duz: ['M6 27H58M6 37H58M6 37L10 27L14 37L18 27L22 37L26 27L30 37L34 27L38 37L42 27L46 37L50 27L54 37L58 27', 'M6 47H58M6 44V50M58 44V50'],
+    kale: ['M11 58V21M18 58V21M46 58V21M53 58V21M11 14H53M11 21H53M18 21L25 14L32 21L39 14L46 21M11 30L18 36M11 42L18 48M46 30L53 36M46 42L53 48', 'M5 59H24M40 59H59'],
+    cerceve: ['M10 26V56M44 26V56M54 16V46M20 16V40M10 26H44M20 16H54M10 26L20 16M44 26L54 16M14 26L24 16M40 26L50 16', 'M4 59H60'],
+    sahne: ['M9 60V12M45 60V12M20 52V6M56 52V6M9 22H45M20 16H56M9 22L20 16M45 22L56 16M27 19H51', 'M4 61H60'],
+    daire: ['M6 18a26 9 0 1 0 52 0a26 9 0 1 0-52 0M16 18a16 4 0 1 0 32 0a16 4 0 1 0-32 0M6 18V50M58 18V50M32 27V59', 'M6 50a26 9 0 0 0 52 0'],
+  };
+  const k = H.KALIPLAR[h.kalip];
+  const sinir = (ad) => H.KALIPLAR[h.kalip].sinir[ad] || [0, 0];
+  const benzerVar = Object.values(benzer).some((l) => l.length);
+  const kalipListesi = Object.entries(H.KALIPLAR);
+  const kullanilan = H.olcuListesi(h.kalip, h.tip);
+  const daire = H.KALIPLAR.daire;
+%>
+<link rel="stylesheet" href="<%= varlikAdres('/css/planla.css') %>">
+<%# Ertelenmez: planlayıcı boyanmadan önce kayıtlı plan ve 3B beklentisi bilinsin (yedek içerik bir an görünüp kaybolmasın) %>
+<script src="<%= varlikAdres('/js/planla-kayit.js') %>"></script>
+
+<section class="planla pl-ekran" aria-labelledby="pl-baslik">
+  <form class="pl-form" method="post" action="/planla/kaydet" data-planla novalidate autocomplete="off">
+    <div class="pl-uygulama" data-uygulama data-mobil-aktif="kalip">
+
+      <%# 1) Sol ray (masaüstü) / "Kalıp" sekmesi (mobil): başlık + numaralı kalıplar + profil + benzer kurulumlar düğmesi %>
+      <div class="pl-ray" id="pl-panel-kalip" data-panel="kalip">
+        <div class="pl-ray-bas">
+          <h1 id="pl-baslik" class="pl-baslik">Truss Planlayıcı</h1>
+          <p class="pl-alt-metin">Kalıp ve ölçü seçin</p>
+        </div>
+
+        <fieldset class="pl-kaliplar">
+          <legend class="gizli">Kalıp seçimi</legend>
+          <div class="pl-kalip-izgara">
+            <% kalipListesi.forEach(([ad, kal], idx) => { %>
+              <label class="pl-kalip">
+                <input type="radio" name="kalip" value="<%= ad %>"<%= ad === h.kalip ? ' checked' : '' %>>
+                <span class="pl-kalip-no" aria-hidden="true">0<%= idx + 1 %></span>
+                <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true" focusable="false">
+                  <path d="<%= ikonlar[ad][0] %>" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="round"/>
+                  <path class="pl-ikon-vurgu" d="<%= ikonlar[ad][1] %>" fill="none" stroke-width="2.4" stroke-linecap="square"/>
+                </svg>
+                <span class="pl-kalip-metin">
+                  <span class="pl-kalip-ad"><%= kal.ad %></span>
+                  <span class="pl-kalip-kisa"><%= kal.kisa %></span>
+                </span>
+              </label>
+            <% }) %>
+          </div>
+        </fieldset>
+
+        <div class="pl-ray-alt">
+          <div class="alan pl-profil">
+            <label for="pl-profil">Profil</label>
+            <select id="pl-profil" name="profil">
+              <% profiller.forEach((p, i) => { %><option value="<%= i %>" data-kesit="<%= p.kesit %>"<%= i === profilSecili ? ' selected' : '' %>><%= p.ad %></option><% }) %>
+            </select>
+          </div>
+          <% if (ayar.varsayilan) { %><p class="yardim pl-ornek-not">Örnek profil ve boylar; kesin liste teklifte netleşir.</p><% } %>
+          <% if (benzerVar) { %>
+            <button type="button" class="pl-benzer-ac" data-benzer-ac aria-expanded="false" aria-controls="pl-benzer-cekmece"<%= benzer[h.kalip].length ? '' : ' hidden' %>>
+              <span>Bu tür kurulumlarımız</span>
+              <span class="pl-benzer-sayi" data-benzer-sayi><%= benzer[h.kalip].length %></span>
+            </button>
+          <% } %>
+        </div>
+      </div>
+
+      <%# 2) Merkez 3B teknik çizim sahnesi %>
+      <div class="pl-sahne-sutun">
+        <div class="pl-sahne-ust">
+          <p class="pl-sahne-bilgi" data-sahne-bilgi>
+            <strong><%= h.kalipAdi %></strong>
+            <span aria-hidden="true">·</span>
+            <span data-sahne-olcu><%= H.olcuKisa(h) %></span>
+            <span class="pl-sahne-profil" data-sahne-profil>· <%= profil.ad %></span>
+          </p>
+          <div class="pl-sahne-eylem">
+            <%# Kayıtlı planı siler, varsayılan plana döner (JS yokken gizli) %>
+            <button type="button" class="pl-sifirla" data-sifirla>Sıfırla</button>
+            <div class="pl-acilar" data-acilar>
+              <span class="gizli" id="pl-aci-et">Görünüm açısı</span>
+              <div class="pl-aci-dugmeler" role="group" aria-labelledby="pl-aci-et">
+                <button type="button" data-aci="iso" aria-pressed="true">3B</button>
+                <button type="button" data-aci="on" aria-pressed="false">Önden</button>
+                <button type="button" data-aci="yan" aria-pressed="false">Yandan</button>
+                <button type="button" data-aci="ust" aria-pressed="false">Üstten</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pl-gorunum" data-gorunum>
+          <div class="pl-2d" data-cizim><%- H.svgCiz(h, { kesit: profil.kesit / 100 }) %></div>
+          <div class="pl-etiketler" data-etiketler></div>
+          <div class="pl-olcek-rozet" aria-hidden="true">
+            <span class="pl-olcek-cizgi"></span>
+            <span>1 kare = 1 m</span>
+          </div>
+          <p class="pl-ipucu" data-ipucu>Sürükleyip döndürün · Ölçüye tıklayıp değiştirin</p>
+          <p class="pl-yukleniyor" data-yukleniyor hidden>3B görünüm yükleniyor…</p>
+
+          <% if (benzerVar) { %>
+          <section class="pl-benzer-cekmece" id="pl-benzer-cekmece" aria-labelledby="pl-benzer-baslik" data-benzer-bolum hidden>
+            <div class="pl-cekmece-ust">
+              <h2 id="pl-benzer-baslik">Bu tür kurulumlarımız</h2>
+              <button type="button" class="pl-cekmece-kapat" data-benzer-kapat>Kapat</button>
+            </div>
+            <% for (const [ad, liste] of Object.entries(benzer)) { if (!liste.length) continue; %>
+              <ul class="pl-izgara" data-benzer="<%= ad %>"<%= ad === h.kalip ? '' : ' hidden' %>>
+                <% for (const p of liste) { %><li><%- include('parca/kart', { p, olcu: '(min-width: 900px) 240px, 42vw' }) %></li><% } %>
+              </ul>
+            <% } %>
+          </section>
+          <% } %>
+        </div>
+      </div>
+
+      <%# 3) Mobil sekme çubuğu (<1024px) %>
+      <div class="pl-mobil-sekmeler" role="tablist" aria-label="Planlayıcı bölümleri">
+        <button type="button" role="tab" id="pl-tab-kalip" aria-selected="true" aria-controls="pl-panel-kalip" data-mobil-sekme="kalip">Kalıp</button>
+        <button type="button" role="tab" id="pl-tab-olcu" aria-selected="false" tabindex="-1" aria-controls="pl-panel-olcu" data-mobil-sekme="olcu">Ölçü</button>
+        <button type="button" role="tab" id="pl-tab-liste" aria-selected="false" tabindex="-1" aria-controls="pl-panel-liste" data-mobil-sekme="liste">Liste · <span data-mobil-m><%= H.m(h.metretul) %> m</span></button>
+      </div>
+
+      <%# 4) Ölçüler alt şeridi (masaüstü: sahnenin hemen altında) / "Ölçü" sekmesi (mobil) %>
+      <fieldset class="pl-olculer" id="pl-panel-olcu" data-panel="olcu">
+        <legend class="gizli">Ölçüler</legend>
+        <div class="pl-olcu-izgara" data-olcu-izgara>
+          <% for (const ad of ['cap', 'en', 'boy', 'yukseklik']) { const s = sinir(ad); const kullan = kullanilan.includes(ad); const deger = h.olculer[ad] || (k.varsayilan[ad] ?? s[0]); %>
+            <div class="alan pl-olcu" data-olcu="<%= ad %>"<%= kullan ? '' : ' hidden' %>>
+              <div class="pl-olcu-bas">
+                <label for="pl-<%= ad %>"><%= H.OLCU_ADI[ad] %> <span class="pl-sinir" id="pl-<%= ad %>-sinir" data-sinir-yazi><%= H.m(s[0]) %>–<%= H.m(s[1]) %> m</span></label>
+                <div class="pl-sayi-kap">
+                  <input class="pl-sayi" type="number" id="pl-<%= ad %>" name="<%= ad %>" min="<%= s[0] %>" max="<%= s[1] %>" step="0.1" inputmode="decimal" value="<%= deger %>" aria-describedby="pl-<%= ad %>-sinir"<%= kullan ? '' : ' disabled' %>>
+                  <span class="pl-birim" aria-hidden="true">m</span>
+                </div>
+              </div>
+              <input class="pl-kaydirici" type="range" id="pl-<%= ad %>-k" min="<%= s[0] %>" max="<%= s[1] %>" step="0.5" value="<%= deger %>" aria-label="<%= H.OLCU_ADI[ad] %> (kaydırıcı)" tabindex="-1">
+            </div>
+          <% } %>
+        </div>
+        <%# Yalnız daire kalıbında: yalnız halka / ayaklı / silindir %>
+        <div class="pl-tip" data-tip<%= h.kalip === 'daire' ? '' : ' hidden' %>>
+          <span class="pl-tip-baslik" id="pl-tip-et">Yapı</span>
+          <div class="pl-tip-secim" role="radiogroup" aria-labelledby="pl-tip-et">
+            <% for (const [ad, t] of Object.entries(daire.tipler)) { %>
+              <label><input type="radio" name="tip" value="<%= ad %>"<%= ad === (h.tip || daire.varsayilanTip) ? ' checked' : '' %><%= h.kalip === 'daire' ? '' : ' disabled' %>><span><%= t.secim %></span></label>
+            <% } %>
+          </div>
+        </div>
+        <div class="alan alan-onay pl-orta" data-orta<%= k.orta ? '' : ' hidden' %>>
+          <input id="pl-orta" type="checkbox" name="orta" value="on"<%= h.orta ? ' checked' : '' %>>
+          <label for="pl-orta">Orta kiriş ekle (ızgaranın ortasından, en boyunca)</label>
+        </div>
+        <%# JS yokken: değerleri değiştirip yeniden hesaplatmak için (JS'li sayfada gizli; hesap anında güncellenir) %>
+        <button class="btn btn-2 pl-hesapla" type="submit" formaction="/planla" formmethod="get">Yeniden hesapla</button>
+      </fieldset>
+
+      <%# 5) Sağ keşif listesi (masaüstü) / "Liste" sekmesi (mobil) %>
+<%- include('parca/plan-ozeti') -%>
+
+      <%# 6) Mobil sabit alt teklif çubuğu (<1024px) %>
+      <div class="pl-mobil-alt">
+        <div class="pl-mobil-ozet">
+          <strong data-mobil-m-alt><%= H.m(h.metretul) %> m</strong>
+          <span data-mobil-kalip><%= h.kalipAdi %></span>
+        </div>
+        <button class="btn btn-1 pl-gonder pl-mobil-gonder" type="submit" data-gonder-mobil>Bu planla teklif iste</button>
+      </div>
+    </div>
+  </form>
+</section>
+
+<script type="application/json" id="pl-ayar"><%- istemciAyar %></script>
+<script type="importmap" nonce="<%= nonce %>"><%- importmap %></script>
+<script src="<%= varlikAdres('/js/planla-hesap.js') %>" defer></script>
+<script src="<%= varlikAdres('/js/planla.js') %>" defer></script>
+<%# three.js modülü önden istenir (importmap adresiyle aynı; planla-3d.js gerekince içe aktarır) -%>
+<% if (locals.threeModul) { %><link rel="modulepreload" href="<%= threeModul %>">
+<% } -%>
+<script type="module" src="<%= varlikAdres('/js/planla-3d.js') %>"></script>
+
+<%- include('parca/son') %>

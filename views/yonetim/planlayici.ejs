@@ -1,0 +1,175 @@
+<% const varlikAdres = typeof varlik === 'function' ? varlik : (y) => y; -%>
+<%- include('_ust') %>
+<%# Planlayıcı ayarları (/yonetim/planlayici) — A yönü stüdyosu (y-onizleme.css). Komuta: PLANLAYICI · sitede açık/kapalı ·
+    KAYDEDİLMEDİ · [Düzenle | Önizle] (telefon) · [Bilgisayar | Telefon] · Sitede aç · Geri al · Kaydet (değişiklik varken).
+    Solda numarasız bölümler: GÖRÜNÜRLÜK · PROFİLLER (ad + kesit satırları, Sil) · PARÇA BOYLARI (ekle/sil listesi; ham metin
+    kutusu yalnız JS kapalıyken ya da hatada görünür) · STOK · TAHMİNİ FİYAT. Sağda --koyu sahnede sitenin gerçek 2B truss
+    çizimi ve plan özeti: kabuk ilk çizimi sunucuda yapar, sonrasını tarayıcı PlanlaHesap ile her tuşta çizer.
+    [Sitedeki | Taslak]: kayıtlı ayarla / formdaki ayarla. -%>
+<%
+  const h = hatalar;
+  const sinif = (ad) => 'alan' + (h[ad] ? ' hatali' : '');
+  const hataSatiri = (ad) => (h[ad] ? `<p class="alan-hata" id="${ad}-hata">${kac(h[ad])}</p>` : '');
+  const aria = (ad, yardim) => {
+    const ids = [yardim, h[ad] ? ad + '-hata' : ''].filter(Boolean).join(' ');
+    return (h[ad] ? ' aria-invalid="true"' : '') + (ids ? ` aria-describedby="${ids}"` : '');
+  };
+  const hataVar = Object.keys(h).length > 0;
+  const gizlenir = hataVar ? '' : ' data-izle-goster';
+%>
+<form class="y-studyo y-pl" method="post" action="/yonetim/planlayici" data-planlayici-form data-kayitli="<%= JSON.stringify(locals.kayitli || null) %>" data-izle data-onz-duzen data-gorunen="duzenle" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+  <div class="y-komuta">
+    <h1>Planlayıcı</h1>
+    <p class="y-komuta-ek"><b><%= a.acik ? 'Sitede açık' : 'Sitede kapalı' %></b><% if (!a.varsayilan && a.guncelleme) { %> · son kayıt <%= new Date(a.guncelleme).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) %><% } %></p>
+    <div class="y-komuta-sag">
+      <span class="y-rozet-kaydedilmedi" data-izle-durum hidden>Kaydedilmedi</span>
+      <div class="y-segment y-onz-sekmeler" role="group" aria-label="Görünüm" data-yalniz-js>
+        <button type="button" data-onz-sekme="duzenle" aria-pressed="true">Düzenle</button>
+        <button type="button" data-onz-sekme="onizle" aria-pressed="false">Önizle</button>
+      </div>
+      <div class="y-segment y-studyo-cihaz" role="group" aria-label="Önizleme genişliği" data-yalniz-js>
+        <button type="button" data-cihaz-sec="masaustu" aria-pressed="true">Bilgisayar</button>
+        <button type="button" data-cihaz-sec="telefon" aria-pressed="false">Telefon</button>
+      </div>
+      <% if (a.acik) { %><a class="y-metin-dugme" href="/planla" target="_blank" rel="noopener">Sitede aç<span class="gizli"> (yeni sekmede açılır)</span></a><% } %>
+      <button class="btn btn-2" type="reset" data-izle-geri<%- gizlenir %>>Geri al</button>
+      <button class="btn btn-1" type="submit"<%- gizlenir %>>Kaydet</button>
+    </div>
+  </div>
+
+  <div class="y-alan y-studyo-alan">
+    <div class="y-studyo-ayar y-kayar" data-onz-panel="duzenle">
+      <% if (a.varsayilan) { %>
+        <p class="y-pl-not"><b>Bu değerler örnektir.</b> Firmanın gerçek profil, boy ve stok bilgisiyle değiştirip kaydedin. Fiyat boş kaldıkça sitede fiyat görünmez.</p>
+      <% } %>
+      <%- include('_hata-ozet', { hatalar }) %>
+
+      <fieldset class="y-studyo-bolum">
+        <legend class="y-etiket">Görünürlük</legend>
+        <div class="alan-onay y-pl-acik">
+          <input id="acik" type="checkbox" name="acik" value="on"<%= f.acik ? ' checked' : '' %> aria-describedby="acik-yardim">
+          <label for="acik">Planlayıcı sitede açık</label>
+        </div>
+        <p class="yardim" id="acik-yardim">Kapalıyken planlayıcı sayfası ve sitedeki bütün planlayıcı bağlantıları gizlenir.</p>
+      </fieldset>
+
+      <fieldset class="y-studyo-bolum<%= h.profiller ? ' hatali' : '' %>">
+        <legend class="y-etiket">Profiller</legend>
+        <p class="yardim" id="profiller-yardim">Ziyaretçi bu listeden seçer. Kesit: çizimdeki kare kesitin kenarı (cm). Liste boşsa sitede “Standart truss” görünür.</p>
+        <div class="y-pl-satir y-pl-satir-bas" aria-hidden="true"><span>Ad</span><span>Kesit cm</span><span></span></div>
+        <ul class="y-pl-liste" data-profil-liste>
+          <% f.profiller.forEach((p, i) => { %>
+            <li class="y-pl-satir" data-profil-satir>
+              <input class="y-girdi"<%- i === 0 ? ' id="profiller"' : '' %> name="profil_ad" value="<%= p.ad %>" maxlength="60" placeholder="ör. 30×30 kare" aria-label="Profil adı"<%- i === 0 ? aria('profiller', 'profiller-yardim') : '' %>>
+              <input class="y-girdi" name="profil_kesit" value="<%= p.kesit %>" inputmode="decimal" maxlength="6" placeholder="30" aria-label="Kesit (cm)">
+              <button type="button" class="y-metin-dugme y-tehlike" data-profil-kaldir>Sil<span class="gizli">: <%= p.ad || 'profil' %></span></button>
+            </li>
+          <% }) %>
+          <%# JS kapalıyken yeni profil eklenebilsin diye iki boş satır; JS açıkken CSS ile gizlenir %>
+          <li class="y-pl-satir y-pl-profil-yedek" data-profil-yedek>
+            <input class="y-girdi"<%- f.profiller.length === 0 ? ' id="profiller"' : '' %> name="profil_ad" value="" maxlength="60" placeholder="Yeni profil adı" aria-label="Yeni profil adı"<%- f.profiller.length === 0 ? aria('profiller', 'profiller-yardim') : '' %>>
+            <input class="y-girdi" name="profil_kesit" value="" inputmode="decimal" maxlength="6" placeholder="cm" aria-label="Yeni profil kesiti (cm)">
+          </li>
+          <li class="y-pl-satir y-pl-profil-yedek" data-profil-yedek>
+            <input class="y-girdi" name="profil_ad" value="" maxlength="60" placeholder="Yeni profil adı" aria-label="Yeni profil adı">
+            <input class="y-girdi" name="profil_kesit" value="" inputmode="decimal" maxlength="6" placeholder="cm" aria-label="Yeni profil kesiti (cm)">
+          </li>
+        </ul>
+        <p class="yardim y-pl-bos" data-profil-bos<%= f.profiller.length ? ' hidden' : '' %>>Profil eklenmedi: sitede “Standart truss” görünür.</p>
+        <button type="button" class="btn btn-2 y-pl-ekle" data-profil-ekle data-yalniz-js>+ Profil ekle</button>
+        <template data-profil-sablon>
+          <li class="y-pl-satir" data-profil-satir>
+            <input class="y-girdi" name="profil_ad" value="" maxlength="60" placeholder="ör. 30×30 kare" aria-label="Profil adı">
+            <input class="y-girdi" name="profil_kesit" value="" inputmode="decimal" maxlength="6" placeholder="30" aria-label="Kesit (cm)">
+            <button type="button" class="y-metin-dugme y-tehlike" data-profil-kaldir>Sil<span class="gizli">: profil</span></button>
+          </li>
+        </template>
+        <%- hataSatiri('profiller') %>
+      </fieldset>
+
+      <fieldset class="y-studyo-bolum<%= h.boylar ? ' hatali' : '' %>">
+        <legend class="y-etiket">Parça boyları</legend>
+        <p class="yardim" id="boylar-yardim">Her kiriş bu boylarla en az parçayla bölünür (7 m = 3 + 3 + 1). Liste boşsa sitede parça listesi gizlenir.</p>
+        <%# JS açıkken ekle/sil listesi; gizli metin alanı "3; 2,5; 2" biçimini taşır (sunucu doğrulaması aynı).
+            JS kapalıyken ya da hata varsa metin alanı görünür. %>
+        <div class="alan y-pl-boylar-metin<%= h.boylar ? ' y-pl-metin-acik' : '' %>">
+          <label for="boylar">Parça boyları (metre, noktalı virgülle)</label>
+          <input id="boylar" name="boylar" value="<%= f.boylar %>" maxlength="200" placeholder="3; 2,5; 2; 1,5; 1; 0,5"<%- aria('boylar', 'boylar-yardim') %>>
+        </div>
+        <div class="y-pl-cipler-kap" data-boy-kap>
+          <ul class="y-pl-liste y-pl-boylar" data-boy-liste aria-label="Tanımlı parça boyları">
+            <% for (const b of boyListesi) { %>
+              <li class="y-pl-satir"><span class="y-pl-boy"><%= H.m(b) %> m</span><button type="button" class="y-metin-dugme y-tehlike" data-boy-kaldir="<%= b %>">Sil<span class="gizli">: <%= H.m(b) %> m</span></button></li>
+            <% } %>
+          </ul>
+          <p class="yardim y-pl-bos" data-boy-bos<%= boyListesi.length ? ' hidden' : '' %>>Parça boyu yok: parça listesi sitede gizlenir.</p>
+          <div class="y-pl-boy-ekle">
+            <label for="boy-yeni" class="gizli">Yeni parça boyu (metre)</label>
+            <input class="y-girdi" id="boy-yeni" type="text" inputmode="decimal" maxlength="6" placeholder="Yeni boy, ör. 2,5" data-boy-girdi data-onizleme-yok>
+            <span class="y-pl-birim" aria-hidden="true">m</span>
+            <button type="button" class="btn btn-2" data-boy-ekle>Ekle</button>
+          </div>
+          <p class="alan-hata" data-boy-hata role="alert" hidden></p>
+        </div>
+        <%- hataSatiri('boylar') %>
+      </fieldset>
+
+      <fieldset class="y-studyo-bolum">
+        <legend class="y-etiket">Stok ve fiyat</legend>
+        <div class="<%= sinif('stok') %>">
+          <label for="stok">Toplam stok (metretül)</label>
+          <input id="stok" name="stok" value="<%= f.stok %>" inputmode="decimal" maxlength="12"<%- aria('stok', 'stok-yardim') %>>
+          <p class="yardim" id="stok-yardim">Sitede “Bu kurulum stoğumuzun ~%X’i” olarak görünür; boşsa gizlenir.</p>
+          <%- hataSatiri('stok') %>
+        </div>
+        <div class="y-form-iki">
+          <div class="<%= sinif('metretul_fiyat') %>">
+            <label for="metretul_fiyat">₺ / m / gün</label>
+            <input id="metretul_fiyat" name="metretul_fiyat" value="<%= f.metretul_fiyat %>" inputmode="decimal" maxlength="12"<%- aria('metretul_fiyat', 'fiyat-yardim') %>>
+            <%- hataSatiri('metretul_fiyat') %>
+          </div>
+          <div class="<%= sinif('kurulum_ucreti') %>">
+            <label for="kurulum_ucreti">Kurulum ₺</label>
+            <input id="kurulum_ucreti" name="kurulum_ucreti" value="<%= f.kurulum_ucreti %>" inputmode="decimal" maxlength="12"<%- aria('kurulum_ucreti', 'fiyat-yardim') %>>
+            <%- hataSatiri('kurulum_ucreti') %>
+          </div>
+        </div>
+        <p class="yardim" id="fiyat-yardim">İsteğe bağlı. Metretül fiyatı boşsa sitede fiyat satırı görünmez; girilirse %10 altı – %15 üstü aralık, “KDV hariç, bilgi amaçlı” notuyla gösterilir.</p>
+        <div class="alan y-pl-not-alan">
+          <label for="para_notu">Fiyat notu</label>
+          <input id="para_notu" name="para_notu" value="<%= f.para_notu %>" maxlength="200" placeholder="ör. Fiyatlar Türk lirasıdır; nakliye hariç.">
+        </div>
+      </fieldset>
+    </div>
+
+    <section class="y-sahne y-studyo-sahne" data-onz-panel="onizle" aria-labelledby="pl-sahne-baslik">
+      <div class="y-studyo-sahne-ust">
+        <h2 class="y-etiket" id="pl-sahne-baslik">Canlı · Planlayıcı · örnek plan</h2>
+        <div class="y-segment" role="group" aria-label="Örnek kalıp" data-yalniz-js>
+          <% ORNEK_KALIPLAR.forEach((k, i) => { %>
+            <button type="button" data-kalip-sec="<%= k.kod %>" aria-pressed="<%= i === 0 %>"><%= k.ad %></button>
+          <% }) %>
+        </div>
+        <div class="y-segment" role="group" aria-label="Önizlenen sürüm" data-yalniz-js>
+          <button type="button" data-surum-sec="sitedeki" aria-pressed="false">Sitedeki</button>
+          <button type="button" data-surum-sec="taslak" aria-pressed="true">Taslak</button>
+        </div>
+        <span class="y-studyo-olcek" data-olcek-yazi aria-hidden="true"></span>
+      </div>
+      <p class="y-pl-kapali" data-kapali-uyari<%= f.acik ? ' hidden' : '' %>>Planlayıcı sitede kapalı: kaydedince ziyaretçilere gizlenir.</p>
+      <div class="y-studyo-cerceve-kap y-kayar" data-onz-tam>
+        <div class="y-cerceve" data-cerceve data-cihaz="masaustu" data-sigdir>
+          <iframe src="/yonetim/onizleme/kabuk/plan?kalip=kale&amp;genislik=1440" title="Planlayıcı önizlemesi" sandbox="allow-same-origin" tabindex="-1"></iframe>
+        </div>
+      </div>
+      <p class="y-studyo-hata" data-plan-uyari role="status" hidden></p>
+    </section>
+  </div>
+</form>
+
+<script src="<%= varlikAdres('/js/planla-hesap.js') %>" defer></script>
+<script src="<%= varlikAdres('/js/onizleme.js') %>" defer></script>
+<script src="<%= varlikAdres('/js/yonetim-planlayici.js') %>" defer></script>
+<%- include('_alt') %>

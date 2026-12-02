@@ -112,16 +112,21 @@ test('görsel önbelleği: ikinci istek DB olmadan gelir, içerik ve başlıklar
   for (const b of ['etag', 'cache-control', 'content-type']) assert.strictEqual(ikinci.headers[b], ilk.headers[b]);
 });
 
-test('görsel önbelleği: v uyuşmazsa taze okunur, v eşleşirse immutable ve DB olmadan', async () => {
+// Fotoğrafın gerçek sürümü (?v= değeri)
+const gercekSurum = async (id) => (await pool.query('SELECT floor(extract(epoch FROM guncelleme) * 1000)::bigint AS v FROM projeler WHERE id = $1', [id])).rows[0].v;
+
+test('görsel önbelleği: v eşleşirse immutable, uyuşmazsa kısa ömürlü; ikisi de DB olmadan', async () => {
   const p = await fotografliProje();
-  const g = (await pool.query('SELECT floor(extract(epoch FROM guncelleme) * 1000)::bigint AS v FROM projeler WHERE id = $1', [p.id])).rows[0].v;
+  const g = await gercekSurum(p.id);
   const yol = '/gorsel/' + p.id + '?boy=kucuk&v=';
   onbellek.sil(p.id);
   await request(app).get(yol + g);
   let r;
   assert.strictEqual(await sorguSay(async () => { r = await request(app).get(yol + g); }), 0);
   assert.match(r.headers['cache-control'], /immutable/);
-  assert.ok(await sorguSay(async () => { await request(app).get(yol + (Number(g) + 1)); }) > 0, 'farklı v taze okuma yapar');
+  assert.strictEqual(await sorguSay(async () => { r = await request(app).get(yol + (Number(g) + 1)); }), 0, 'farklı v veritabanına dönmez');
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.headers['cache-control'], 'public, max-age=60');
 });
 
 test('görsel önbelleği: sil(id) sonrası taze okuma', async () => {
@@ -184,8 +189,7 @@ test('sitemap.xml: sabit sayfalar + tüm çalışma detayları, lastmod', async 
   assert.match(r.text, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
 });
 
-test('kvkk: rota var (views/kvkk.ejs yazılınca 200 döner)', async (t) => {
-  if (!fs.existsSync(path.join(__dirname, '..', 'views', 'kvkk.ejs'))) return t.skip('views/kvkk.ejs henüz yok (ön yüz işçisi yazacak)');
+test('kvkk: aydınlatma metni 200 döner', async () => {
   const r = await request(app).get('/kvkk');
   assert.strictEqual(r.status, 200);
   assert.match(r.text, /KVKK/);
@@ -256,12 +260,17 @@ test('lib/gorsel: hazirla — WebP, tam ≤1600, küçük ≤600, büyütme yok'
 
 // ---------- Düzeltme turu testleri (D3–D6, D10, D11) ----------
 
-test('D3 görsel: ?v= varsa bir yıl immutable, yoksa / geçersizse no-cache; 304 ikisinde de çalışır', async () => {
+test('D3 görsel: gerçek ?v= bir yıl immutable, uyuşmayan v 60 sn, yoksa / geçersizse no-cache; 304 çalışır', async () => {
   const p = await fotografliProje();
-  for (const yol of [`/gorsel/${p.id}?v=1700000000000`, `/gorsel/${p.id}?boy=kucuk&v=1700000000000`]) {
+  const g = await gercekSurum(p.id);
+  const IMMUTABLE = 'public, max-age=31536000, immutable', KISA = 'public, max-age=60';
+  for (const [yol, beklenen] of [
+    [`/gorsel/${p.id}?v=${g}`, IMMUTABLE], [`/gorsel/${p.id}?boy=kucuk&v=${g}`, IMMUTABLE],
+    [`/gorsel/${p.id}?v=1700000000000`, KISA], [`/gorsel/${p.id}?boy=kucuk&v=1700000000000`, KISA],
+  ]) {
     const r = await request(app).get(yol);
     assert.strictEqual(r.status, 200, yol);
-    assert.strictEqual(r.headers['cache-control'], 'public, max-age=31536000, immutable', yol);
+    assert.strictEqual(r.headers['cache-control'], beklenen, yol);
     assert.strictEqual((await request(app).get(yol).set('If-None-Match', r.headers.etag)).status, 304, yol);
   }
   for (const yol of [`/gorsel/${p.id}`, `/gorsel/${p.id}?v=abc`, `/gorsel/${p.id}?v=`, `/gorsel/${p.id}?boy=kucuk&v=1x`]) {

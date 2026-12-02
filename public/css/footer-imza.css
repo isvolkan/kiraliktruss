@@ -1,0 +1,37 @@
+/* Kiralık Truss — footer'daki dev imzanın fotoğraf dolgusu (views/parca/son.ejs, public/js/footer-imza.js).
+   Her harfin üstünde aynı harfin saydam bir kopyası durur; kopyanın zemini proje fotoğrafıdır ve harfin şekline kırpılır
+   (background-clip: text). Yalnız opaklık canlanır: açılış ve kapanış aynı süre ve eğriyle. Ne zaman açık olduğunu JS
+   belirler (.acik): açılış hep tamamlanır, kapanırken fare dönerse bulunduğu yerden geri açılır.
+   Fotoğraf adresi JS'ten gelir (--foto): dokunmatik cihazda hiçbir şey inmez. Mod (data-mod: harf | tek) yönetimden gelir. */
+
+@media (min-width: 1024px) and (hover: hover) {
+  .dev-imza { position: relative; } /* harflerin offsetLeft / offsetTop ölçüsü imzaya göre */
+
+  .harf::after {
+    content: attr(data-h); position: absolute; pointer-events: none;
+    /* Zemin yalnız kutunun içine boyanır: kutu, harfin taşan uçları (i noktası, üst çıkıntı) kırpılmasın diye biraz büyük */
+    left: -.04em; top: -.06em; padding: .06em .04em;
+    background-image: var(--foto, none); background-repeat: no-repeat; background-position: 50% var(--oy, 50%); background-size: cover; /* --oy: yönetimdeki dikey odak (JS) */
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+    opacity: 0; transition: opacity 600ms cubic-bezier(.45, 0, .55, 1);
+  }
+
+  .harf.hazir::after { will-change: opacity; } /* katman baştan hazır: hızlı süpürmede harfler yeniden boyanmaz */
+
+  /* Harf başına: yalnız değilen harf dolar. .hazir: fotoğrafı inmiş harf (inmeden üstüne gelinirse, inince yumuşakça açılır) */
+  .dev-imza[data-mod="harf"] .harf.hazir.acik::after { opacity: 1; }
+
+  /* Tek fotoğraf: herhangi bir harfe değince bütün yazı dolar. Her harf aynı büyük karenin kendine düşen parçasını gösterir;
+     --bx / --by karenin bu harfe göre köşesi, --bg-en / --bg-boy ölçüsü (JS). Kapanıştaki bekleme (JS) harfler ve iki kelime
+     arasındaki boşluktan geçerken yazının sönüp yeniden yanmasını da önler. */
+  .dev-imza[data-mod="tek"] .harf::after {
+    background-position: calc(var(--bx, 0px) + .04em) calc(var(--by, 0px) + .06em);
+    background-size: var(--bg-en, auto) var(--bg-boy, auto);
+  }
+  .dev-imza[data-mod="tek"].acik .harf.hazir::after { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .harf::after { transition: none !important; }
+}

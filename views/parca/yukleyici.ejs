@@ -1,0 +1,13 @@
+<%# Sayfa yükleyici: logo karesi truss olarak kurulur (köşe küpleri yerinde, dört kenar sırayla, sonra çapraz). Satır içi SVG + CSS,
+    ek istek yok. Açıp kapatan kod public/js/erken.js'te; JS yoksa hiç görünmez. /planla'da küçük kopyası 3B rozetinde (planla-3d.js). -%>
+<style>.yk{display:none;position:fixed;inset:0;z-index:9999;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--zemin);color:var(--yazi);transition:opacity .25s}.yk-acik .yk{display:flex}.yk-kapan .yk{opacity:0}
+.yk-svg{width:96px;height:108px;fill:none;stroke:currentColor;stroke-width:1.2;animation:yk 3s infinite}.yk-o,.yk-c{stroke:var(--mavi-yazi)}.yk-u{stroke:var(--gri);stroke-width:.8}
+.yk-k{stroke-dasharray:1;stroke-dashoffset:1;animation:3s ease-in-out infinite}.yk-k0{animation-name:yk0}.yk-k1{animation-name:yk1}.yk-k2{animation-name:yk2}.yk-k3{animation-name:yk3}.yk-c{animation-name:yk4}
+.yk-t{font:700 13px/1 var(--baslik);letter-spacing:.2em;text-transform:uppercase;color:var(--gri)}
+@keyframes yk{0%{opacity:0}5%,86%{opacity:1}96%,to{opacity:0}}@keyframes yk0{0%,8%{stroke-dashoffset:1}24%,to{stroke-dashoffset:0}}@keyframes yk1{0%,22%{stroke-dashoffset:1}38%,to{stroke-dashoffset:0}}@keyframes yk2{0%,36%{stroke-dashoffset:1}52%,to{stroke-dashoffset:0}}@keyframes yk3{0%,50%{stroke-dashoffset:1}66%,to{stroke-dashoffset:0}}@keyframes yk4{0%,66%{stroke-dashoffset:1}78%,to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.yk,.yk *{animation:none!important;transition:none!important;stroke-dashoffset:0!important}}</style>
+<div class="yk" role="status"><svg class="yk-svg" viewBox="0 0 64 72" aria-hidden="true" focusable="false"><defs><path id="yk-kup" d="M0 0h8v8H0zM0 0l8 8M8 0 0 8"/><g id="yk-kenar"><path pathLength="1" d="M14 6H50"/><path pathLength="1" d="M14 14H50"/><path class="yk-o" pathLength="1" d="M14 14 18.5 6 23 14 27.5 6 32 14 36.5 6 41 14 45.5 6 50 14"/></g></defs>
+<use href="#yk-kup" x="6" y="6"/><use href="#yk-kup" x="50" y="6"/><use href="#yk-kup" x="50" y="50"/><use href="#yk-kup" x="6" y="50"/>
+<use class="yk-k yk-k0" href="#yk-kenar"/><use class="yk-k yk-k1" href="#yk-kenar" transform="rotate(90 32 32)"/><use class="yk-k yk-k2" href="#yk-kenar" transform="rotate(180 32 32)"/><use class="yk-k yk-k3" href="#yk-kenar" transform="rotate(270 32 32)"/>
+<path class="yk-k yk-c" pathLength="1" d="M14 50 50 14"/><path class="yk-u" d="M6 63v8M58 63v8M6 67H58M4 69l4-4M56 69l4-4"/></svg>
+<span class="yk-t" aria-hidden="true">Kuruluyor</span><span class="gizli">Sayfa yükleniyor</span></div>

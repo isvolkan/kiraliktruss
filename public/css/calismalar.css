@@ -1,0 +1,332 @@
+/* Kiralık Truss — Çalışmalar filtresi (views/calismalar.ejs, form.suzgec.kiris). Tasarım özeti: docs/ai/tasarim/calismalar-filtre-OZET.md
+   Tek fikir: filtre bir truss kirişidir. Tür = poster boyunda dar kalın kelimeler, adet üst simge (çip yığını yok). Yıl = Warren kirişi:
+   her yıl bir düğüm, düğümden yükselen çubuğun boyu o yılın gerçek iş sayısı. Blok köşelerinde teknik çizim L işaretleri.
+   İl = harita şeridiyle aynı süzgeç (yerel select, yazı gibi giydirilmiş), Ara = alt çizgili tek satır.
+   Yalnız sitenin değişkenleri; gölge ve gradyan yok. */
+
+.suzgec.kiris {
+  --ks-cubuk: 64px;               /* yük çubuğu yüksekliği (en çok işi olan yıl) */
+  --ks-ust: 18px;                 /* çubuğun üstündeki adet satırı */
+  position: relative; margin: 0; padding: 18px 20px 14px; /* alt pay katlanan gövdede (.ks-ic): kapalıyken yalnız üst satır + 14 px */
+}
+/* Açılıp kapanma (harita ile aynı dil): G-01 perde (clip-path, keskin kenar, atlas eğrisi) + D-18 ızgara katlanması (0fr↔1fr).
+   Değişkenler harita.css'te de kullanılır. */
+.calismalar { --perde-sure: .6s; --perde-egri: cubic-bezier(.77, 0, .18, 1); }
+/* Teknik çizim L işaretleri: sol üst ve sağ alt köşe (kutu çerçevesi yok) */
+.kiris::before, .kiris::after {
+  content: ''; position: absolute; width: 20px; height: 20px; pointer-events: none; border: 0 solid var(--yazi);
+}
+.kiris::before { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+.kiris::after { right: 0; bottom: 0; border-right-width: 1px; border-bottom-width: 1px; }
+/* 1200+ filtre ilk ekranda: süzgeç bağlantısıyla dönünce sayfa en üstte kalır (harita görünür) */
+@media (min-width: 1200px) { #suzgec.kiris { scroll-margin-top: 100vh; } } /* sayfa.css #suzgec 44 px kuralını yalnız burada aşar */
+/* 900+: tür üstte tam satır; altında solda yıl kirişi, sağda İl ve Ara alt alta (blok haritadan uzun düşmesin). Yıl ve tür ne kadar
+   çoğalırsa çoğalsın yerleşim aynı kalır: iki şerit tek satırda yatay kayar (§12), blok uzamaz. */
+@media (min-width: 900px) {
+  .kiris .ks-ic {
+    display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(180px, 1fr); column-gap: 32px; align-items: end;
+    grid-template-areas: "tur tur" "yil alan";
+  }
+  .kiris .tur-satir { grid-area: tur; }
+  .ks-yil { grid-area: yil; }
+  .kiris .ks-alanlar { grid-area: alan; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 0; padding-bottom: 2px; }
+}
+
+/* ---------- Katlanan gövde (.ks-sar > .ks-ic): tür, yıl, il, ara ----------
+   Açık: ızgara 1fr, perde tam açık (inset negatif: odak halkaları kırpılmaz). Kapalı (html.suzgec-kapali: erken.js çizimden önce,
+   site.js düğmeyle): 0fr, perde yukarıdan aşağı kapalı, görünmez ve odaklanamaz (visibility; site.js ayrıca inert). JS yoksa hep açık. */
+.ks-sar { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr; }
+.ks-ic { min-width: 0; min-height: 0; clip-path: inset(-16px); }
+.ks-ic > :last-child { margin-bottom: 8px; } /* alt pay: kutuda değil içerikte (kapalıyken kutu 0 yükseklikte kalabilsin) */
+html.js.suzgec-kapali .ks-sar { grid-template-rows: 0fr; visibility: hidden; }
+html.js.suzgec-kapali .ks-ic { overflow: hidden; clip-path: inset(0 0 100% 0); }
+.ks-ic > :nth-child(2) { --s: 1; } .ks-ic > :nth-child(3) { --s: 2; }
+html.js.suzgec-kapali .ks-ic > * { opacity: 0; translate: 0 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .ks-sar { transition: grid-template-rows var(--perde-sure) var(--perde-egri), visibility 0s; }
+  html.js.suzgec-kapali .ks-sar { transition: grid-template-rows var(--perde-sure) var(--perde-egri), visibility 0s linear var(--perde-sure); }
+  .ks-ic { transition: clip-path var(--perde-sure) var(--perde-egri); }
+  /* İçteki öğeler perdeyle birlikte kısa (.35 s) ve 60 ms arayla gelir; kapanırken gecikmesiz, daha kısa */
+  .ks-ic > * { transition: opacity .35s ease-out calc(.2s + var(--s, 0) * 60ms), translate .35s var(--perde-egri) calc(.2s + var(--s, 0) * 60ms); }
+  html.js.suzgec-kapali .ks-ic > * { transition-duration: .2s; transition-delay: 0s; }
+}
+
+/* ---------- Üst satır ---------- */
+/* Başlık solda, temizle + düğme sağda; sığmayıp alt satıra inen de sağa yaslanır */
+.ks-ust { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 4px 16px; }
+.ks-baslik { margin: 0 auto 0 0; color: var(--gri); }
+.ks-etkin { color: var(--mavi-yazi); }
+.ks-temizle {
+  font: 600 13px/1 var(--govde); color: var(--yazi); text-decoration: underline; text-decoration-thickness: 1px;
+  text-underline-offset: .3em; text-decoration-color: var(--gri); padding: 14px 0; margin: -14px 0;
+}
+.ks-temizle:focus-visible { outline: 2px solid var(--mavi-yazi); outline-offset: 2px; }
+@media (hover: hover) { .ks-temizle:hover { color: var(--mavi-yazi); text-decoration-color: currentColor; } }
+/* Aç / kapat düğmesi (haritadaki ile aynı dil: küçük ikon + altı çizili yazı, 44 px dokunma alanı); yalnız JS varken */
+.ks-dugme {
+  display: none; align-items: center; align-self: center; gap: 8px; min-height: 44px; margin: -13px 0; padding: 0 2px;
+  border: 0; border-radius: 0; background: transparent; color: var(--yazi); cursor: pointer; font: 600 13px/1 var(--govde); white-space: nowrap;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; text-decoration-color: var(--gri);
+}
+html.js .ks-dugme { display: inline-flex; }
+.ks-dugme svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: square; }
+.ks-dugme:focus-visible { outline: 2px solid var(--mavi-yazi); outline-offset: 2px; }
+@media (hover: hover) { .ks-dugme:hover { color: var(--mavi-yazi); text-decoration-color: currentColor; } }
+
+/* ---------- Şerit (tür ve yıl): tek satır, yatay kayar ----------
+   Taşınca sarmaz, birleşmez, açılıra gizlenmez: yatay kaydırılabilir tek satır (süzgecin yüksekliği hiç değişmez). Kaydırma
+   çubuğu yok; kayacak içerik varken o kenar zemine doğru solar (mask-image: renk değil saydamlık, iki temada aynı), iki yanda
+   küçük ok düğmeleri. Ok yerleri yalnız taşma varken ayrılır: "kayar" (masaüstünde taşar) ve "kayar-dar" (≤480 px'te taşar) sunucudan,
+   "tasiyor" site.js'ten (öngörülmeyen taşma). JS yoksa ok yok, şerit yerel kaydırmayla kayar. Davranış: site.js seritler. */
+.ks-serit { --ks-ok: 28px; --solma: 32px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-width: 0; }
+/* Sütunlar sabit: ok düğmeleri gizliyken (display: none) kap yine orta sütunda kalır */
+.ks-serit-kap { grid-column: 2; grid-row: 1; }
+.ks-serit-ok[data-ks-serit-ok="-1"] { grid-column: 1; grid-row: 1; }
+.ks-serit-ok[data-ks-serit-ok="1"] { grid-column: 3; grid-row: 1; }
+.ks-serit-kap {
+  min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+.ks-serit-kap::-webkit-scrollbar { display: none; }
+.ks-serit.serbest .ks-serit-kap { scroll-snap-type: none; } /* teker ve sürükleme sırasında: bırakınca site.js en yakın öğeye oturtur */
+.ks-serit.suruk .ks-serit-kap, .ks-serit.suruk .ks-serit-kap * { cursor: grabbing; user-select: none; }
+.ks-serit.sol-var .ks-serit-kap, .ks-serit.sag-var .ks-serit-kap {
+  mask-image: linear-gradient(to right, transparent, black var(--sol, 0px), black calc(100% - var(--sag, 0px)), transparent);
+}
+.ks-serit.sol-var { --sol: var(--solma); }
+.ks-serit.sag-var { --sag: var(--solma); }
+/* Ok düğmesi: teknik çizim dili (iki köşede L işareti, kutu yok), yalnız taşma varken */
+.ks-serit-ok {
+  display: none; place-items: center; position: relative; width: var(--ks-ok); height: 36px; margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: transparent; color: var(--yazi); cursor: pointer; font-size: 14px;
+}
+.ks-serit-ok::before, .ks-serit-ok::after { content: ''; position: absolute; width: 6px; height: 6px; border: 0 solid var(--gri); pointer-events: none; }
+.ks-serit-ok::before { top: 6px; left: 4px; border-top-width: 1px; border-left-width: 1px; }
+.ks-serit-ok::after { right: 4px; bottom: 6px; border-right-width: 1px; border-bottom-width: 1px; }
+.ks-serit-ok .ok-svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: square; }
+.ks-serit-ok[aria-disabled="true"] { color: color-mix(in srgb, var(--gri) 45%, var(--zemin)); cursor: default; }
+.ks-serit-ok[aria-disabled="true"]::before, .ks-serit-ok[aria-disabled="true"]::after { border-color: color-mix(in srgb, var(--gri) 45%, var(--zemin)); }
+.ks-serit-ok:focus-visible { outline: 2px solid var(--mavi-yazi); outline-offset: -2px; }
+@media (hover: hover) {
+  .ks-serit-ok:not([aria-disabled="true"]):hover { color: var(--mavi-yazi); }
+  .ks-serit-ok:not([aria-disabled="true"]):hover::before, .ks-serit-ok:not([aria-disabled="true"]):hover::after { border-color: var(--mavi-yazi); }
+}
+html.js .ks-serit.kayar .ks-serit-ok, html.js .ks-serit.tasiyor .ks-serit-ok { display: grid; }
+
+/* ---------- Tür: dev dar kelimeler ---------- */
+/* "Tümü" solda sabit (kaymaz); yanındaki şerit aynı anda 3 tür gösterir (telefonda 2), fazlası kayar. Kelime boyu satırın kendi
+   genişliğine bağlı (container tur-satir): taşan satırda Tümü + oklar + 3 tür sığacak kadar küçülür (kelime kırpılmaz; katsayılar
+   Barlow Condensed 800 ölçümünden: Tümü ≈ 2,0·boy + 24 px, ilk 3 tür ≈ 9,15·boy + 44 px, ilk 2 tür ≈ 5,24·boy + 34 px; pay bırakıldı).
+   Şerit satırın sağ ucuna kadar uzar (sığdığı kadar tür görünür). Satır yüksekliği yazı boyundan bağımsız sabit.
+   Taşmayan satırda (bugünkü 3 tür) ölçüler eskisi gibi. */
+.kiris .tur-satir {
+  --tur-boy: clamp(30px, 2.25vw, 44px); --tur-ara: clamp(14px, 1.3vw, 24px);
+  container: tur-satir / inline-size; display: flex; align-items: flex-end; gap: 0 var(--tur-ara); margin: 12px 0 0;
+  min-height: calc(var(--tur-boy) * .92 + 14px);
+}
+/* Taşmayan satır (en çok 3 tür): Tümü + 3 tür sığar (1920'de 43,2 px aynen; 1280'de sarmak yerine biraz küçülür) */
+.kiris .tur-satir { --tur-sigdir: max(18px, (100cqi - 72px - 3 * var(--tur-ara)) / 11.2); }
+.kiris .tur-satir.kayar { --tur-sigdir: max(18px, (100cqi - 150px - 3 * var(--tur-ara)) / 11.4); }
+html.js .kiris .tur-satir.kayar { column-gap: 2px; } /* ok düğmesi Tümü ile şerit arasındaki boşluğu kendisi verir */
+.kiris .tur-satir > .tur-tumu { flex: none; }
+/* Şerit satırın kalanını doldurur: sağ ucu filtrenin sağ alt L işaretinin hizasına (form iç kenarı) kadar uzar */
+.ks-serit-tur { --solma: calc(var(--tur-ara) + 12px); flex: 1 1 0; }
+.ks-serit-yil { --solma: 20px; }
+.ks-serit-tur .ks-serit-kap { padding: 6px 4px; margin: -6px -4px; scroll-padding-inline: 4px; } /* odak halkası kırpılmasın */
+.ks-serit-tur .ks-serit-ok { align-self: end; margin-bottom: 8px; }
+.kiris .tur-levhalari { list-style: none; display: flex; flex-wrap: nowrap; align-items: flex-end; gap: var(--tur-ara); width: max-content; margin: 0; padding: 0; }
+.kiris .tur-levhalari > li { flex: none; scroll-snap-align: start; }
+.kiris .tur-levha {
+  position: relative; display: inline-flex; align-items: flex-start; gap: 3px; min-height: 0; padding: 2px 0 12px;
+  border: 0; border-radius: 0; background: transparent; color: var(--gri); text-decoration: none; white-space: nowrap;
+  font: 800 min(var(--tur-boy), var(--tur-sigdir, 100vw))/.92 var(--baslik); letter-spacing: 0; text-transform: uppercase;
+}
+.kiris .tur-adet {
+  font: 600 13px/1 var(--govde); letter-spacing: 0; color: var(--gri); font-variant-numeric: tabular-nums;
+  vertical-align: baseline; position: relative; top: .12em;
+}
+/* Alt kenarda kobalt çubuk: üzerine gelince soldan dolar, seçilide sabit (harita il şeridinin aynı dili) */
+.kiris .tur-levha::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--mavi-yazi);
+  transform: scaleX(0); transform-origin: left;
+}
+.kiris .tur-levha[aria-current] { color: var(--yazi); }
+.kiris .tur-levha[aria-current] .tur-adet { color: var(--yazi); }
+.kiris .tur-levha[aria-current]::after { transform: none; background: var(--mavi); }
+.kiris .tur-tumu[aria-current]::after { background: var(--yazi); }
+.kiris .tur-levha:focus-visible { outline: 2px solid var(--mavi-yazi); outline-offset: 4px; }
+.ks-serit-tur .tur-levha:focus-visible { outline-offset: 2px; }
+.kiris .tur-levha:focus-visible::after { transform: none; }
+@media (hover: hover) {
+  .kiris .tur-levha:hover { color: var(--yazi); }
+  .kiris .tur-levha:hover::after { transform: none; }
+}
+
+/* ---------- Yıl: truss kirişi ---------- */
+.ks-yil { margin-top: 20px; min-width: 0; }
+/* Düğüm daralınca yıl iki haneye iner: 09 … 19 (aralık etikette tam yazılı). Ölçü her düğümün kendi genişliği (container). */
+.ks-yillar > li { container: ks-dugum / inline-size; min-width: 0; scroll-snap-align: start; }
+@container ks-dugum (max-width: 39.98px) { .ks-yuzyil { display: none; } }
+/* Çok dar düğümde adet ve yıl yazısı küçülür: komşu düğüme değmez */
+@container ks-dugum (max-width: 25.98px) {
+  .ks-adet { font-size: 10px; }
+  .ks-yil-ad { font-size: 13px; }
+}
+.ks-etiket { display: block; margin: 0 0 6px; font: 600 12px/1.3 var(--govde); letter-spacing: .08em; text-transform: uppercase; color: var(--gri); }
+.ks-aralik { font-variant-numeric: tabular-nums; }
+.ks-yil-tumu { color: var(--yazi); text-underline-offset: .3em; }
+@media (hover: hover) { .ks-yil-tumu:hover { color: var(--mavi-yazi); } }
+/* Şerit: aynı anda --yil-g yıl (telefonda --yil-g-dar); düğüm genişliği = şerit / görünür sayı. Az yılda (≤ görünür) düğümler şeridi
+   doldurur (bugünkü 11 yıl tam sığar, kaymaz). Ray bütün yılların genişliğinde: yıllar ve kiriş çizimi birlikte kayar. Kap rtl:
+   ilk boyamada (JS'siz de) en sağda, en yeni yıl görünür; ray ltr. */
+.ks-serit-yil { --yil-gor: min(var(--yil-n), var(--yil-g)); }
+.ks-cerceve { direction: rtl; }
+.ks-ray { direction: ltr; position: relative; width: calc(var(--yil-n) / var(--yil-gor) * 100%); }
+.ks-serit-yil .ks-serit-ok { align-self: start; margin-top: calc((var(--ks-ust) + var(--ks-cubuk)) / 2 - 18px); }
+.ks-yillar {
+  list-style: none; margin: 0; padding: 0; position: relative; z-index: 1;
+  display: grid; grid-template-columns: repeat(var(--yil-n), minmax(0, 1fr));
+}
+/* Her yıl: adet / çubuk / düğüm satırı (kiriş) / yıl. Bağlantının tamamı tıklanır (dar ama uzun: ≥120 px boy) */
+.ks-dugum {
+  position: relative; display: grid; grid-template-rows: var(--ks-ust) var(--ks-cubuk) 14px auto; justify-items: center;
+  color: var(--gri); text-decoration: none; outline-offset: -2px;
+}
+.ks-adet { align-self: end; padding-bottom: 5px; font: 600 12px/1 var(--govde); font-variant-numeric: tabular-nums; }
+/* En az boy: işi olan her yılın çubuğu düğüm dairesinin (9 px, yarısı çubuğun içinde) üstünde en az 12 px görünür; 0 işli yılda
+   (--h: 0) çubuk yok. min(--h × 1000, 1) işi olan yılda 1, olmayanda 0. */
+.ks-cubuk {
+  align-self: end; width: clamp(6px, 34%, 16px); height: max(calc(var(--h) * 100%), calc(min(var(--h) * 1000, 1) * 16.5px));
+  background: color-mix(in srgb, var(--yazi) 30%, var(--zemin)); transform-origin: bottom;
+}
+/* Düğüm: üst başlığın (kirişin üst çizgisi) üstünde; çubuk bu noktaya oturur */
+.ks-dugum::before {
+  content: ''; position: absolute; left: 50%; top: calc(var(--ks-ust) + var(--ks-cubuk)); width: 9px; height: 9px;
+  translate: -50% -50%; border-radius: 50%; background: var(--zemin); border: 1px solid color-mix(in srgb, var(--yazi) 55%, var(--zemin));
+}
+.ks-dugum.bos::before { width: 5px; height: 5px; background: color-mix(in srgb, var(--yazi) 30%, var(--zemin)); border: 0; }
+.ks-yil-ad { grid-row: 4; padding-top: 5px; font: 700 15px/1 var(--baslik); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ks-dugum.bos .ks-yil-ad { color: color-mix(in srgb, var(--gri) 60%, var(--zemin)); }
+/* Adresle verilmiş yıl aralığının (?yil_min=&yil_max=) yılları: yazı ve düğüm halkası belirgin */
+a.ks-dugum.icerir { color: var(--yazi); }
+a.ks-dugum.icerir::before { border-color: var(--mavi-yazi); }
+a.ks-dugum.icerir .ks-cubuk { background: color-mix(in srgb, var(--mavi) 55%, var(--zemin)); }
+/* Kiriş çizimi: üst ve alt başlık + zikzak dikmeler; her yıl bir panel, düğümler panelin ortasında */
+.ks-kiris {
+  position: absolute; left: 0; right: 0; top: calc(var(--ks-ust) + var(--ks-cubuk) - 1px); width: 100%; height: 14px; overflow: visible;
+}
+.ks-kiris path { fill: none; stroke: color-mix(in srgb, var(--yazi) 45%, var(--zemin)); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+/* Hâller */
+a.ks-dugum[aria-current] { color: var(--yazi); }
+a.ks-dugum[aria-current] .ks-cubuk { background: var(--mavi); }
+a.ks-dugum[aria-current]::before { background: var(--mavi); border-color: var(--mavi-yazi); }
+a.ks-dugum:focus-visible { outline: 2px solid var(--mavi-yazi); }
+a.ks-dugum:focus-visible .ks-cubuk { background: var(--yazi); }
+@media (hover: hover) {
+  a.ks-dugum:hover { color: var(--yazi); }
+  a.ks-dugum:hover .ks-cubuk { background: var(--yazi); }
+  a.ks-dugum:hover::before { background: var(--yazi); border-color: var(--yazi); }
+  a.ks-dugum[aria-current]:hover .ks-cubuk, a.ks-dugum[aria-current]:hover::before { background: var(--mavi-yazi); }
+}
+
+/* ---------- İl ve Ara ---------- */
+.ks-alanlar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 18px 28px; align-items: end; margin-top: 24px; }
+.ks-alanlar > .suzgec-gonder { grid-column: 1 / -1; justify-self: start; }
+.ks-alanlar .ks-etiket { margin-bottom: 2px; }
+/* İl: yerel select görünmez biçimde alanın üstünde (dokunmatikte sistem seçicisi), görünen kısım dar kalın yazı */
+.ks-secim {
+  position: relative; display: flex; align-items: center; gap: 10px; height: 44px; border-bottom: 1px solid var(--cizgi);
+  transition: border-color var(--sure-hover) var(--egri-arayuz);
+}
+.ks-deger { min-width: 0; font: 700 24px/1 var(--baslik); color: var(--yazi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ks-isaret { flex: none; width: 12px; height: 12px; fill: none; stroke: var(--gri); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ks-secim select {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer;
+  font-size: 16px; border: 0; -webkit-appearance: none; appearance: none; background: var(--yuzey); color: var(--yazi);
+}
+.ks-secim select option { background: var(--yuzey); color: var(--yazi); }
+.ks-secim:has(select:focus-visible) { outline: 2px solid var(--mavi-yazi); outline-offset: 2px; }
+@media (hover: hover) { .ks-secim:hover { border-bottom-color: var(--yazi); } .ks-secim:hover .ks-isaret { stroke: var(--yazi); } }
+/* JS yoksa yerel select görünür: giydirilmiş yazı, form gönderilene dek eski değeri gösterirdi */
+html:not(.js) .ks-secim select { position: static; opacity: 1; height: 44px; padding: 0 2px; font: 700 22px/1 var(--baslik); background: transparent; }
+html:not(.js) .ks-deger, html:not(.js) .ks-isaret { display: none; }
+/* Ara: kutusuz, tek alt çizgi; sağ uçta site.css .ara-dugme */
+.ks-ara input[type="search"] {
+  display: block; width: 100%; height: 44px; margin: 0; padding: 0 44px 0 2px; border: 0; border-bottom: 1px solid var(--cizgi);
+  border-radius: 0; background: transparent; color: var(--yazi); font: 500 16px/1 var(--govde);
+  transition: border-color var(--sure-hover) var(--egri-arayuz);
+}
+.ks-ara input[type="search"]::placeholder { color: var(--gri); opacity: 1; }
+.ks-ara input[type="search"]:focus { outline: 2px solid var(--mavi-yazi); outline-offset: 2px; border-bottom-color: var(--mavi-yazi); }
+@media (hover: hover) { .ks-ara input[type="search"]:hover { border-bottom-color: var(--yazi); } }
+.ks-ara .ara-dugme { height: 44px; }
+
+/* ---------- Sonuç satırı: özet + Izgara | Liste ---------- */
+.sonuc-ust {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px;
+  margin: 28px 0 20px; padding-top: 14px; border-top: 1px solid var(--cizgi);
+}
+.sonuc-ozet { margin: 0; font-size: 14px; color: var(--gri); font-variant-numeric: tabular-nums; }
+.sonuc-ozet b { font: 700 18px/1 var(--baslik); color: var(--yazi); }
+
+/* ---------- Telefon ve dar ekran ---------- */
+@media (max-width: 899.98px) {
+  .suzgec.kiris { --ks-cubuk: 60px; padding: 16px 14px 12px; margin-top: 8px; }
+  .ks-ic > :last-child { margin-bottom: 6px; }
+  .kiris .tur-satir { --tur-boy: 30px; --tur-ara: 16px; min-height: calc(var(--tur-boy) * .92 + 12px); }
+  .kiris .tur-levha { padding-bottom: 10px; }
+}
+@media (max-width: 599.98px) {
+  .ks-alanlar { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ks-yuzyil { display: none; } /* dar ekranda yıl iki hane: 09 … 19 (aralık üstte tam yazılı) */
+  .ks-yil-ad { font-size: 14px; }
+  .ks-adet { font-size: 11px; }
+  .sonuc-ust { margin-top: 28px; }
+}
+
+/* ≤480 px: yıl şeridi aynı anda 6 yıl, tür şeridi Tümü'nün yanında 2 tür; fazlası kayar (bugünkü 11 yıl ve 3 tür de). */
+@media (max-width: 480px) {
+  .ks-ust { row-gap: 26px; } /* düğme alt satıra inince 44 px alanı "Filtreleri temizle"ninkine binmesin */
+  .ks-serit { --ks-ok: 26px; }
+  .ks-serit-yil { --yil-gor: min(var(--yil-n), var(--yil-g-dar)); }
+  html.js .ks-serit.kayar-dar .ks-serit-ok { display: grid; }
+  .kiris .tur-satir { --tur-ara: 12px; }
+  .ks-serit-yil { --solma: 16px; }
+  .kiris .tur-satir.kayar-dar { --tur-sigdir: max(16px, (100cqi - 134px - 2 * var(--tur-ara)) / 7.45); }
+  html.js .kiris .tur-satir.kayar-dar { column-gap: 2px; }
+  .ks-yil-ad { font-size: 14px; } .ks-adet { font-size: 11px; }
+}
+
+/* ---------- Hareket: çubuklar kirişten yükselir; azaltılmış harekette yok ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Sıra gecikmesi düğüm başına en çok 40 ms, toplamda en çok 400 ms: kiriş uzasa da (2020+) son çubuklar sayılarının altında
+     aynı sürede belirir; 11 düğüme kadar adım 40 ms kalır. */
+  .ks-cubuk { animation: ks-yuksel 600ms var(--egri-arayuz) calc(200ms + var(--i, 0) * min(40ms, 400ms / max(1, var(--yil-n, 1) - 1))) backwards; transition: background-color var(--sure-hover) var(--egri-arayuz), height 420ms var(--egri-arayuz); } /* yerinde güncellemede sayı değişirse çubuk mevcut boyundan yeni boya yumuşakça geçer (sıfırdan yükselmez) */
+  .ks-dugum::before { transition: background-color var(--sure-hover) var(--egri-arayuz), border-color var(--sure-hover) var(--egri-arayuz); }
+  .kiris .tur-levha { transition: color var(--sure-hover) var(--egri-arayuz); }
+  .kiris .tur-levha::after { transition: transform var(--sure-hover) var(--egri-arayuz); }
+  .ks-serit-ok { transition: color var(--sure-hover) var(--egri-arayuz); }
+}
+@keyframes ks-yuksel { from { scale: 1 0; } }
+
+/* ---------- Yerinde güncelleme (public/js/calismalar-yerinde.js): sonuç gövdesi beklerken solar, yeni kartlar yumuşakça gelir ----------
+   Bekleme yalnız yanıt 120 ms'yi geçerse (js ekler); hızlı yanıtta hiç görünmez. Azaltılmış harekette geçiş yok (solma anlık, gelme yok). */
+.sonuc-govde.bekle { opacity: .45; }
+.sonuc-govde:focus { outline: none; } /* odak yedeği (js, tabindex=-1): kutu halkası çizilmesin; asıl öğelerin halkası durur */
+@media (prefers-reduced-motion: no-preference) {
+  .sonuc-govde { transition: opacity 160ms linear; }
+  .sonuc-govde.gelen { animation: sg-gel 320ms var(--egri-arayuz); }
+}
+@keyframes sg-gel { from { opacity: 0; translate: 0 10px; } }
+
+/* Önizleme şeridi (/calismalar?onizleme=1|2; yalnız yönetici ya da geliştirmede): sayfanın en üstünde, sahte veri uyarısı.
+   Mavi levha + koyu alt çizgi: sitenin değişkenleri; gerçek içerikten ayrılsın diye tam genişlik bant. */
+.onizleme-serit {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px;
+  padding: 10px var(--yan); background: var(--mavi); color: var(--beyaz); font: 500 15px/1.35 var(--govde);
+  border-bottom: 4px solid var(--murekkep);
+}
+.onizleme-serit b { font: 700 18px/1.2 var(--baslik); letter-spacing: .06em; }
+.onizleme-serit span { flex: 1 1 24em; min-width: 0; color: var(--mavi-acik); }
+.onizleme-serit a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.onizleme-serit a:focus-visible { outline: 2px solid var(--beyaz); outline-offset: 2px; }

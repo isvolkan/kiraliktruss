@@ -1,0 +1,49 @@
+/* [coklu-foto] Çalışma sayfası galerisi (views/parca/calisma-ust.ejs, public/js/galeri.js). Yalnız ek fotoğrafı olan çalışmada yüklenir.
+   Kapak büyük kalır; altında küçük resim şeridi (telefonda yatay kayar). Işık kutusu site.css'teki .foto-kutu üstüne kurulu:
+   fotoğraflar yatay kaydırmalı bir şeritte (scroll-snap) durur; telefonda parmakla, masaüstünde oklar ve ← → tuşlarıyla geçilir, Esc kapatır. */
+.calisma-medya { display: grid; gap: 12px; min-width: 0; }
+
+.galeri-serit {
+  list-style: none; margin: 0; padding: 0 0 6px; display: flex; gap: 8px;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+}
+.galeri-serit li { flex: 0 0 auto; scroll-snap-align: start; }
+.galeri-serit a { display: block; overflow: hidden; border-radius: var(--kose); cursor: zoom-in; }
+.galeri-serit a:focus-visible { outline: 3px solid var(--mavi); outline-offset: 2px; }
+.galeri-serit img { display: block; width: 112px; height: 75px; object-fit: cover; background: var(--cizgi); transition: opacity .15s; }
+.galeri-serit a:hover img { opacity: .8; }
+@media (min-width: 900px) { .galeri-serit img { width: 150px; height: 100px; } }
+
+/* Işık kutusu: kapat düğmesi ve tam boy resim kuralları .foto-kutu'dan gelir */
+.galeri-kutu[open] { display: block; }
+.galeri-iz {
+  list-style: none; margin: 0; padding: 0; display: flex; width: 100%; height: 100%;
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none;
+}
+.galeri-iz::-webkit-scrollbar { display: none; }
+.galeri-iz li {
+  flex: 0 0 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  scroll-snap-align: center; scroll-snap-stop: always; padding: 72px 12px;
+}
+.foto-kutu.galeri-kutu .galeri-iz img { cursor: default; }
+.galeri-sayac {
+  position: absolute; z-index: 1; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  margin: 0; padding: 0 16px; border-radius: 24px; background: rgba(5, 6, 8, .75); color: #fff;
+  font: 600 15px/48px var(--govde); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.galeri-ok {
+  position: absolute; z-index: 1; top: 50%; transform: translateY(-50%);
+  width: 48px; height: 48px; border-radius: 50%; border: 2px solid #fff; background: rgba(5, 6, 8, .75); color: #fff; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.galeri-onceki { left: max(12px, env(safe-area-inset-left)); }
+.galeri-sonraki { right: max(12px, env(safe-area-inset-right)); }
+.galeri-ok:hover { background: var(--mavi); }
+.galeri-ok:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.galeri-ok:disabled { opacity: .3; cursor: default; background: rgba(5, 6, 8, .75); }
+.galeri-ok svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* Telefonda oklar fotoğrafın üstüne binmesin: alta iner (kaydırma asıl yol) */
+@media (max-width: 599px) {
+  .galeri-iz li { padding: 72px 0; }
+  .galeri-ok { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); transform: none; }
+}

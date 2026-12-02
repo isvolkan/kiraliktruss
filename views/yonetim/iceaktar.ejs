@@ -1,0 +1,104 @@
+<%- include('_ust') %>
+<%# [coklu-foto] Toplu içe aktar (/yonetim/iceaktar; routes/yonetim-iceaktar.js). Komuta: "Çalışmalar / Toplu içe aktar".
+    Solda yükleme formu (CSV + fotoğraflar) ve kısa kılavuz; sağda (telefonda altta) önizleme tablosu: her satır, hatalıysa nedeni.
+    Hata yoksa "Onayla ve ekle" (belirteçli ayrı form). Hata varsa onay yok; düzeltilen dosyalar yeniden yüklenir. -%>
+<%
+  const hataliSayi = satirlar ? satirlar.filter((s) => s.hatalar.length).length : 0;
+  const fotoSayi = satirlar ? satirlar.reduce((n, s) => n + s.fotolar.length, 0) : 0;
+%>
+<div class="y-komuta">
+  <div class="y-komuta-yol">
+    <a href="/yonetim/projeler">Çalışmalar</a><span class="y-bolu" aria-hidden="true">/</span>
+    <h1>Toplu içe aktar</h1>
+  </div>
+  <div class="y-komuta-sag">
+    <a class="y-metin-dugme" href="/yonetim/iceaktar/ornek.csv" download>Örnek CSV indir</a>
+  </div>
+</div>
+
+<div class="y-alan y-iceaktar">
+  <section class="y-panel" aria-labelledby="ia-yukle-baslik">
+    <div class="y-panel-bas"><h2 id="ia-yukle-baslik">1 · Dosyaları yükle</h2></div>
+    <div class="y-panel-govde y-kayar">
+      <% if (genelHatalar.length) { %>
+        <div class="hata-ozet" role="alert" tabindex="-1" data-hata-ozet>
+          <h2 class="h3"><%= locals.hataBaslik || 'Önizleme yapılamadı' %></h2>
+          <ul><% for (const m of genelHatalar) { %><li><%= m %></li><% } %></ul>
+        </div>
+      <% } %>
+      <form class="y-form" method="post" action="/yonetim/iceaktar" enctype="multipart/form-data">
+        <%# Jeton dosyalardan önce gelmeli: yükleme sınırı aşılıp kesilse de jeton okunmuş olur %>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="alan">
+          <label for="csv">CSV dosyası <span aria-hidden="true">*</span><span class="gizli">(zorunlu)</span></label>
+          <input id="csv" type="file" name="csv" accept=".csv,text/csv" data-yukle-boy="3145728" required aria-describedby="csv-yardim">
+          <p class="yardim" id="csv-yardim">Başlıklar: <code>yil;sehir;musteri;etkinlik;tur;aciklama;fotograflar</code>. Bir seferde en çok <%= satirEnCok %> satır.</p>
+        </div>
+        <div class="alan">
+          <label for="ia-fotolar">Fotoğraflar</label>
+          <input id="ia-fotolar" type="file" name="fotolar" multiple accept="image/jpeg,image/png,image/webp" data-yukle-boy="3145728" data-yukle-en-cok="<%= fotoEnCok %>" aria-describedby="ia-fotolar-yardim">
+          <p class="yardim" id="ia-fotolar-yardim">CSV'deki adlarla aynı adlı dosyalar; JPEG, PNG ya da WebP, her biri en fazla 3 MB, bir seferde en çok <%= fotoEnCok %>. Daha fazlası için CSV'yi bölüp birkaç kez yükleyin.</p>
+        </div>
+        <button class="btn btn-1" type="submit">Önizle</button>
+      </form>
+      <div class="y-iceaktar-kilavuz">
+        <h3 class="h3">Nasıl hazırlanır?</h3>
+        <ul>
+          <li><b>Excel'de:</b> Dosya → Farklı Kaydet → <b>“CSV UTF-8 (virgülle ayrılmış)”</b> seçin. Türkçe harfler (ş, ğ, İ) böyle bozulmaz. Türkçe Excel'in “;” ayırıcısı, virgül ve sekme de tanınır.</li>
+          <li><b>fotograflar</b> sütununa (en sona koyun) dosya adlarını <b>|</b> ile ayırarak yazın: <code>stant-1.jpg|stant-2.jpg</code>. İlk fotoğraf kapak olur, diğerleri galeriye girer.</li>
+          <li><b>tur</b>: <%= locals.turAdlari ? Object.values(turAdlari).join(', ') : 'Türler sayfasındaki adlar' %> (ya da adres anahtarı). Yeni tür için önce <a href="/yonetim/turler">Türler</a>.</li>
+          <li><b>yil</b> boş bırakılabilir; yazılırsa 2000–2100 arası. <b>musteri</b> zorunlu.</li>
+          <li>Önce önizleme gösterilir; hatalı satır varsa hiçbir şey eklenmez. Onaylayınca hepsi birlikte eklenir.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="y-panel" aria-labelledby="ia-oniz-baslik">
+    <div class="y-panel-bas"><h2 id="ia-oniz-baslik">2 · Önizle ve onayla</h2></div>
+    <div class="y-panel-govde y-kayar">
+      <% if (!satirlar) { %>
+        <p class="y-iceaktar-bos">CSV ve fotoğrafları yükleyip “Önizle”ye basın. Eklenecek satırlar ve hatalar burada görünür; onaylamadan veritabanına hiçbir şey yazılmaz.</p>
+      <% } else { %>
+        <p class="y-iceaktar-ozet" role="status">
+          <b><%= satirlar.length %></b> satır · <b><%= fotoSayi %></b> fotoğraf
+          <% if (hataliSayi) { %> · <span class="y-iceaktar-hatali"><b><%= hataliSayi %></b> hatalı satır: düzeltip yeniden yükleyin. Hiçbir şey eklenmedi.</span><% } %>
+        </p>
+        <% if (uyarilar.length) { %><ul class="y-iceaktar-uyari"><% for (const u of uyarilar) { %><li><%= u %></li><% } %></ul><% } %>
+        <% if (belirtec) { %>
+          <form class="y-iceaktar-onay" method="post" action="/yonetim/iceaktar/onayla">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="belirtec" value="<%= belirtec %>">
+            <button class="btn btn-1" type="submit">Onayla ve ekle (<%= satirlar.length %> çalışma)</button>
+            <span class="yardim">Önizleme 2 saat geçerli.</span>
+          </form>
+        <% } %>
+        <table class="y-tablo y-iceaktar-tablo" aria-label="İçe aktarılacak satırlar">
+          <thead><tr>
+            <th scope="col">Satır</th><th scope="col">Müşteri</th><th scope="col">Etkinlik</th><th scope="col">Şehir</th><th scope="col">Yıl</th><th scope="col">Tür</th><th scope="col">Fotoğraflar</th><th scope="col">Durum</th>
+          </tr></thead>
+          <tbody>
+            <% for (const s of satirlar) { const hatali = s.hatalar.length > 0; %>
+              <tr class="<%= hatali ? 'y-iceaktar-satir-hatali' : '' %>">
+                <td data-etiket="Satır" class="y-sayi"><%= s.no %></td>
+                <td data-etiket="Müşteri"><%= s.alanlar.musteri || '—' %></td>
+                <td data-etiket="Etkinlik"><%= s.alanlar.etkinlik || '—' %></td>
+                <td data-etiket="Şehir"><%= s.alanlar.sehir || '—' %></td>
+                <td data-etiket="Yıl"><%= s.alanlar.yil || '—' %></td>
+                <td data-etiket="Tür"><%= s.turAd || s.alanlar.tur || '—' %></td>
+                <td data-etiket="Fotoğraflar" class="y-iceaktar-fotolar"><%= s.fotolar.length ? s.fotolar.join(', ') : '—' %></td>
+                <td data-etiket="Durum">
+                  <% if (hatali) { %>
+                    <ul class="y-iceaktar-hatalar"><% for (const m of s.hatalar) { %><li><%= m %></li><% } %></ul>
+                  <% } else { %><span class="y-iceaktar-tamam">Eklenecek</span><% } %>
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      <% } %>
+    </div>
+  </section>
+</div>
+<script src="<%= typeof varlik === 'function' ? varlik('/js/yonetim-calisma.js') : '/js/yonetim-calisma.js' %>" defer></script>
+<%- include('_alt') %>

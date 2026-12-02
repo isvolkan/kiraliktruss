@@ -1,73 +1,92 @@
 <%- include('_ust') %>
+<%# A/Teklifler (yonler-son.md §3.3): komuta şeridinde durum sekmeleri, arama ve CSV; solda 500 px liste (yalnız liste kayar),
+    sağda seçili teklif: başlık, iletişim eylemleri (Ara · WhatsApp · E-posta · Numarayı kopyala; hazır metinli), künye + mesaj,
+    3D plan kartı, en altta tek form (durum + not) ve Teklifi sil (<dialog> onayı).
+    /yonetim/teklifler: masaüstünde ilk satır sağda açık (okundu yapılmaz); telefonda yalnız liste.
+    /yonetim/teklifler/:id: telefonda yalnız ayrıntı + alta yapışık [Ara] [WhatsApp] [Durum] çubuğu (A/Mobil-Teklif §3.5). -%>
 <%
-  const gun = (d) => d.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' });
   // Durum sekmesi adresi: arama korunur
-  const sekme = (d) => {
+  const sekme = (d, q = suzgec.q) => {
     const p = new URLSearchParams();
     if (d) p.set('durum', d);
-    if (suzgec.q) p.set('q', suzgec.q);
+    if (q) p.set('q', q);
     const s = p.toString();
     return '/yonetim/teklifler' + (s ? '?' + s : '');
   };
   const csvAdres = sekme(suzgec.durum).replace('/yonetim/teklifler', '/yonetim/teklifler.csv');
   const hepsi = Object.values(durumSayisi).reduce((a, b) => a + b, 0);
 %>
-<div class="y-bas">
-  <div>
-    <p class="etiket">Gelen talepler</p>
-    <h1>Teklifler</h1>
-  </div>
-  <div class="y-bas-dugmeler">
+<div class="y-komuta y-tk-komuta<%= secimAdresi ? ' y-tk-secimli' : '' %>">
+  <% if (secimAdresi && t) { %>
+    <p class="y-komuta-yol y-tk-yol"><a href="/yonetim/teklifler<%= sorguDizesi %>">Teklifler</a><span class="y-bolu" aria-hidden="true">/</span><span class="y-tk-yol-no">No. <%= t.id %></span></p>
+  <% } %>
+  <h1 class="y-tk-baslik-ad">Teklifler</h1>
+  <nav class="y-sekme y-tk-sekme" aria-label="Duruma göre">
+    <ul>
+      <li><a href="<%= sekme('') %>"<% if (!suzgec.durum) { %> aria-current="page"<% } %>>Tümü <b><%= hepsi %></b></a></li>
+      <% for (const [k, ad] of Object.entries(DURUMLAR)) { %>
+        <li><a href="<%= sekme(k) %>"<% if (suzgec.durum === k) { %> aria-current="page"<% } %>><%= ad %> <b><%= durumSayisi[k] || 0 %></b></a></li>
+      <% } %>
+    </ul>
+  </nav>
+  <div class="y-komuta-sag y-tk-arac">
+    <form class="y-ara" method="get" action="/yonetim/teklifler" role="search" aria-label="Tekliflerde ara">
+      <% if (suzgec.durum) { %><input type="hidden" name="durum" value="<%= suzgec.durum %>"><% } %>
+      <label class="gizli" for="q">Tekliflerde ara</label>
+      <input id="q" type="search" name="q" value="<%= suzgec.q %>" placeholder="Müşteri veya şehir ara">
+      <button type="submit">Ara</button>
+    </form>
     <a class="btn btn-2" href="<%= csvAdres %>" download>CSV indir<span class="gizli"> (Excel için, bu süzgeçle)</span></a>
   </div>
+  <% if (secimAdresi && t) { %><span class="y-tk-yol-durum"><%- include('_durum', { durum: t.durum }) %></span><% } %>
 </div>
 
-<nav class="y-sekmeler" aria-label="Duruma göre süz">
-  <ul>
-    <li><a href="<%= sekme('') %>"<% if (!suzgec.durum) { %> aria-current="page"<% } %>>Hepsi <b><%= hepsi %></b></a></li>
-    <% for (const [k, ad] of Object.entries(DURUMLAR)) { %>
-      <li><a href="<%= sekme(k) %>"<% if (suzgec.durum === k) { %> aria-current="page"<% } %>><%= ad %> <b><%= durumSayisi[k] || 0 %></b></a></li>
-    <% } %>
-  </ul>
-</nav>
-
-<form class="y-suzgec y-suzgec-tek" method="get" action="/yonetim/teklifler" role="search" aria-label="Tekliflerde ara">
-  <% if (suzgec.durum) { %><input type="hidden" name="durum" value="<%= suzgec.durum %>"><% } %>
-  <div class="alan y-suzgec-ara">
-    <label for="q">Ara</label>
-    <input id="q" type="search" name="q" value="<%= suzgec.q %>" placeholder="Kişi, firma, e-posta, telefon ya da şehir">
-  </div>
-  <div class="y-suzgec-dugmeler">
-    <button class="btn btn-1" type="submit">Ara</button>
-    <% if (suzgec.q) { %><a class="btn btn-2" href="<%= sekme(suzgec.durum).replace(/[?&]q=[^&]*/, '') %>">Temizle</a><% } %>
-  </div>
-</form>
-
-<p class="y-sonuc"><b><%= toplam %></b> teklif<% if (okunmamis) { %> · <span class="y-yeni-isaret"><%= okunmamis %> okunmamış</span> (en üstte)<% } %></p>
-
-<% if (!teklifler.length) { %>
-  <p class="y-bos">Bu süzgece uyan teklif yok.</p>
-<% } else { %>
-  <table class="y-tablo">
-    <caption class="gizli">Teklif talepleri; okunmamışlar en üstte, sonra en yeni</caption>
-    <thead><tr><th scope="col">Kişi / firma</th><th scope="col">Geliş</th><th scope="col">Etkinlik</th><th scope="col">Etkinlik tarihi</th><th scope="col">Metretül</th><th scope="col">Durum</th></tr></thead>
-    <tbody>
-      <% for (const t of teklifler) { %>
-        <tr class="<%= t.okundu ? '' : 'y-okunmamis' %>">
-          <th scope="row" class="y-t-ana">
-            <a href="/yonetim/teklifler/<%= t.id %>"><%= t.ad_soyad %></a>
-            <% if (!t.okundu) { %><span class="y-yeni-isaret">Okunmadı</span><% } %>
-            <span class="y-satir-ek">No. <%= t.id %><% if (t.firma) { %> · <%= t.firma %><% } %></span>
-          </th>
-          <td data-etiket="Geliş" class="y-sayi"><%= gun(t.olusturma) %></td>
-          <td data-etiket="Etkinlik"><%= t.etkinlik_turu %> · <%= t.sehir %></td>
-          <td data-etiket="Etkinlik tarihi" class="y-sayi"><%= gun(t.tarih) %></td>
-          <td data-etiket="Metretül" class="y-sayi"><%= t.metretul || '—' %></td>
-          <td data-etiket="Durum"><%- include('_durum', { durum: t.durum }) %></td>
-        </tr>
+<div class="y-alan y-tk<%= secimAdresi ? ' y-tk-secimli' : '' %>">
+  <%# ---------- Liste ---------- %>
+  <section class="y-tk-liste" aria-label="Teklif listesi">
+    <div class="y-tk-liste-bas" aria-hidden="true"><span>Durum</span><span>Müşteri</span><span>Tarih</span><span></span></div>
+    <div class="y-tk-liste-govde y-kayar">
+      <% if (!teklifler.length) { %>
+        <div class="y-tk-bos">
+          <% if (suzgec.q || suzgec.durum) { %>
+            <p>Eşleşen teklif yok.</p>
+            <a class="y-metin-dugme" href="/yonetim/teklifler">Aramayı temizle</a>
+          <% } else { %>
+            <p>Henüz teklif yok. Sitedeki teklif formundan gelen talepler burada görünür.</p>
+          <% } %>
+        </div>
+      <% } else { %>
+        <ul class="y-liste-kart">
+          <% for (const r of teklifler) {
+            const secili = t && r.id === t.id;
+            const sinif = [r.okundu ? '' : 'y-okunmamis', secili ? 'secili' : ''].filter(Boolean).join(' ');
+          %>
+            <li<%- sinif ? ` class="${sinif}"` : '' %>>
+              <span class="y-lk-durum"><%- include('_durum', { durum: r.durum }) %></span>
+              <p class="y-lk-ana">
+                <a href="/yonetim/teklifler/<%= r.id %><%= sorguDizesi %>"<%- secili ? ' aria-current="true"' : '' %>><%= r.firma || r.ad_soyad %></a>
+                <span class="y-lk-alt">No. <%= r.id %> · <%= r.sehir %><% if (r.metretul) { %> · <%= r.metretul %> m<% } %><% if (r.plan_var) { %> <span class="y-rozet-plan">3D Planlı</span><% } %><% if (!r.okundu) { %> <span class="y-okunmadi-etiket">okunmadı</span><% } %></span>
+              </p>
+              <span class="y-lk-tarih y-sayi"><%= yt.kisa(r.tarih) %></span>
+              <span class="y-lk-eylem"><a class="y-kucuk-dugme" href="tel:<%= r.telefon %>">Ara<span class="gizli"> — <%= r.ad_soyad %></span></a></span>
+            </li>
+          <% } %>
+        </ul>
       <% } %>
-    </tbody>
-  </table>
-  <%- include('_sayfalama', { taban: '/yonetim/teklifler' }) %>
-<% } %>
+    </div>
+    <div class="y-tk-liste-alt">
+      <p class="y-sonuc"><b><%= toplam %></b> teklif<% if (suzgecOkunmamis) { %> · <span class="y-okunmadi-etiket"><%= suzgecOkunmamis %> okunmamış</span><% } %></p>
+      <%- include('_sayfalama', { taban: '/yonetim/teklifler' }) %>
+    </div>
+  </section>
+
+  <%# ---------- Seçili teklif ---------- %>
+  <% if (t) { %>
+    <%- include('_teklif-ayrinti') %>
+  <% } else { %>
+    <section class="y-tk-ayrinti y-tk-ayrinti-bos" aria-label="Teklif ayrıntısı">
+      <p class="y-bos">Soldan bir teklif seçin.</p>
+    </section>
+  <% } %>
+</div>
 <%- include('_alt') %>

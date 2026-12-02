@@ -1,0 +1,10 @@
+<%# Vitrin sekmeleri: dört liste sitedeki sırayla, sonra "Teklif türleri" ve "Alt bilgi" (site ayarları). Gelen: aktif (liste adı, 'teklif' ya da 'imza'), LISTELER, imzaBaslik %>
+<nav class="y-sekme y-vt-sekme" aria-label="Vitrin listeleri (sitedeki sırayla)">
+  <ul>
+    <% for (const [k, l] of Object.entries(LISTELER)) { %>
+      <li><a href="/yonetim/vitrin?liste=<%= k %>"<%- k === aktif ? ' aria-current="page"' : '' %> title="<%= l.baslik %>"><%= l.kisa || l.baslik %></a></li>
+    <% } %>
+    <li><a href="/yonetim/vitrin?liste=teklif"<%- aktif === 'teklif' ? ' aria-current="page"' : '' %> title="Teklif türleri">Teklif türleri</a></li>
+    <li><a href="/yonetim/vitrin?liste=imza"<%- aktif === 'imza' ? ' aria-current="page"' : '' %> title="<%= imzaBaslik %>">Alt bilgi</a></li>
+  </ul>
+</nav>

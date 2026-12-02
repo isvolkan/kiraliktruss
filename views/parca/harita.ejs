@@ -1,0 +1,100 @@
+<% const varlikAdres = typeof varlik === 'function' ? varlik : (y) => y; -%>
+<%#
+  Çalışmalar sayfası kurulum haritası (sağ sütun). Gerçek il sınırları: public/img/harita/tr-iller.svg (Natural Earth, kamu malı).
+  Girdi: hr (lib/harita.js haritaHazirla çıktısı), filtre, toplamCalisma.
+  - İl kartı (.harita-kart): haritanın alt kenarına yaslı, sağ altta (veri olan iller batı/ortada, kart onları örtmez). Seçili il
+    varsa sunucuda açık çizilir (sabit; telefonda haritanın altında akışta). Bir ilin üstüne gelince / şeritte odaklanınca
+    public/js/harita.js kartı aşağıdan açar ya da içeriğini o ille değiştirir.
+  - İş olan il açık kobalt tonlu; il merkezinde alanı iş sayısıyla orantılı daire; Beylikdüzü deposundan illere ince yaylar.
+  - Klavye ve ekran okuyucu yolu: haritanın altındaki il şeridi (her il bir bağlantı: ad, sayı, yıl). Harita şekilleri ve daireler
+    fare/dokunma içindir (tabindex=-1, aria-hidden); şeritte bir ile odaklanınca haritada aynı il vurgulanır (public/js/harita.js).
+  - İl seçilince ?sehir=… süzgeci (paylaşılabilir adres), seçili il şeritte kobalt levha; "Tümü" süzgeci kaldırır. JS gerekmez.
+  - Harita ve il şeridi JS varken kapalı açılır (fotoğraflar ilk ekrana girsin); yalnız düğme görünür (başlık satırının sağında).
+    Düğme ikisini birlikte açar/kapar ve seçimi hatırlar (html.harita-acik; erken.js çizimden önce uygular). Kapalıyken il süzgeci
+    filtredeki "İl" seçiminden yapılır. JS yoksa düğme yok, harita ve şerit açık.
+  - Açılıp kapanma: sahne (.harita-sahne) ve şerit (.harita-serit) aynı anda ızgara katlanması 0fr↔1fr (D-18), içlerinde
+    (.harita-ic / .harita-serit-ic) perde clip-path (G-01); kapalıyken inert + visibility: hidden (harita.css, harita.js).
+%>
+<% if (hr && hr.veri.length) {
+  const sirali = hr.veri.slice().sort((a, b) => b.n - a.n || a.ad.localeCompare(b.ad, 'tr'));
+  const enCokIl = sirali[0];
+  // Önizleme verisi (yalnız gerçek kayıtlar): il → ad, sayı, yıl, il başına en çok 12 çalışma ve küçük fotoğrafı
+  const onizleme = hr.veri.map((v) => ({
+    kod: v.kod, etiket: v.etiket, n: v.n, yil: v.yil, aktif: v.aktif,
+    ornek: v.ornek.map((o) => ({ id: o.id, ad: o.musteri, ek: o.etkinlik && o.etkinlik !== v.sehir ? o.etkinlik : '', yil: o.yil, src: gorselUrl(o, true) })),
+  }));
+%>
+<link rel="stylesheet" href="<%= varlikAdres('/css/harita.css') %>">
+<script src="<%= varlikAdres('/js/harita.js') %>" defer></script>
+<div class="harita-alan" data-harita>
+  <%# Düğme DOM'da panellerden önce: açtıktan sonra Tab doğrudan haritanın içeriğine girer. Görsel yeri harita.css'te %>
+  <button class="harita-dugme" type="button" aria-controls="harita-sahne harita-serit" aria-expanded="false" data-harita-dugme><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.5 3.5l4-1.5 5 2 4-1.5v10l-4 1.5-5-2-4 1.5zM5.5 2v10M10.5 4v10"/></svg><span data-harita-dugme-yazi>Haritada gör</span></button>
+  <div class="harita-sahne" id="harita-sahne">
+    <div class="harita-ic">
+    <div class="harita-cizim">
+    <svg class="harita-svg" viewBox="<%= hr.vb %>" role="img" aria-labelledby="harita-svg-ad">
+      <title id="harita-svg-ad">Türkiye il haritası: <%= hr.veri.length %> ilde kurulum; en çok <%= enCokIl.etiket %> (<%= enCokIl.n %>).<% if (hr.depo) { %> Depo Beylikdüzü, İstanbul.<% } %></title>
+      <path class="h-izgara" d="<%= hr.izgara %>"/>
+      <%# 81 ilin sınırı: önbelleklenen tek dosya; iş olan iller üstüne çizilir %>
+      <use class="il-bos" href="/img/harita/tr-iller.svg#iller"/>
+      <% for (const v of hr.veri) { %>
+      <a class="il-veri<%= v.aktif ? ' aktif' : '' %>" href="<%= v.href %>" tabindex="-1" data-kod="<%= v.kod %>"><path d="<%= v.d %>"/></a>
+      <% } %>
+      <% if (hr.depo) { %>
+      <g class="h-yaylar">
+        <% let yi = 0; for (const v of hr.veri) { if (!v.yay) continue; %>
+        <path class="h-yay<%= v.aktif ? ' aktif' : '' %>" data-kod="<%= v.kod %>" d="<%= v.yay %>" pathLength="1" style="--i: <%= yi++ %>"/>
+        <% } %>
+      </g>
+      <path class="h-depo-cizgi" d="M<%= hr.depo.x %> <%= hr.depo.y %>V17"/>
+      <% } %>
+      <% if (hr.secili) { %><path class="il-vurgu secili" d="<%= hr.secili.d %>"/><% } %>
+      <path class="il-vurgu uzerinde" d=""/>
+    </svg>
+    <div class="harita-isaretler" aria-hidden="true">
+      <% for (const v of sirali) { %><a class="h-dokun" href="<%= v.href %>" tabindex="-1" data-kod="<%= v.kod %>" style="--x: <%= v.px %>%; --y: <%= v.py %>%"></a><% } %>
+      <% sirali.forEach((v, i) => { /* sirali büyükten küçüğe: büyükler altta, küçükler üstte çizilir (SVG/DOM'da sonraki üstte) */ %>
+      <a class="h-isaret<%= v.aktif ? ' aktif' : '' %><%= v.depo ? ' depo' : '' %>" href="<%= v.href %>" tabindex="-1" data-kod="<%= v.kod %>" style="--x: <%= v.px %>%; --y: <%= v.py %>%; --o: <%= v.oran %>; --i: <%= i %>"><b><%= v.n %></b></a>
+      <% }) %>
+      <% if (hr.depo) { %>
+      <% if (!hr.veri.some((v) => v.depo)) { %><span class="h-depo" style="--x: <%= hr.depo.px %>%; --y: <%= hr.depo.py %>%"></span><% } %>
+      <span class="h-depo-ad" style="--x: <%= hr.depo.px %>%">Depo · Beylikdüzü</span>
+      <% } %>
+    </div>
+    </div>
+    <% const s = hr.secili; %>
+    <div class="harita-kart<%= s ? ' acik sabit' : '' %>" data-harita-kart>
+      <% if (s) { %>
+      <div class="hk-govde" data-hk-sabit>
+        <p class="hk-ust"><span class="hk-plaka" aria-hidden="true"><%= s.kod %></span><span class="hk-il"><%= s.etiket %></span><span class="hk-sayi"><b><%= s.n %></b> çalışma<%= s.yil ? ' · ' + s.yil : '' %></span></p>
+        <% if (s.ornek.length) { const kayar = s.ornek.length > 3; %>
+        <% if (kayar) { %><div class="hk-kayar" role="region" tabindex="0" aria-label="<%= s.etiket %>: çalışmalar" data-hk-kayar><% } %>
+        <ul class="hk-ornek<%= kayar ? ' kayar' : '' %>">
+          <% for (const o of s.ornek) { %>
+          <li><a href="/calismalar/<%= o.id %>"><img src="<%= gorselUrl(o, true) %>" alt="" width="600" height="450" decoding="async"><span class="hk-ad"><%= o.musteri %></span><span class="hk-ek"><%= o.yil || '' %></span></a></li>
+          <% } %>
+        </ul>
+        <% if (kayar) { %></div><% } %>
+        <% } %>
+        <p class="hk-alt"><a class="bag-ok" href="<%= hr.tumuHref %>">Tüm illere dön</a></p>
+      </div>
+      <% } %>
+      <div class="hk-govde hk-onizleme" data-hk-onizleme hidden aria-hidden="true"></div>
+    </div>
+    </div>
+  </div>
+  <div class="harita-serit" id="harita-serit">
+    <div class="harita-serit-ic">
+  <nav class="harita-iller" aria-label="İle göre süz">
+    <ul>
+      <li><a class="hi-il hi-tumu" href="<%= hr.tumuHref %>"<% if (!filtre.sehir) { %> aria-current="true"<% } %> aria-label="Tüm iller: <%= toplamCalisma %> çalışma<%= filtre.sehir ? ' — süzgeci kaldır' : '' %>">Tümü <span class="hi-n"><%= toplamCalisma %></span></a></li>
+      <% for (const v of sirali) { %>
+      <li><a class="hi-il<%= v.aktif ? ' aktif' : '' %>" href="<%= v.href %>" data-kod="<%= v.kod %>" aria-label="<%= v.etiket %>: <%= v.n %> çalışma<%= v.yil ? ', ' + v.yil : '' %><%= v.aktif ? ' (seçili; süzgeci kaldır)' : ' — bu ilin çalışmalarını göster' %>"<% if (v.aktif) { %> aria-current="true"<% } %>><%= v.kisa %> <span class="hi-n"><%= v.n %></span></a></li>
+      <% } %>
+    </ul>
+  </nav>
+    </div>
+  </div>
+  <script type="application/json" id="harita-veri"><%- JSON.stringify(onizleme).replace(/</g, '\\u003c') %></script>
+</div>
+<% } %>

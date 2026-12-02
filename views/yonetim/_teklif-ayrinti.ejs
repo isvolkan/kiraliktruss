@@ -1,0 +1,134 @@
+<%# Seçili teklifin ayrıntısı (teklifler.ejs içinde). Değişkenler: t, DURUMLAR, hatalar, form, gecmis, planlayiciPlan,
+    sorguDizesi. İletişim düğmeleri hazır metin taşır (WhatsApp yalnız cep numarasında). Tek form: durum düğmesi ya da
+    "Notu kaydet" ikisini birlikte kaydeder. "Okunmadı yap" ve "Teklifi sil" ayrı formlardır (düğmeleri form="" ile buradadır). -%>
+<%
+  const h = hatalar;
+  const plan = locals.planlayiciPlan || null;
+  const hataSatiri = (ad) => (h[ad] ? `<p class="alan-hata" id="${ad}-hata">${kac(h[ad])}</p>` : '');
+  const aria = (ad) => (h[ad] ? ` aria-invalid="true" aria-describedby="${ad}-hata"` : '');
+  const telefon = yt.telefon(t.telefon);
+  // Cep numarası tespiti: yalnız 5xx numaralarda WhatsApp bağlantısı çıkar (sabit hatlarda gizli)
+  const rakam = String(t.telefon || '').replace(/\D/g, '').replace(/^90(?=\d{10}$)/, '').replace(/^0(?=\d{10}$)/, '');
+  const cepMi = /^5\d{9}$/.test(rakam);
+  const ozetParca = [t.etkinlik_turu, t.sehir, yt.uzun(t.tarih)];
+  if (plan) ozetParca.push(`${String(Math.round(plan.metretul * 100) / 100).replace('.', ',')} m 3D plan`);
+  else if (t.metretul) ozetParca.push(`${t.metretul} m`);
+  const hazirMetin = `Merhaba ${t.ad_soyad}, Kiralık Truss olarak No. ${t.id} teklif talebiniz (${ozetParca.join(', ')}) hakkında dönüş yapıyoruz.`;
+  const waUrl = cepMi ? `https://wa.me/90${rakam}?text=${encodeURIComponent(hazirMetin)}` : null;
+  const mailtoUrl = `mailto:${encodeURIComponent(t.eposta).replace(/%40/g, '@')}?subject=${encodeURIComponent(`Kiralık Truss teklif talebiniz (No. ${t.id})`)}&body=${encodeURIComponent(hazirMetin)}`;
+  const mevcutDurum = DURUMLAR[form.durum] ? form.durum : t.durum;
+  const kalan = yt.kalan(t.tarih);
+  // Geçmişte "okundu" satırları gizlenir; en son not satırında güncel not özeti görünür
+  const gorunenGecmis = gecmis.filter((k) => k.tur !== 'teklif_okundu');
+  const sonNotId = [...gorunenGecmis].reverse().find((k) => k.tur === 'teklif_not')?.id || null;
+  const zaman = (d) => d.toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'medium', timeStyle: 'short' });
+%>
+<article class="y-tk-ayrinti<%= plan ? ' y-tk-planli' : '' %>" aria-labelledby="tk-ad">
+  <header class="y-tk-bas">
+    <h2 class="y-tk-ad" id="tk-ad"><span class="y-tk-no">No. <%= t.id %></span> <%= t.firma || t.ad_soyad %></h2>
+    <%- include('_durum', { durum: t.durum }) %>
+    <% if (plan) { %><span class="y-rozet-plan">3D Planlı</span><% } %>
+    <p class="y-tk-tarih"><%= yt.uzun(t.tarih) %><% if (kalan) { %> · <b><%= kalan === 'bugün' || kalan === 'yarın' ? kalan : kalan + ' kaldı' %></b><% } %></p>
+    <p class="y-tk-mobil-ek"><%= t.etkinlik_turu %> · <%= t.sehir %> · <%= yt.kisa(t.tarih) %><% if (kalan) { %> · <%= kalan %><% } %></p>
+  </header>
+
+  <div class="y-tk-iletisim" aria-label="İletişim eylemleri">
+    <a class="btn btn-1" href="tel:<%= t.telefon %>">Ara · <%= telefon %></a>
+    <% if (waUrl) { %><a class="btn btn-2" href="<%= waUrl %>" target="_blank" rel="noopener">WhatsApp<span class="gizli"> (yeni sekmede açılır)</span></a><% } %>
+    <a class="btn btn-2" href="<%= mailtoUrl %>">E-posta</a>
+    <button class="btn btn-2" type="button" data-kopyala="<%= telefon %>">Numarayı kopyala</button>
+    <span class="y-tk-hazir" title="<%= hazirMetin %>">WhatsApp ve e-posta hazır metinle açılır</span>
+  </div>
+
+  <div class="y-tk-orta">
+    <section class="y-tk-kunye-kap y-kayar" aria-labelledby="bilgi-baslik">
+      <h3 class="gizli" id="bilgi-baslik">Talep bilgileri</h3>
+      <dl class="y-tk-kunye">
+        <% if (t.firma) { %><div><dt>Kişi</dt><dd><%= t.ad_soyad %></dd></div><% } %>
+        <div><dt>Telefon</dt><dd><a href="tel:<%= t.telefon %>"><%= telefon %></a></dd></div>
+        <div><dt>E-posta</dt><dd><a href="<%= mailtoUrl %>"><%= t.eposta %></a></dd></div>
+        <div><dt>Etkinlik</dt><dd><%= t.etkinlik_turu %></dd></div>
+        <div><dt>Şehir</dt><dd><%= t.sehir %></dd></div>
+        <div><dt>Tarih</dt><dd><%= yt.uzun(t.tarih) %> · <%= t.gun_sayisi %> gün</dd></div>
+        <div><dt>Metretül</dt><dd><%= t.metretul ? t.metretul + ' m' : 'Belirtilmedi' %></dd></div>
+        <div><dt>Kurulum ekibi</dt><dd><%= t.kurulum ? 'İstiyor' : 'İstemiyor' %></dd></div>
+        <div><dt>Geldi</dt><dd><time datetime="<%= t.olusturma.toISOString() %>" title="<%= zaman(t.olusturma) %>" data-goreli><%= kayit.goreli(t.olusturma) %></time></dd></div>
+      </dl>
+      <h3 class="y-etiket y-tk-mesaj-et">Mesaj</h3>
+      <p class="y-tk-mesaj"><%= t.mesaj || '—' %></p>
+
+      <% if (gorunenGecmis.length) { %>
+        <section class="y-tk-gecmis" aria-labelledby="gecmis-baslik">
+          <h3 class="y-etiket" id="gecmis-baslik">Geçmiş</h3>
+          <ol>
+            <% for (const k of gorunenGecmis) { %>
+              <li>
+                <span class="y-tk-gecmis-ad"><%= kayit.TURLER[k.tur] ? kayit.TURLER[k.tur].etiket : k.tur %></span>
+                <% if (k.tur === 'teklif_durum') { %>
+                  <span class="y-tk-gecmis-not"><%= yt.durumMesaj(k.mesaj.split(': ').pop()) %></span>
+                <% } else if (k.tur === 'teklif_not' && k.id === sonNotId && t.yonetici_notu) { %>
+                  <span class="y-tk-gecmis-not"><%= t.yonetici_notu %></span>
+                <% } %>
+                <time datetime="<%= k.olusturuldu.toISOString() %>"><%= zaman(k.olusturuldu) %></time>
+              </li>
+            <% } %>
+          </ol>
+        </section>
+      <% } %>
+    </section>
+
+    <%# Planlayıcıdan gelen plan: --koyu sahne %>
+    <% if (plan) { try { %><%- include('planlayici-ozet', { plan }) %><% } catch (e) { console.error('Plan özeti çizilemedi:', e.message); } } %>
+  </div>
+
+  <div class="y-tk-takip" id="takip">
+    <%- include('_hata-ozet', { hatalar }) %>
+    <form class="y-tk-form" method="post" action="/yonetim/teklifler/<%= t.id %><%= sorguDizesi %>" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <fieldset class="y-tk-durumlar<%= h.durum ? ' hatali' : '' %>" id="durum">
+        <legend class="y-etiket">Durum</legend>
+        <div class="y-segment y-tk-segment">
+          <% for (const [k, ad] of Object.entries(DURUMLAR)) { %>
+            <button class="y-durum-btn" type="submit" name="durum" value="<%= k %>" aria-pressed="<%= mevcutDurum === k ? 'true' : 'false' %>"><%= ad %></button>
+          <% } %>
+        </div>
+        <p class="yardim y-tk-durum-yardim">Bir duruma basınca aşağıdaki not da birlikte kaydedilir.</p>
+        <%- hataSatiri('durum') %>
+      </fieldset>
+      <div class="alan y-tk-not<%= h.yonetici_notu ? ' hatali' : '' %>">
+        <label for="yonetici_notu">Not <span class="y-tk-not-ek">yalnız yönetim görür</span></label>
+        <textarea id="yonetici_notu" name="yonetici_notu" rows="3" maxlength="2000" placeholder="Not ekleyin… (ör. Arandı, çizim bekleniyor.)"<%- aria('yonetici_notu') %>><%= form.yonetici_notu || '' %></textarea>
+        <%- hataSatiri('yonetici_notu') %>
+      </div>
+      <div class="y-tk-form-alt">
+        <button class="btn btn-1" type="submit" name="durum" value="<%= mevcutDurum %>">Notu kaydet</button>
+        <button class="y-metin-dugme" type="submit" form="tk-okunmadi" data-tk-okunmadi-btn<% if (!t.okundu) { %> hidden<% } %>>Okunmadı yap</button>
+        <button class="y-metin-dugme" type="submit" form="tk-okundu" data-tk-okundu-btn<% if (t.okundu) { %> hidden<% } %>>Okundu işaretle</button>
+        <% if (t.guncellendi) { %><span class="yardim">Son güncelleme: <%= zaman(t.guncellendi) %></span><% } %>
+        <button class="y-metin-dugme y-tehlike y-tk-sil" type="submit" form="tk-sil">Teklifi sil</button>
+      </div>
+    </form>
+    <form id="tk-okunmadi" method="post" action="/yonetim/teklifler/<%= t.id %>/okunmadi" hidden>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+    </form>
+    <% if (!t.okundu) { %>
+    <form id="tk-okundu" method="post" action="/yonetim/teklifler/<%= t.id %>/okundu<%= sorguDizesi %>"<% if (locals.secimAdresi) { %> data-oto-okundu<% } %> hidden>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+    </form>
+    <% } %>
+    <form id="tk-sil" class="y-tehlike-alan" method="post" action="/yonetim/teklifler/<%= t.id %>/sil" data-onay="No. <%= t.id %> teklifi ve geçmiş kayıtları kalıcı olarak silinsin mi? Bu işlem geri alınamaz." data-onay-dugme="Teklifi sil" hidden>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+    </form>
+  </div>
+
+  <%# Telefonda yapışık alt eylem çubuğu (en çok 3 öğe): Ara · WhatsApp (yoksa E-posta) · Durum %>
+  <div class="y-eylem-cubuk y-teklif-cubuk" aria-label="Hızlı işlemler">
+    <a class="btn btn-1" href="tel:<%= t.telefon %>">Ara</a>
+    <% if (waUrl) { %>
+      <a class="btn btn-2" href="<%= waUrl %>" target="_blank" rel="noopener">WhatsApp<span class="gizli"> (yeni sekmede açılır)</span></a>
+    <% } else { %>
+      <a class="btn btn-2" href="<%= mailtoUrl %>">E-posta</a>
+    <% } %>
+    <a class="btn btn-2" href="#takip">Durum</a>
+  </div>
+</article>

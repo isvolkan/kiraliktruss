@@ -1,0 +1,128 @@
+<%- include('_ust') %>
+<%# Hareketler / Ziyaretçiler (A yönü liste sayfası). Komuta: HAREKETLER + [Ziyaretçiler | İşlemlerim] + CSV. Solda 380 px sütun:
+    BU HAFTA özeti, ZİYARET · 7 GÜN çubukları, EN ÇOK BAKILAN çalışmalar. Sağda süzgeç (tür ve sayfa bağlantı olarak — açılır
+    kutu yok —, tarih aralığı) ve olay tablosu; masaüstünde yalnız tablo bölmesi kayar. -%>
+<%
+  const tamTarih = (d) => d.toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const gunAdi = (s) => new Date(s + 'T00:00:00Z').toLocaleDateString('tr-TR', { weekday: 'short', timeZone: 'UTC' });
+  const suzgecVar = !!(suzgec.tur || suzgec.yol || suzgec.bas || suzgec.bit);
+  const csvQ = new URLSearchParams(Object.entries(suzgec).filter(([, v]) => v)).toString();
+  const kunyeAlt = (p) => [p.etkinlik && p.etkinlik !== p.sehir ? p.etkinlik : '', p.sehir, p.yil].filter(Boolean).join(' · ');
+  // Süzgeç bağlantısı: bir alanı değiştirir, diğerlerini korur (sayfa 1'e döner)
+  const adres = (degisen) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries({ ...suzgec, ...degisen })) if (v) p.set(k, v);
+    const s = p.toString();
+    return '/yonetim/gunluk' + (s ? '?' + s : '');
+  };
+  const enCokZiyaret = Math.max(1, ...yediGun.map((g) => g.sayfa));
+  const turler = Object.entries(olay.TURLER).filter(([k]) => k !== 'whatsapp' || wpVar);
+  const bilinenYollar = new Set(sayfaSecenekleri.map(([v]) => v));
+%>
+<div class="y-komuta">
+  <h1>Hareketler</h1>
+  <%- include('_gunluk-sekme', { etkin: 'olay' }) %>
+  <div class="y-komuta-sag">
+    <a class="btn btn-2" href="/yonetim/gunluk.csv<%= csvQ ? '?' + csvQ : '' %>" download>CSV indir<span class="gizli"> (bu süzgeçle)</span></a>
+  </div>
+</div>
+
+<div class="y-alan y-hrk">
+  <aside class="y-hrk-yan y-kayar" aria-label="Özet">
+    <section class="y-hrk-bolum" aria-labelledby="hafta-baslik">
+      <h2 id="hafta-baslik">Son 7 gün</h2>
+      <dl class="y-hrk-ozet">
+        <div><dt>Ziyaret</dt><dd><%= olayOzeti.sayfa.hafta %> <small>bugün <%= olayOzeti.sayfa.bugun %></small></dd></div>
+        <div><dt>Telefona dokunma</dt><dd><%= olayOzeti.arama.hafta %></dd></div>
+        <div><dt>Gelen teklif</dt><dd><%= olayOzeti.teklif_geldi.hafta %></dd></div>
+      </dl>
+    </section>
+
+    <section class="y-hrk-bolum" aria-labelledby="yedi-baslik">
+      <h2 id="yedi-baslik">Ziyaret · 7 gün</h2>
+      <ol class="y-cubuklar y-yedi-gun" aria-label="Son 7 günün sayfa ziyaretleri, bugün en sağda">
+        <% yediGun.forEach((g, idx) => { const bugun = idx === yediGun.length - 1; %>
+          <li class="<%= bugun ? 'bugun' : '' %>" style="--oran: <%= (g.sayfa / enCokZiyaret).toFixed(3) %>">
+            <span class="y-cubuk-sayi"><%= g.sayfa %></span>
+            <span class="y-cubuk" aria-hidden="true"></span>
+            <span class="y-cubuk-gun"><%= bugun ? 'Bugün' : gunAdi(g.gun) %></span>
+          </li>
+        <% }) %>
+      </ol>
+    </section>
+
+    <% if (enCok.length) { %>
+      <section class="y-hrk-bolum" aria-labelledby="cok-bakilan">
+        <h2 id="cok-bakilan">En çok bakılan çalışmalar</h2>
+        <ol class="y-hrk-sirali">
+          <% for (const p of enCok) { %>
+            <li>
+              <a href="/yonetim/projeler/<%= p.id %>/duzenle"><b><%= p.musteri %></b><small><%= kunyeAlt(p) || '—' %></small></a>
+              <span class="y-sayi"><%= p.toplam %></span>
+            </li>
+          <% } %>
+        </ol>
+        <p class="yardim">Son 30 gün, sayfa açılışı.</p>
+      </section>
+    <% } %>
+  </aside>
+
+  <section class="y-hrk-ana" aria-labelledby="olaylar-baslik">
+    <h2 class="gizli" id="olaylar-baslik">Ziyaretçi olayları</h2>
+    <div class="y-hrk-suzgec">
+      <nav class="y-cipler" aria-label="Olay türü">
+        <span class="y-etiket">Tür</span>
+        <a href="<%= adres({ tur: '' }) %>"<%- !suzgec.tur ? ' aria-current="true"' : '' %>>Tümü</a>
+        <% for (const [k, t] of turler) { %><a href="<%= adres({ tur: k }) %>"<%- suzgec.tur === k ? ' aria-current="true"' : '' %>><%= t.etiket %></a><% } %>
+      </nav>
+      <nav class="y-cipler" aria-label="Sayfa">
+        <span class="y-etiket">Sayfa</span>
+        <a href="<%= adres({ yol: '' }) %>"<%- !suzgec.yol ? ' aria-current="true"' : '' %>>Tümü</a>
+        <% for (const [v, ad] of sayfaSecenekleri) { %><a href="<%= adres({ yol: v }) %>"<%- suzgec.yol === v ? ' aria-current="true"' : '' %>><%= ad %></a><% } %>
+        <% if (suzgec.yol && !bilinenYollar.has(suzgec.yol)) { %><a href="<%= adres({ yol: suzgec.yol }) %>" aria-current="true"><%= suzgec.yol %></a><% } %>
+      </nav>
+      <form class="y-hrk-tarih" method="get" action="/yonetim/gunluk" aria-label="Tarih aralığı">
+        <% if (suzgec.tur) { %><input type="hidden" name="tur" value="<%= suzgec.tur %>"><% } %>
+        <% if (suzgec.yol) { %><input type="hidden" name="yol" value="<%= suzgec.yol %>"><% } %>
+        <label class="y-etiket" for="bas">Tarih</label>
+        <input class="y-girdi" id="bas" type="date" name="bas" value="<%= suzgec.bas %>" aria-label="Başlangıç">
+        <span aria-hidden="true">–</span>
+        <input class="y-girdi" id="bit" type="date" name="bit" value="<%= suzgec.bit %>" aria-label="Bitiş">
+        <button class="btn btn-2" type="submit">Göster</button>
+        <% if (suzgecVar) { %><a class="y-metin-bag" href="/yonetim/gunluk">Temizle</a><% } %>
+      </form>
+    </div>
+
+    <div class="y-hrk-liste y-kayar">
+      <% if (!satirlar.length) { %>
+        <p class="y-bos y-hrk-bos"><%= suzgecVar ? 'Bu seçime uyan olay yok.' : 'Henüz olay yok. Ziyaretçiler telefona, e-postaya dokunduğunda ya da teklif gönderdiğinde burada görünür.' %></p>
+      <% } else { %>
+        <table class="y-tablo y-olaylar">
+          <thead><tr><th scope="col">Olay</th><th scope="col">Zaman</th><th scope="col">Sayfa</th><th scope="col">Cihaz</th></tr></thead>
+          <tbody>
+            <% for (const k of satirlar) {
+              const tur = olay.TURLER[k.tur] || { etiket: k.tur, renk: 'gri' };
+            %>
+              <tr>
+                <th scope="row" class="y-t-ana">
+                  <span class="y-hrk-ad y-tur-<%= tur.renk %>">
+                    <% if (k.tur === 'teklif_geldi' && k.teklif_id) { %><a href="/yonetim/teklifler/<%= k.teklif_id %>"><%= tur.etiket %> · No. <%= k.teklif_id %></a>
+                    <% } else { %><%= tur.etiket %><% if (k.tur === 'teklif_geldi') { %> · teklif silindi<% } %><% } %>
+                  </span>
+                </th>
+                <td class="y-hrk-zaman"><time datetime="<%= k.olusturuldu.toISOString() %>"><b><%= olay.goreli(k.olusturuldu) %></b> <span><%= tamTarih(k.olusturuldu) %></span></time></td>
+                <td data-etiket="Sayfa"><%= k.yol %></td>
+                <td data-etiket="Cihaz"><%= k.cihaz === 'mobil' ? 'Telefon' : 'Bilgisayar' %></td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      <% } %>
+    </div>
+    <div class="y-hrk-alt">
+      <p class="y-sonuc"><b><%= toplam %></b> olay<%= suzgecVar ? ' bulundu' : '' %> · saatler İstanbul saatiyle</p>
+      <%- include('_sayfalama', { taban: '/yonetim/gunluk', suzgec, sayfa, sayfaSayisi }) %>
+    </div>
+  </section>
+</div>
+<%- include('_alt') %>

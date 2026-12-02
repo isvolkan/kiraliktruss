@@ -1,102 +1,162 @@
 <%- include('_ust') %>
-<% const gun = (d) => d.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' }); %>
-<%# Geniş ekranda (≥1280 px) iki sütun: solda pano, sağda "Son işlemler" akışı; dar ekranda akış altta -%>
-<div class="y-pano">
-<div class="y-pano-ana">
-<div class="y-bas">
-  <div>
-    <p class="etiket">Yönetim</p>
-    <h1>Pano</h1>
-  </div>
-  <div class="y-bas-dugmeler">
-    <a class="btn btn-1" href="/yonetim/projeler/yeni">Yeni proje <span class="ok" aria-hidden="true"><%- include('../parca/ok', { yon: 'sag' }) %></span></a>
+<%# A/Pano (yonler-son.md §3.2). Komuta şeridi; mavi levha (yanıt bekleyen teklif) ya da sakin boş satır; BU HAFTA satırı;
+    solda TAKİPTE tablosu + SON İŞLEMLER (esnek), sağda SİTEDE ŞU AN (3×2) + PLANLAYICI + ZİYARET · 7 GÜN (esnek).
+    Masaüstünde sayfa kaymaz; uzayan tablo ve akış kendi bölmesinde kayar. -%>
+<%
+  const ilk = bekleyen[0];
+  const gunKisa = (s) => new Date(s + 'T00:00:00Z').toLocaleDateString('tr-TR', { weekday: 'short', timeZone: 'UTC' });
+  const enCokZiyaret = Math.max(1, ...yediGun.map((g) => g.sayfa));
+%>
+<div class="y-komuta">
+  <h1>Pano</h1>
+  <p class="y-komuta-ek"><%= yt.bugun() %></p>
+  <div class="y-komuta-sag">
+    <a class="btn btn-1" href="/yonetim/projeler/yeni">+ Çalışma ekle</a>
   </div>
 </div>
 
-<%# Özet kutuları: okunmamış teklif varsa mavi levha olur (göze çarpsın) %>
-<ul class="y-kutular">
-  <li>
-    <a class="y-kutu<%= okunmamis ? ' z-mavi' : '' %>" href="/yonetim/teklifler">
-      <span class="y-kutu-sayi"><%= okunmamis %></span>
-      <span class="y-kutu-et">okunmamış teklif</span>
-    </a>
-  </li>
-  <li>
-    <a class="y-kutu" href="/yonetim/teklifler">
-      <span class="y-kutu-sayi"><%= s.teklif %></span>
-      <span class="y-kutu-et">toplam teklif · son 30 günde <%= s.son30 %></span>
-    </a>
-  </li>
-  <li>
-    <a class="y-kutu" href="/yonetim/projeler">
-      <span class="y-kutu-sayi"><%= s.proje %></span>
-      <span class="y-kutu-et">proje · <%= s.one_cikan %> tanesi ana sayfada</span>
-    </a>
-  </li>
-</ul>
-
-<section class="y-bolum" aria-labelledby="durum-baslik">
-  <h2 id="durum-baslik">Teklifler durumlarına göre</h2>
-  <ul class="y-durumlar">
-    <% for (const [k, ad] of Object.entries(DURUMLAR)) { %>
-      <li><a href="/yonetim/teklifler?durum=<%= k %>"><%- include('_durum', { durum: k }) %><b><%= durumSayisi[k] %></b></a></li>
-    <% } %>
-  </ul>
-</section>
-
-<div class="y-iki">
-  <section class="y-bolum" aria-labelledby="son-teklif">
-    <div class="y-bolum-bas">
-      <h2 id="son-teklif">Son teklifler</h2>
-      <a class="bag-ok" href="/yonetim/teklifler">Tümü <span class="ok" aria-hidden="true"><%- include('../parca/ok', { yon: 'sag' }) %></span></a>
-    </div>
-    <% if (!teklifler.length) { %><p class="y-bos">Henüz teklif yok.</p><% } else { %>
-      <ul class="y-satirlar">
-        <% for (const t of teklifler) { %>
-          <li class="<%= t.okundu ? '' : 'y-okunmamis' %>">
-            <a href="/yonetim/teklifler/<%= t.id %>">
-              <span class="y-satir-ana"><%= t.ad_soyad %><% if (t.firma) { %> · <%= t.firma %><% } %><% if (!t.okundu) { %> <span class="y-yeni-isaret">Okunmadı</span><% } %></span>
-              <span class="y-satir-ek"><%= t.sehir %> · etkinlik <%= gun(t.tarih) %> · geldi <%= gun(t.olusturma) %></span>
-            </a>
-            <%- include('_durum', { durum: t.durum }) %>
-          </li>
-        <% } %>
-      </ul>
-    <% } %>
-  </section>
-
-  <section class="y-bolum" aria-labelledby="son-proje">
-    <div class="y-bolum-bas">
-      <h2 id="son-proje">Son eklenen projeler</h2>
-      <a class="bag-ok" href="/yonetim/projeler">Tümü <span class="ok" aria-hidden="true"><%- include('../parca/ok', { yon: 'sag' }) %></span></a>
-    </div>
-    <% if (!projeler.length) { %><p class="y-bos">Henüz proje yok.</p><% } else { %>
-      <ul class="y-satirlar">
-        <% for (const p of projeler) { %>
-          <li>
-            <a class="y-satir-foto" href="/yonetim/projeler/<%= p.id %>/duzenle">
-              <% if (p.foto) { %><img src="/gorsel/<%= p.id %>?boy=kucuk&amp;v=<%= p.guncelleme.getTime() %>" alt="" width="72" height="54" loading="lazy"><% } else { %><span class="y-foto-yok" aria-hidden="true"></span><% } %>
-              <span>
-                <span class="y-satir-ana"><%= p.musteri %></span>
-                <span class="y-satir-ek"><%= [p.etkinlik, p.sehir, p.yil].filter(Boolean).join(' · ') || '—' %></span>
-              </span>
-            </a>
-          </li>
-        <% } %>
-      </ul>
-    <% } %>
-  </section>
-</div>
-</div>
-
-<aside class="y-pano-yan" aria-labelledby="islem-baslik">
-  <div class="y-bolum-bas">
-    <h2 id="islem-baslik">Son işlemler</h2>
-    <a class="bag-ok" href="/yonetim/islemler">Tümü <span class="ok" aria-hidden="true"><%- include('../parca/ok', { yon: 'sag' }) %></span></a>
-  </div>
-  <% if (!sonKayitlar.length) { %><p class="y-bos">Henüz işlem yok.</p><% } else { %>
-    <%- include('_akis', { satirlar: sonKayitlar, ayrintili: false }) %>
+<div class="y-alan y-pano">
+  <%# Yanıt bekleyen: tek mavi levha (ilk teklif) — ya da sakin beyaz satır %>
+  <% if (ilk) { const kalan = yt.kalan(ilk.tarih); %>
+    <section class="y-levha-is z-mavi y-pano-levha" aria-labelledby="bekleyen-baslik">
+      <div class="y-pano-levha-bilgi">
+        <h2 class="y-etiket" id="bekleyen-baslik"><%= bekleyenToplam %> yanıt bekliyor<% if (bekleyenToplam > 1) { %> · <a href="/yonetim/teklifler">tümü</a><% } %></h2>
+        <p class="y-pano-levha-satir">
+          <a class="y-pano-levha-ad" href="/yonetim/teklifler/<%= ilk.id %>"><%= ilk.firma || ilk.ad_soyad %></a>
+          <span class="y-pano-levha-ek">No. <%= ilk.id %> · <%= ilk.etkinlik_turu %> · <%= ilk.sehir %><% if (ilk.plan_var) { %> · 3D<% } %><% if (ilk.metretul) { %> <%= ilk.metretul %> m<% } %> · <%= yt.kisa(ilk.tarih) %><% if (kalan) { %> (<%= kalan %>)<% } %></span>
+          <% if (ilk.plan_var) { %><span class="y-rozet-plan gizli">3D Planlı</span><% } %>
+        </p>
+      </div>
+      <div class="y-pano-levha-eylem">
+        <a class="y-pano-ara" href="tel:<%= ilk.telefon %>">Ara · <%= yt.telefon(ilk.telefon) %><span class="gizli"> — <%= ilk.ad_soyad %></span></a>
+        <a class="y-pano-ac" href="/yonetim/teklifler/<%= ilk.id %>">Aç<span class="gizli"> — <%= ilk.ad_soyad %></span></a>
+      </div>
+    </section>
+  <% } else { %>
+    <section class="y-pano-sakin" aria-labelledby="bekleyen-baslik">
+      <h2 id="bekleyen-baslik" class="gizli">Yanıt bekleyen teklifler</h2>
+      <p><b>Yanıt bekleyen teklif yok</b><% if (sonTeklif) { %> · Son teklif <time datetime="<%= sonTeklif.olusturma.toISOString() %>" title="<%= yt.tam(sonTeklif.olusturma) %>" data-goreli><%= kayit.goreli(sonTeklif.olusturma) %></time><% } %></p>
+    </section>
   <% } %>
-</aside>
+
+  <p class="y-pano-hafta">
+    <span class="y-etiket">Bu hafta</span>
+    <span><b><%= haftaTeklif %></b> teklif · <b><%= olayOzeti.sayfa.hafta %></b> ziyaret · <b><%= olayOzeti.arama.hafta %></b> arama</span>
+    <a class="y-metin-bag" href="/yonetim/gunluk">Hareketler</a>
+  </p>
+
+  <div class="y-pano-izgara">
+    <div class="y-pano-sol">
+      <section class="y-panel y-pano-takip" aria-labelledby="takipte-baslik">
+        <div class="y-panel-bas">
+          <h2 id="takipte-baslik">Takipte · <%= takipte.length %></h2>
+          <a href="/yonetim/teklifler">Tüm teklifler</a>
+        </div>
+        <div class="y-panel-govde y-kayar">
+          <% if (!takipte.length) { %>
+            <p class="y-bos y-pano-bos">Takipte teklif yok. Aradığınız ya da teklif verdiğiniz talepler burada, etkinliği yaklaşana göre sıralanır.</p>
+          <% } else { %>
+            <table class="y-tablo">
+              <thead><tr><th scope="col">Durum</th><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Şehir</th><th scope="col">Tarih</th><th scope="col" class="y-sag">Metretül</th><th scope="col"><span class="gizli">Eylem</span></th></tr></thead>
+              <tbody>
+                <% for (const t of takipte) { const kalan = yt.kalan(t.tarih); %>
+                  <tr>
+                    <td data-etiket="Durum"><%- include('_durum', { durum: t.durum }) %></td>
+                    <td data-etiket="No" class="y-sayi"><%= t.id %></td>
+                    <th scope="row" class="y-t-ana"><a href="/yonetim/teklifler/<%= t.id %>"><%= t.firma || t.ad_soyad %></a><% if (t.plan_var) { %> <span class="y-rozet-plan">3D Planlı</span><% } %></th>
+                    <td data-etiket="Şehir"><%= t.sehir %></td>
+                    <td data-etiket="Tarih" class="y-sayi" title="<%= kalan ? kalan + ' kaldı' : '' %>"><%= yt.kisa(t.tarih) %></td>
+                    <td data-etiket="Metretül" class="y-sayi y-sag"><%= t.metretul ? t.metretul + ' m' : '—' %></td>
+                    <td class="y-t-islem"><a class="y-kucuk-dugme" href="tel:<%= t.telefon %>">Ara<span class="gizli"> — <%= t.ad_soyad %></span></a></td>
+                  </tr>
+                <% } %>
+              </tbody>
+            </table>
+          <% } %>
+        </div>
+      </section>
+
+      <section class="y-panel y-pano-islem" aria-labelledby="islem-baslik">
+        <div class="y-panel-bas">
+          <h2 id="islem-baslik">Son işlemler</h2>
+          <a href="/yonetim/islemler">İşlemlerim</a>
+        </div>
+        <div class="y-panel-govde y-kayar">
+          <% if (!sonIslemler.length) { %>
+            <p class="y-bos y-pano-bos">Henüz işlem kaydı yok.</p>
+          <% } else { %>
+            <ol class="y-pano-akis">
+              <% for (const k of sonIslemler) {
+                const tur = kayit.TURLER[k.tur] || { etiket: k.tur, renk: 'gri' };
+                const href = kayit.adres(k);
+              %>
+                <li class="y-tur-<%= tur.renk %>">
+                  <span class="y-pano-akis-tur"><%= tur.etiket %></span>
+                  <span class="y-pano-akis-metin"><% if (href) { %><a href="<%= href %>"><%= yt.durumMesaj(k.mesaj) %></a><% } else { %><%= yt.durumMesaj(k.mesaj) %><% } %></span>
+                  <time datetime="<%= k.olusturuldu.toISOString() %>" title="<%= yt.tam(k.olusturuldu) %>" data-goreli><%= kayit.goreli(k.olusturuldu) %></time>
+                </li>
+              <% } %>
+            </ol>
+          <% } %>
+        </div>
+      </section>
+    </div>
+
+    <div class="y-pano-sag">
+      <section class="y-panel y-pano-site" aria-labelledby="sitede-baslik">
+        <div class="y-panel-bas">
+          <h2 id="sitede-baslik">Sitede şu an</h2>
+          <a href="/yonetim/vitrin">Vitrini düzenle</a>
+        </div>
+        <% if (!acilisKareleri.length) { %>
+          <p class="y-bos y-pano-bos">Açılış fotoğrafı seçilmedi: ana sayfada hazır fotoğraflar görünüyor.</p>
+        <% } else { %>
+          <ul class="y-pano-vitrin" aria-label="Ana sayfa açılış fotoğrafları">
+            <% for (const p of acilisKareleri) { %>
+              <li>
+                <a href="/yonetim/projeler/<%= p.id %>/duzenle">
+                  <span class="y-pano-kare"><img src="<%= gorselUrl(p, true) %>" alt="" width="168" height="94" loading="lazy"></span>
+                  <span class="y-pano-kare-ad"><%= p.musteri %></span>
+                </a>
+              </li>
+            <% } %>
+          </ul>
+        <% } %>
+      </section>
+
+      <section class="y-panel y-pano-plan" aria-labelledby="plan-baslik">
+        <div class="y-panel-bas">
+          <h2 id="plan-baslik">Planlayıcı</h2>
+        </div>
+        <div class="y-pano-plan-govde">
+          <% if (planlayici) { %>
+            <p>
+              <b><%= planlayici.acik ? 'Sitede açık' : 'Sitede kapalı' %></b>
+              <span class="y-pano-plan-ek"><%= planlayici.profil %> profil<% if (planlayici.stok) { %> · <%= String(planlayici.stok).replace('.', ',') %> m stok<% } %><% if (planlayici.varsayilan) { %> · örnek değerler<% } %></span>
+            </p>
+          <% } else { %>
+            <p class="y-pano-plan-ek">Durum okunamadı.</p>
+          <% } %>
+          <a class="btn btn-2" href="/yonetim/planlayici">Ayarla</a>
+        </div>
+      </section>
+
+      <section class="y-panel y-pano-ziyaret" aria-labelledby="ziyaret-baslik">
+        <div class="y-panel-bas">
+          <h2 id="ziyaret-baslik">Ziyaret · 7 gün</h2>
+          <span class="y-pano-ziyaret-top"><b><%= yediGun.reduce((a, g) => a + g.sayfa, 0) %></b> sayfa açılışı</span>
+        </div>
+        <ol class="y-cubuklar" aria-label="Son 7 günün sayfa ziyaretleri, bugün en sağda">
+          <% yediGun.forEach((g, i) => { const bugun = i === yediGun.length - 1; %>
+            <li class="<%= bugun ? 'bugun' : '' %>" style="--oran: <%= (g.sayfa / enCokZiyaret).toFixed(3) %>">
+              <span class="y-cubuk-sayi"><%= g.sayfa %></span>
+              <span class="y-cubuk" aria-hidden="true"></span>
+              <span class="y-cubuk-gun"><%= bugun ? 'Bugün' : gunKisa(g.gun) %></span>
+            </li>
+          <% }) %>
+        </ol>
+      </section>
+    </div>
+  </div>
 </div>
 <%- include('_alt') %>

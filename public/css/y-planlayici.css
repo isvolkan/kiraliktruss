@@ -1,0 +1,32 @@
+/* Yönetim — Planlayıcı ayarları (/yonetim/planlayici; A yönü stüdyosu, düzen y-onizleme.css'te). Yeni renk yok.
+   Profil ve parça boyu listeleri ekle/sil satırlarıdır (ham metin kutusu yalnız JS kapalıyken ya da hatada görünür). */
+
+.y-pl-not { margin: 0 0 16px; padding: 8px 12px; border: 1px solid var(--yazi); }
+.y-pl-not b { font-weight: 600; }
+.y-pl-acik { margin: 0 0 4px; }
+.y-studyo-bolum.hatali > legend { color: var(--hata); }
+
+/* Satır listesi (profiller, parça boyları) */
+.y-pl-liste { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--cizgi); }
+.y-pl-satir { display: grid; grid-template-columns: minmax(0, 1fr) 80px 40px; align-items: center; gap: 8px; min-height: 44px; padding: 4px 0; border-bottom: 1px solid var(--cizgi); }
+.y-pl-satir-bas { min-height: 24px; margin-top: 8px; padding: 0; border: 0; font: 700 12px/16px var(--baslik); letter-spacing: .08em; text-transform: uppercase; color: var(--gri); }
+.y-pl-satir .y-girdi { min-height: 32px; }
+.y-pl-satir .y-metin-dugme { justify-self: end; }
+.y-pl-boylar .y-pl-satir { grid-template-columns: minmax(0, 1fr) auto; min-height: 36px; padding: 0; }
+.y-pl-boy { font-weight: 600; font-variant-numeric: tabular-nums; }
+.y-pl-bos { padding: 8px 0; }
+.y-pl-ekle { margin-top: 8px; }
+html.js .y-pl-profil-yedek { display: none; }
+.y-pl-boy-ekle { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; margin-top: 8px; }
+.y-pl-birim { color: var(--gri); }
+/* Ham metin alanı: JS kapalıyken ya da hata varken; JS açıkken liste */
+html.js .y-pl-boylar-metin:not(.y-pl-metin-acik) { display: none; }
+html:not(.js) .y-pl-cipler-kap { display: none; }
+
+/* Sahne */
+.y-pl-kapali { flex: none; padding: 6px 12px; border: 1px solid var(--gri-acik); color: var(--beyaz); font-size: 13px; }
+
+@media (max-width: 1023.98px) {
+  .y-pl-satir { grid-template-columns: minmax(0, 1fr) 88px 48px; }
+  .y-pl-satir .y-girdi { min-height: 44px; }
+}

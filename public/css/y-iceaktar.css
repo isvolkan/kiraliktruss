@@ -1,0 +1,25 @@
+/* [coklu-foto] Toplu içe aktar (/yonetim/iceaktar): solda yükleme + kılavuz, sağda önizleme tablosu. Telefonda alt alta. Yeni renk yok. */
+.y-iceaktar { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr); gap: 16px; padding: 16px; align-items: start; }
+.y-iceaktar .y-panel-govde { padding: 16px; }
+.y-iceaktar .y-form { max-width: 480px; }
+.y-iceaktar input[type="file"] { width: 100%; padding: 6px; font-size: 13px; }
+.y-iceaktar code { font-size: 13px; overflow-wrap: anywhere; }
+.y-iceaktar .hata-ozet { margin-bottom: 16px; }
+.y-iceaktar-kilavuz { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--cizgi); max-width: 480px; }
+.y-iceaktar-kilavuz ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
+.y-iceaktar-kilavuz li + li { margin-top: 6px; }
+.y-iceaktar-bos { color: var(--gri); max-width: 60ch; }
+.y-iceaktar-ozet { margin: 0 0 12px; }
+.y-iceaktar-hatali { color: var(--hata); }
+.y-iceaktar-uyari { margin: 0 0 12px; padding-left: 18px; font-size: 14px; color: var(--gri); }
+.y-iceaktar-onay { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 16px; }
+.y-iceaktar-tablo td { overflow-wrap: anywhere; }
+@media (min-width: 720px) { .y-iceaktar-tablo td { height: auto; padding-top: 8px; padding-bottom: 8px; vertical-align: top; } }
+.y-iceaktar-fotolar { font-size: 13px; color: var(--gri); }
+.y-iceaktar-satir-hatali { box-shadow: inset 3px 0 0 var(--hata); }
+.y-iceaktar-hatalar { margin: 0; padding-left: 16px; color: var(--hata); font-size: 14px; }
+.y-iceaktar-tamam { font-weight: 600; }
+@media (max-width: 1023.98px) { .y-iceaktar { grid-template-columns: minmax(0, 1fr); padding: 12px; } }
+@media (max-width: 719.98px) {
+  .y-iceaktar .y-panel-govde { padding: 12px; }
+}

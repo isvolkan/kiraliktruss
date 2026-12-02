@@ -1,6 +1,12 @@
 # Kiralık Truss — web sitesi yenileme
 
-BİLP2135 Web ve İnternet Programcılığı II, gerçek müşteri projesi.
+## Bağlantılar
+
+- **Canlı site:** https://kiraliktruss.onrender.com
+- **GitHub:** https://github.com/isvolkan/kiraliktruss
+- **Öğrenci:** İsmail Serkan Volkan (`25BILP0071`)
+- **Ders:** Web Programlama II (`BİLP2135`) — bireysel dönem projesi
+
 Müşteri: **Kiralık Truss** (Hakan Bey, Beylikdüzü / İstanbul). Eski site: kiraliktruss.com (2013 tarzı jQuery, ana sayfa kaydırıcısı boş).
 
 ## Ne yapıldı
@@ -12,10 +18,11 @@ Müşteri: **Kiralık Truss** (Hakan Bey, Beylikdüzü / İstanbul). Eski site: 
 | Teklif için yalnız e-posta adresi | Doğrulamalı teklif formu, talepler veritabanında, yönetim panelinde takip, yeni tekliflerde e-posta bildirimi |
 | İçeriği güncellemek için geliştirici gerekir | Yönetim paneli: proje ekle / düzenle / sil (fotoğraflı), teklif takibi, şifre değiştirme |
 | Mobilde bozuk | Telefon, tablet ve masaüstü uyumlu; açık / koyu tema |
-| Fotoğraflar ham, ağır | Yüklenen fotoğraf tam (≤1600 px) ve küçük (≤600 px) WebP'ye çevrilir; listelerde küçük boy + srcset |
+| Fotoğraflar ham, ağır | Yüklenen fotoğraf tam (≤1600 px) ve küçük (≤600 px) WebP'ye çevrilir; listelerde küçük boy + srcset; proje başı 60 fotoğrafa kadar çoklu galeri ve ışık kutusu |
+| — | Toplu içe aktarma (`/yonetim/iceaktar`): CSV + fotoğraflarla önizleme → doğrulama → tek işlemde toplu proje ekleme |
 | KVKK metni yok | KVKK aydınlatma metni (`/kvkk`), teklif formunda onay kutusu |
 | Arama motoru ayarı yok | canonical, Open Graph, JSON-LD (yerel işletme), `robots.txt`, `sitemap.xml` |
-| — | Metretül hesaplayıcı: **v6'da şimdilik kaldırıldı** (kod `views/parca/hesaplayici.ejs`'te duruyor, sayfalara bağlı değil) |
+| — | Metretül hesaplayıcı: eski sürümün yerini **3D Truss Planlayıcı** (`/planla`) aldı; kullanılmayan eski hesaplayıcı kodu kaldırıldı (git geçmişinde duruyor) |
 
 ## Yönergedeki şartlar nerede
 
@@ -30,7 +37,8 @@ Müşteri: **Kiralık Truss** (Hakan Bey, Beylikdüzü / İstanbul). Eski site: 
 ## Yönetim paneli (`/yonetim`)
 
 - **Pano:** özet sayılar, yan menüde okunmamış teklif rozeti
-- **Projeler:** ekle / düzenle / sil, fotoğraf yükleme (JPEG, PNG, WebP; dosya içeriği kontrol edilir), sayfalama
+- **Projeler:** ekle / düzenle / sil, kapak fotoğrafı + çoklu galeri yükleme (proje başı en fazla 60 fotoğraf, istek başı en fazla 20 dosya; JPEG, PNG, WebP içerik kontrolü; detay sayfasında ışık kutusu), sayfalama
+- **Toplu içe aktarma (`/yonetim/iceaktar`):** CSV + fotoğraf dosyalarıyla toplu proje ekleme; önce doğrulamalı önizleme, hatasızsa tek veritabanı işleminde (transaction) onay; Excel uyumlu örnek CSV indirme
 - **Teklifler:** liste (okunmamış önce), ayrıntı, durum (yeni / arandı / teklif verildi / kapandı), yönetici notu, "okunmadı" işareti, silme, **CSV dışa aktarma**
 - **İşlem günlüğü:** panoda sağda "Son işlemler" akışı, `/yonetim/islemler`'de tür süzgeçli tam liste, teklif sayfasında o teklifin geçmişi (giriş, teklif durumu, proje ekleme / silme… `lib/kayit.js`; telefon, e-posta ve şifre kaydedilmez; teklif silinince ona ait kayıtlar da silinir)
 - **Hesap:** şifre değiştirme. Panelden değiştirilen şifre yeniden başlatmada korunur; `ADMIN_PASSWORD` yalnız hesap yokken ilk kurulumda kullanılır.
@@ -51,7 +59,7 @@ Fotoğraflar veritabanında tutulur (ücretsiz sunucunun diski kalıcı değil).
 sürümlü adres bir yıl önbellekte kalır, fotoğraf değişince adres de değişir. Sürümsüz adres her seferinde ETag ile sorulur (`no-cache`).
 Eski kayıtların küçük boyu ilk istekte üretilip kaydedilir; toplu işlem için `npm run gorseller`.
 Yanıtlar ayrıca sunucu belleğinde önbelleğe alınır (`lib/gorsel-onbellek.js`, LRU, varsayılan 64 MB, `GORSEL_ONBELLEK_MB`); sürüm değişince ya da panelde fotoğraf güncellenip silinince kayıt geçersiz olur,
-sürümsüz adreslerde en fazla 60 sn yaşlı olabilir. Veritabanı havuzu 10 bağlantıdır (`DB_HAVUZ_MAX`).
+sürümsüz adreslerde en fazla 60 sn yaşlı olabilir. Galeri fotoğrafları (`/gorsel/foto/:id`, `?boy=kucuk`) da aynı LRU önbelleğinden sunulur ve önbellek ıskalarında dakikalık hız sınırına tabidir (`GALERI_ISKA_SINIRI`). Veritabanı havuzu 10 bağlantıdır (`DB_HAVUZ_MAX`).
 
 ## Hız
 
@@ -62,6 +70,7 @@ Not: sürekli açık tutmak ücretsiz planın aylık 750 saatini tüketir (tek s
 ## KVKK, SEO
 
 - `/kvkk` aydınlatma metni; teklif formu onay kutusu olmadan gönderilmez (`kvkk_onay` sütunu).
+- **Saklama süresi (`lib/temizlik.js`):** sunucu açılışında ve günde bir, gönderim tarihi **2 yılı** geçen teklifler (bağlı planları ve ad soyad taşıyan işlem günlüğü satırlarıyla) **kalıcı olarak silinir**; günlüğe yalnız adet yazılır. Süre KVKK metniyle aynıdır, biri değişirse öbürü de değişmeli. Saklanması gereken kayıt varsa süre dolmadan CSV olarak indirin. Aynı koşu, teklife bağlanmamış planları (2 gün) ve süresi dolan ziyaretçi olaylarını da siler.
 - Her sayfada canonical ve Open Graph; çalışma detayında paylaşım görseli proje fotoğrafı; JSON-LD `LocalBusiness`.
 - `/robots.txt` ve `/sitemap.xml` dinamik üretilir (sitemap tüm çalışma detaylarını içerir). Hata sayfaları (404 / 500) `noindex`'tir.
 - `SITE_DEMO=true` iken (önizleme) tüm site arama motorlarına kapalıdır; gerçek yayında `SITE_DEMO` kaldırılır ya da `false` yapılır.
@@ -77,7 +86,7 @@ lib/                bildirim.js (teklif e-postası), csrf.js (CSRF jetonu), gors
 routes/site.js      Ziyaretçi sayfaları, teklif formu, görsel, robots / sitemap, eski adres yönlendirmeleri, 404 / hata
 routes/yonetim.js   Yönetim paneli (giriş, pano, projeler, teklifler, hesap)
 validators/         Form doğrulama kuralları
-views/              EJS şablonları; views/parca: ortak parçalar (baş, son, kart, ok, hesaplayıcı…), views/yonetim: panel
+views/              EJS şablonları; views/parca: ortak parçalar (baş, son, kart, ok, planlayıcı özeti…), views/yonetim: panel
 public/             CSS, JavaScript (kütüphanesiz), logo ve simgeler
 scripts/            test.js (npm test), test-db.js (yerel test veritabanı), gorselleri-isle.js (toplu fotoğraf işleme)
 test/               node:test + supertest: site, site-backend, akislar, onyuz, yonetim, seed (eski şemalı veritabanı denemesi dahil)
@@ -95,15 +104,21 @@ yayınlandı ve karşılaştırıldı. Seçilen **v6 ("yön tabelası")** artık
 Eski sürümlerin kodu `arsiv/` klasöründedir. Eski adresler kalıcı (301) yönlenir: `/v2` … `/v6` altındaki her adres
 öneksiz karşılığına (`/v6/teklif?x=1` → `/teklif?x=1`), eski sitenin `/ornek-calismalar` sayfası `/calismalar`'a.
 
+## Veritabanı şeması ve örnek veri
+
+- **Şema ve göçler:** temel tablolar `db/schema.sql` içindedir; sonraki şema değişiklikleri `db/goc/*.sql` (`001`–`012`) dosyalarında tutulur. Göçler sunucu her açılışında (`server.js` → `db/goc.js`) ve `npm run seed` sırasında ad sırasıyla otomatik olarak uygulanır (dosyalar tekrar çalıştırılabilir yazılır).
+- **Örnek veri:** eski siteden derlenen 96 proje ve fotoğraf `veri/` klasöründedir. `npm run seed` (`db/seed.js`) tabloları ve göçleri uyguladıktan sonra yönetici hesabını (yalnız yoksa) açar ve `projeler` tablosu boşsa örnek veriyi yükler; tekrar çalıştırmak güvenlidir.
+
 ## Yerelde çalıştırma
 
-1. `npm install`
-2. `.env.example` dosyasını `.env` olarak kopyalayıp doldurun (`DATABASE_URL`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`).
-3. `npm run seed` (tabloları kurar, göçleri uygular, yönetici hesabını — yalnız yoksa — açar, proje tablosu boşsa 96 projeyi yükler; tekrar çalıştırmak güvenli)
-4. `npm start` → http://localhost:3000, yönetim: http://localhost:3000/yonetim
-5. `npm test`
+1. Bağımlılıkları kurun: `npm ci`
+2. `.env.example` dosyasını `.env` olarak kopyalayıp doldurun (`DATABASE_URL`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`; yerelde `DATABASE_SSL=false`).
+3. PostgreSQL'in çalıştığından ve `.env` içindeki veritabanının oluşturulduğundan emin olun.
+4. `npm run seed` (tabloları kurar, göçleri uygular, yönetici hesabını — yalnız yoksa — açar, proje tablosu boşsa 96 projeyi yükler; tekrar çalıştırmak güvenli)
+5. `npm start` (geliştirmede `npm run dev`) → http://localhost:3000, yönetim: http://localhost:3000/yonetim
+6. `npm test`
 
-Testleri geliştirme verilerinden ayırmak için `npm run test:db` yerelde `kiraliktruss_test` veritabanını kurar (şema, yönetici, örnek projeler); çıktıdaki yönergeyle `.env`'e `TEST_DATABASE_URL` ekleyin, `npm test` o zaman yalnız o veritabanında çalışır. Veritabanı değişiklikleri `db/goc/*.sql` dosyalarında tutulur ve sunucu her açılışında ad sırasıyla uygulanır (dosyalar tekrar çalıştırılabilir yazılır). Fotoğrafları küçültmek için önce `npm run gorseller -- --kuru` (yazmadan rapor), sonra `npm run gorseller`.
+Testleri geliştirme verilerinden ayırmak için `npm run test:db` yerelde `kiraliktruss_test` veritabanını kurar (şema, yönetici, örnek projeler); çıktıdaki yönergeyle `.env`'e `TEST_DATABASE_URL` ekleyin, `npm test` o zaman yalnız o veritabanında çalışır. Fotoğrafları küçültmek için önce `npm run gorseller -- --kuru` (yazmadan rapor), sonra `npm run gorseller`.
 
 Bu bilgisayarda geliştirme veritabanı proje klasöründeki `.pgdata` kümesidir (port 5433, repoya girmez):
 `"C:\Program Files\PostgreSQL\18\bin\pg_ctl" -D .pgdata -o "-p 5433" -l .pgdata\log.txt start`
@@ -122,13 +137,23 @@ Bu bilgisayarda geliştirme veritabanı proje klasöründeki `.pgdata` kümesidi
    - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `BILDIRIM_EPOSTA` (e-posta bildirimi; isteğe bağlı)
    - `SITE_DEMO` (`true` = önizleme, arama motorlarına kapalı; gerçek yayında `false`)
    - İsteğe bağlı: `DATABASE_SSL_GEVSEK=true` (yalnız `DATABASE_SSL=true` iken sertifika doğrulamasını kapatır; adresteki `sslmode` bu durumda yok sayılır)
-   - **Şifre unutulursa:** Render Environment'a `ADMIN_SIFRE_SIFIRLA=true` ekleyin, `ADMIN_PASSWORD`'ü yeni şifre (en az 10 karakter) yapın, kaydedin (servis yeniden başlar ve şifre sıfırlanır, eski oturumlar kapanır), yeni şifreyle girin; sonra `ADMIN_SIFRE_SIFIRLA`'yı silin.
+   - **Şifre unutulursa:** Render Environment'a `ADMIN_SIFRE_SIFIRLA=true` ekleyin, `ADMIN_PASSWORD`'ü **yeni** bir şifre (en az 10 karakter) yapın, kaydedin (servis yeniden başlar ve şifre sıfırlanır, o hesabın oturumları kapanır), yeni şifreyle girin; sonra `ADMIN_SIFRE_SIFIRLA`'yı silin.
+     - Sıfırlama **her şifre için bir kez** uygulanır. Değişken açık unutulursa sonraki açılışlarda atlanır (şifre ve oturumlar korunur) ve günlüğe büyük bir uyarı yazılır. Yeniden sıfırlamak için `ADMIN_PASSWORD`'e daha önce sıfırlamada kullanılmamış bir şifre yazın.
+     - Şifre zaten `ADMIN_PASSWORD` ile aynıysa oturumlar kapatılmaz. `ADMIN_EMAIL` hiçbir hesaba uymuyorsa (ve başka yönetici varsa) yeni hesap açılmaz, yalnız uyarı yazılır.
+     - Uygulama işareti `sistem_isaretleri` tablosunda şifrenin bcrypt özeti olarak durur.
+   - `CF_IP_GUVEN` (`render.yaml`'da `"false"`; tanımsızsa da kapalı): yalnız tam `true` iken hız sınırı istemciyi `CF-Connecting-IP` başlığından tanır; kapalıyken `req.ip` kullanılır (`trust proxy` 1; `TRUST_PROXY` ile değiştirilir). Cloudflare arkasında özel alan adı olmadığı için kapalıdır: başlığa yanlışlıkla güvenilirse istemci onu kendisi yazıp sınırları aşabilir. Yayından sonra `IP_TESHIS=true` ile günlükteki `xff`, `cf` ve `req.ip` alanlarını kendi adresinizle karşılaştırın; `req.ip` sizin adresiniz değilse ziyaretçiler sayaç paylaşıyor ya da sayaç bölünüyor demektir.
 6. Ücretsiz Render 15 dk hareketsizlikte uyur; sunumdan önce siteyi bir kez açın.
 
 ## Güvenlik notları
 
+- three.js dışarıdan yüklenmez: sabit sürüm (0.160.0) `public/vendor/three-0.160.0/` altındadır (MIT; kaynak ve özet dosya başlarında).
+- Girişsiz plan kaydı: istemci başına 15 dakikada 10; görüntü sunucuda yeniden kodlanır (en çok 60 KB); teklife bağlanmamış planlar 2 gün tutulur, en çok 2000 satır / 20 MB görüntü (`lib/planlayici.js`).
+- Ziyaretçi olayları kimliksiz ve **doğrulanmamıştır**: yalnız kendi sayfamızdan geldiğini söyleyen istek sayılır, istemci başına saatlik pay ve günlük genel tavan vardır (`routes/olay.js`, `lib/olay.js`).
 - Parolalar bcrypt ile saklanır; oturum kimliği girişte yenilenir.
 - Tüm SQL sorguları parametrelidir (`$1, $2…`), kullanıcı girdisi sorguya eklenmez.
 - Gizli bilgiler `.env`'de; repoda yalnız `.env.example` var.
-- Çerez `httpOnly`, `sameSite=lax`, canlıda `secure`.
-- Yönetimdeki her POST formu CSRF jetonu ister; giriş ve teklif formunda istek sınırı vardır.
+- Çerezler `httpOnly`, `sameSite=lax`; canlıda `secure` ve `__Host-` önekli (`__Host-sid`, `__Host-y_giris_csrf`).
+- Güvenlik başlıkları `helmet` (CSP + `Permissions-Policy`) ile uygulanır.
+- Yönetimdeki her POST formu XOR maskeli CSRF jetonu ister (`lib/csrf.js`, BREACH koruması); giriş formunda imzalı çift gönderim ve aynı kaynak kontrolü vardır.
+- Hız sınırları: genel POST, giriş (IP, e-posta+IP, kademeli e-posta gecikmesi/genel tavan, eşzamanlı bcrypt kapısı), teklif (IP bloğu ve günlük/saatlik bildirim tavanları) ve plan kaydı uçları korunur.
+- **Yayın öncesi güvenlik denetimi sonrası DoS korumaları** (Cloudflare `security-audit-skill` + bağımsız inceleme): `pg` havuzu bağlantı ve sorgu zaman aşımları (`DB_BAGLANTI_ZAMAN_ASIMI_MS`, `DB_SORGU_ZAMAN_ASIMI_MS`), galeri ve plan görsellerinde LRU önbellek + hız sınırları (`GALERI_ISKA_SINIRI`, `PLAN_GORSEL_SINIRI`), olay döngüsünü kilitlemeyen asenkron sıkıştırma (`lib/sikistir.js`), `TRUST_PROXY` doğrulaması (0–5 tam sayı).

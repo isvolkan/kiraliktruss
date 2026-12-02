@@ -1,0 +1,95 @@
+/* Yönetim önizlemesinin iframe kabuğu (views/yonetim/onizleme-kabuk.ejs) + panelde ortak STÜDYO düzeni (Vitrin, Çalışma
+   düzenle, Planlayıcı). Yeni renk yoktur.
+
+   KABUK: sitenin CSS'inden SONRA yüklenir; yalnız hareketi kapatır ve kesiti kabuğa yerleştirir. */
+
+/* Hareket yok: fotoğraf anında değişir, şerit akmaz, başlıklar baştan görünür */
+.y-onizleme-govde *, .y-onizleme-govde *::before, .y-onizleme-govde *::after { animation: none !important; transition: none !important; }
+.hero-sahne img { transition: none; }
+html.js main h2:not(.goruldu), .y-kesit h2 { opacity: 1; transform: none; }
+html.js [data-sayfa-baslik]:not(.hazir) { visibility: visible; }
+html.js .y-onizleme-govde [data-satir-bas] .satir-ic { transform: none; } /* maskeden yükselen başlık: betik yok, son hâli */
+
+/* Kesit inert: imleç el olmasın; kaydırma çubuğu görünmesin (panel çerçevesi kesitin boyuna uyar) */
+.y-onizleme-govde { overflow: hidden; }
+.y-kesit, .y-kesit * { cursor: default !important; }
+.y-kesit { display: flow-root; }
+
+/* Şerit: elle kaydırılmaz ama panelin film şeridi seçilen kartı ortaya getirebilir (scrollLeft) */
+html.js .y-kesit .serit { overflow: hidden; }
+
+/* Film şeridinde seçilen öğe: müşteri listesinde ve şeritte vurgulanır */
+.y-kesit .y-secili-oge { outline: 3px solid var(--mavi-yazi); outline-offset: 4px; border-radius: var(--kose); }
+
+/* Hakkımızda gösterisi: metin sitede kalır, kesitte yalnız fotoğraf (sitedeki genişlikte) */
+.y-kesit-gosteri .hakkinda-duzen { grid-template-columns: minmax(0, 520px); justify-content: center; }
+
+/* Çalışma kesiti: tek kart (sitedeki sütun genişliğinde) ve çalışma sayfasının üstü. Panel data-gorunum ile birini gizleyebilir. */
+.y-kesit-kart { padding-block: 40px; }
+.y-kesit[data-gorunum="kart"] [data-parca="ust"], .y-kesit[data-gorunum="ust"] [data-parca="kart"] { display: none; }
+
+/* Planlayıcı kesiti: çizim üstte, özet altta */
+.y-kesit-plan { padding-block: 32px; }
+/* planla.css çizim alanını sayfanın esnek düzeninden boylar (flex: 1); kesitte o düzen yok: oranla boylanır */
+.y-kesit-plan .pl-gorunum { flex: none; aspect-ratio: 16 / 9; max-width: 1100px; margin: 0 auto 24px; border: 1px solid var(--cizgi); }
+.y-kesit-plan .ic > :not(.pl-gorunum) { max-width: 1100px; margin-inline: auto; }
+
+/* =====================================================================================================================
+   PANEL: STÜDYO (A/Vitrin §3.4 kalıbı). Form komuta şeridini de kapsar (.y-studyo; [data-onz-duzen]).
+   Masaüstü: komuta 40 + .y-studyo-alan (ekranın kalanı): solda 380 px ayar sütunu (.y-studyo-ayar, kendi içinde kayar),
+   sağda --koyu sahne (.y-studyo-sahne): üst satır 28 (etiket · [Sitedeki | Taslak] · ölçek), ekrana sığan önizleme
+   (.y-studyo-cerceve-kap, esnek), varsa film şeridi. Telefon / tablet: komutada [Düzenle | Önizle]; sayfa kayar.
+   ===================================================================================================================== */
+.y-studyo { margin: 0; min-width: 0; }
+.y-studyo-alan { display: grid; grid-template-columns: minmax(320px, 380px) minmax(0, 1fr); min-height: 0; }
+.y-studyo-ayar { min-width: 0; min-height: 0; padding: 16px; background: var(--yuzey); border-right: 1px solid var(--cizgi); }
+.y-studyo-bolum { min-width: 0; margin: 0 0 20px; padding: 0; border: 0; }
+.y-studyo-bolum > legend { margin-bottom: 8px; padding: 0; }
+.y-studyo-sahne { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: 8px 16px 12px; }
+.y-studyo-sahne-ust { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 28px; }
+.y-studyo-sahne-ust .y-etiket { margin-right: auto; }
+.y-studyo-olcek { font: 500 12px/16px var(--govde); color: var(--gri-acik); font-variant-numeric: tabular-nums; min-width: 92px; text-align: right; }
+.y-studyo-cerceve-kap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
+.y-studyo-cerceve-kap > .y-cerceve { flex: none; }
+.y-studyo-hata { flex: none; padding: 8px 12px; border: 1px solid var(--hata); color: var(--beyaz); }
+.y-studyo-hata:empty { display: none; }
+/* Sitedeki sürüm gösterilirken çerçeve kenarı kesikli: "bu kayıtlı hâl" */
+.y-studyo-sahne[data-surum="sitedeki"] .y-cerceve { box-shadow: 0 0 0 1px var(--gri-acik); outline: 1px dashed var(--gri-acik); outline-offset: 3px; }
+.y-onz-sekmeler { display: none; }
+
+@media (min-width: 1024px) {
+  .y-studyo { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .y-studyo-alan { flex: 1 1 auto; overflow: hidden; }
+}
+/* Telefon / tablet: [Düzenle | Önizle]; sayfa kayar, önizleme ekran genişliğinde */
+@media (max-width: 1023.98px) {
+  html.js .y-onz-sekmeler { display: inline-flex; }
+  .y-studyo-alan { display: block; }
+  .y-studyo-ayar { border-right: 0; padding: 16px; }
+  html.js [data-onz-duzen][data-gorunen="duzenle"] [data-onz-panel="onizle"],
+  html.js [data-onz-duzen][data-gorunen="onizle"] [data-onz-panel="duzenle"] { display: none; }
+  .y-studyo-sahne { padding: 12px 0 16px; }
+  .y-studyo-sahne > :not([data-onz-tam]) { margin-inline: 16px; }
+  .y-studyo-cerceve-kap { display: block; min-height: 0; }
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .y-studyo-cerceve-kap { height: 70vh; display: flex; }
+}
+@media (max-width: 767.98px) {
+  .y-studyo-cihaz, .y-studyo-olcek { display: none; } /* telefonda önizleme hep telefon genişliğinde, 1:1 */
+  .y-studyo .y-komuta { flex-wrap: wrap; padding-block: 4px; }
+  .y-studyo .y-komuta .y-komuta-sag { width: 100%; margin-left: 0; padding: 0 0 4px; flex-wrap: nowrap; }
+  .y-studyo .y-komuta-sag .btn { flex: none; padding: 0 12px; }
+  .y-studyo .y-komuta-sag .y-metin-dugme { flex: none; }
+  .y-studyo .y-onz-sekmeler { flex: 1 1 auto; min-width: 0; }
+  .y-studyo .y-onz-sekmeler button { flex: 1 1 0; min-height: 44px; font-size: 15px; }
+  /* Çalışma düzenle: sekmeler yazısından dar kalmaz ("Sitede aç"ın üstüne binmez); sığmayan düğme alt satıra iner */
+  .y-cal-form .y-komuta .y-komuta-sag { flex-wrap: wrap; }
+  .y-cal-form .y-onz-sekmeler { flex-shrink: 0; }
+  .y-studyo .y-rozet-kaydedilmedi { display: none; } /* telefonda Geri al / Kaydet'in belirmesi yeter */
+  /* Telefonda değişiklik yokken Geri al / Kaydet yer kaplamaz (segment genişler) */
+  html.js .y-studyo[data-degisti="hayir"] [data-izle-goster] { display: none; }
+  .y-kaydet-uzun { display: none; }
+  /* Telefonda önizleme her zaman telefon genişliğinde (JS kapalıyken de: ölçek hesaplanamaz, 1:1 çizilir) */
+  .yonetim-govde .y-cerceve { --cizim-g: 390px; --cizim-y: 844px; box-shadow: none; }
+}

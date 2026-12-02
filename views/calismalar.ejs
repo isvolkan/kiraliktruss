@@ -1,83 +1,184 @@
 <%
   // Filtre bağlantısı: mevcut parametreleri korur, "ek" ile değiştirir; sayfa yalnız açıkça verilirse eklenir
   const liste = filtre.gorunum === 'liste';
+  // Süzgeç modeli (lib/calismalar-suzgec.js, rota "suzgec" olarak verir): türler ve yıllar veriden; kodda sabit liste yok.
+  // Seçili tür yalnız veride olan türdür (rota da bilinmeyen ?tur= ile süzmez); bağlantılar da onu taşır.
+  // Tür adları turler tablosundan (lib/turler.js → res.locals.turAdlari); tabloda olmayan tür için ad anahtardan üretilir.
+  const sz = typeof suzgec !== 'undefined' && suzgec ? suzgec : null;
+  const turAdlari = locals.turAdlari || null;
+  const tl = sz ? sz.turListesi(turSayilari, filtre.tur, turAdlari)
+    : { tumu: (turSayilari && turSayilari.tumu) || 0, turler: [], secili: '', seciliAd: '' };
+  const turAdi = (t) => (sz ? sz.turAdi(t, turAdlari) : t || '');
+  const seciliTur = tl.secili;
+  // Önizleme (?onizleme=1|2, routes/site.js; yalnız yönetici ya da geliştirmede): bütün süzgeç bağlantıları önizlemede kalır
+  const onz = locals.onizleme || '';
+  filtre.yilMin = filtre.yilMin || ''; filtre.yilMax = filtre.yilMax || '';
   const adres = (ek) => {
-    const o = Object.assign({ tur: filtre.tur, sehir: filtre.sehir, yil: filtre.yil, q: filtre.q, gorunum: liste ? 'liste' : '' }, ek);
+    const o = Object.assign({ tur: seciliTur, sehir: filtre.sehir, yil: filtre.yil, yil_min: filtre.yilMin, yil_max: filtre.yilMax, q: filtre.q, gorunum: liste ? 'liste' : '', onizleme: onz }, ek);
     const s = new URLSearchParams(Object.entries(o).filter(([, v]) => v !== '' && v != null)).toString();
     return '/calismalar' + (s ? '?' + s : '') + '#suzgec'; // sayfa en üste atmasın: filtre bölümünden devam
   };
-  const suzgecli = filtre.tur || filtre.sehir || filtre.yil || filtre.q;
-  const etkinSayi = [filtre.tur, filtre.sehir, filtre.yil, filtre.q].filter(Boolean).length;
-  const turAdlari = { fuar: 'Fuar', etkinlik: 'Etkinlik', kurumsal: 'Kurumsal' };
-  const turLevhalari = [['', 'Tümü', turSayilari.tumu], ['fuar', 'Fuar', turSayilari.fuar], ['etkinlik', 'Etkinlik', turSayilari.etkinlik], ['kurumsal', 'Kurumsal', turSayilari.kurumsal]];
-  const seciliTur = ['fuar', 'etkinlik', 'kurumsal'].includes(filtre.tur) ? filtre.tur : '';
-  const suzgecOzeti = [turAdlari[seciliTur], filtre.sehir, filtre.yil, filtre.q ? `"${filtre.q}" araması` : ''].filter(Boolean).join(', ');
+  // Filtreleri temizle: görünüm (liste) ve önizleme korunur
+  const temizAdres = '/calismalar' + (() => { const t = new URLSearchParams(Object.entries({ gorunum: liste ? 'liste' : '', onizleme: onz }).filter(([, v]) => v)).toString(); return t ? '?' + t : ''; })() + '#suzgec';
+  const yilOzeti = filtre.yil || (filtre.yilMin || filtre.yilMax ? (filtre.yilMin && filtre.yilMin === filtre.yilMax ? filtre.yilMin : (filtre.yilMin || '…') + '–' + (filtre.yilMax || '…')) : '');
+  const suzgecli = seciliTur || filtre.sehir || yilOzeti || filtre.q;
+  const etkinSayi = [seciliTur, filtre.sehir, yilOzeti, filtre.q].filter(Boolean).length;
+  const suzgecOzeti = [tl.seciliAd, filtre.sehir, yilOzeti, filtre.q ? `"${filtre.q}" araması` : ''].filter(Boolean).join(', ');
   const sayfaAciklama = suzgecOzeti
     ? `${suzgecOzeti} — Kiralık Truss örnek çalışmaları (${toplam} sonuç). Fuar, etkinlik ve kurumsal alüminyum truss kurulumları.`
     : `Kiralık Truss örnek çalışmaları (${toplam} kayıtlı çalışma). Fuar, stand, kongre, konser ve kurumsal alüminyum truss kurulumları.`;
+
+  // Kurulum haritası (views/parca/harita.ejs): il eşlemesi, yaylar ve önizleme verisi lib/harita.js'te.
+  const toplamCalisma = (turSayilari && typeof turSayilari.tumu === 'number') ? turSayilari.tumu : toplam;
+  const hr = (typeof haritaHazirla === 'function' && typeof sehirBilgi !== 'undefined' && sehirBilgi)
+    ? haritaHazirla({ bilgi: sehirBilgi, secili: filtre.sehir, adres, ornekler: (typeof sehirOrnek !== 'undefined' && sehirOrnek) || {},
+        depo: firma.harita || null, toplamCalisma }) : null;
+  const haritali = !!(hr && hr.veri.length);
+  const planlayici = typeof planlayiciAcik !== 'undefined' && planlayiciAcik;
+  // Yıl kirişi (süzgeç): ilk işli yıldan son yıla kesintisiz; boş yıl da çizilir (dürüst zaman çizgisi), tıklanmaz. Sayılar gerçek
+  // (routes/site.js). Hiçbir yıl birleşmez: şerit aynı anda YIL_GORUNEN yıl gösterir, fazlası yatay kayar (en yeni yıl sağda açılır).
+  const kr = sz ? sz.yilKirisi({ yillar, yilSayilari: (typeof yilSayilari !== 'undefined' && yilSayilari) || {}, yil: filtre.yil, yilMin: filtre.yilMin, yilMax: filtre.yilMax })
+    : { dugumler: [], birim: 0, enCok: 1, yol: '' };
+  // Şeritler (tür ve yıl): görünür sayılar modelden (lib/calismalar-suzgec.js) CSS'e değişkenle gider. "kayar": masaüstünde taşar,
+  // "kayar-dar": telefonda (≤480 px) taşar; ikisi ok düğmelerinin yerini ilk boyamada ayırır (yerleşim JS gelince kaymaz).
+  const G = sz || { TUR_GORUNEN: 3, TUR_GORUNEN_DAR: 2, YIL_GORUNEN: 11, YIL_GORUNEN_DAR: 6 };
+  const kayarSinif = (n, g, gDar) => (n > g ? ' kayar' : '') + (n > gDar ? ' kayar-dar' : '');
+  const seciliIl = filtre.sehir || '';
 %>
 <%- include('parca/bas', { aciklama: sayfaAciklama }) %>
+<link rel="stylesheet" href="<%= (typeof varlik === 'function' ? varlik : (y) => y)('/css/calismalar.css') %>">
 
-<section class="levha z-alu calismalar">
+<% if (onz) { %>
+  <div class="onizleme-serit" role="note"><b>ÖNİZLEME — gerçek veri değil.</b> <span>Gerçek çalışmalara bellekte sahte işler eklendi<%= onz === '2' ? ' (2009–2030, 8 tür)' : ' (2020–2026, yeni tür “Konser”)' %>; veritabanına yazılmaz. Kartlardaki fotoğraflar mevcut işlerden ödünç.</span> <a href="/calismalar">Önizlemeden çık</a></div>
+<% } %>
+<%# data-yerinde: süzgeç / harita / sayfalama bağlantıları ve formu JS varken sayfa yenilenmeden güncellenir (public/js/calismalar-yerinde.js); JS yoksa olağan gezinme %>
+<section class="levha z-alu calismalar" data-yerinde>
   <div class="ic">
-    <h1 class="sayfa-baslik" data-sayfa-baslik>Çalışmalar</h1>
-    <p class="sonuc-sayisi"><%= toplam %> <%= suzgecli ? 'sonuç' : 'kayıtlı çalışma' %></p>
+    <div class="calismalar-ust<%= haritali ? ' haritali' : '' %>"<% if (haritali) { %> id="harita"<% } %>>
+      <div class="calismalar-ust-sol">
+        <h1 class="sayfa-baslik" data-sayfa-baslik>Çalışmalar</h1>
+        <p class="sonuc-sayisi"><%= toplam %> <%= suzgecli ? 'sonuç' : 'kayıtlı çalışma' %></p>
+        <%# Yerinde güncellemede sonuç sayısını ekran okuyucuya duyurur (yalnız JS yazar; açılışta boş, yani sessiz) %>
+        <p class="gizli" role="status" aria-live="polite" aria-atomic="true" data-suzgec-duyuru></p>
+      </div>
+      <%- include('parca/harita', { hr, filtre, toplamCalisma }) %>
 
-    <form class="suzgec" id="suzgec" method="get" action="/calismalar#suzgec" data-suzgec>
-      <% if (seciliTur) { %><input type="hidden" name="tur" value="<%= seciliTur %>"><% } %>
-      <% if (liste) { %><input type="hidden" name="gorunum" value="liste"><% } %>
-      <%# Filtre paneli: kapalı açılır; etkin filtre varsa (filtreledikten sonra sayfa yenilenince) açık gelir. JS gerekmez.
-          Filtre düğmesi Izgara | Liste seçicisiyle aynı satırda, kendi boyunda (CSS). %>
-      <details class="suzgec-ac"<% if (suzgecli) { %> open<% } %>>
-        <summary class="suzgec-dugme">
-          <span>Filtre</span>
-          <% if (etkinSayi) { %><span class="suzgec-sayi"><%= etkinSayi %> etkin</span><% } %>
-          <svg class="suzgec-isaret" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg>
-        </summary>
-        <div class="suzgec-govde">
-      <ul class="tur-levhalari" aria-label="Tür">
-        <% for (const [deger, ad, n] of turLevhalari) { %>
-          <li><a class="tur-levha" href="<%= adres({ tur: deger }) %>"<% if (seciliTur === deger) { %> aria-current="true"<% } %>><%= ad %> (<%= n %>)</a></li>
+      <%# Filtre (taslak 5, docs/ai/tasarim/calismalar-filtre-OZET.md): açıkta, kutusuz. Tür = dev dar kelimeler (adet üst simge),
+          yıl = truss kirişi (her yıl bir düğüm, çubuk boyu o yılın gerçek iş sayısı), il = harita şeridiyle aynı süzgeç, arama.
+          Tür ve yıl bağlantıdır (JS gerekmez); il ve arama GET formu. Süzme sunucuda. %>
+      <form class="suzgec kiris" id="suzgec" method="get" action="/calismalar#suzgec" data-suzgec aria-labelledby="suzgec-baslik">
+        <% if (seciliTur) { %><input type="hidden" name="tur" value="<%= seciliTur %>"><% } %>
+        <% if (/^\d{4}$/.test(filtre.yil)) { %><input type="hidden" name="yil" value="<%= filtre.yil %>"><% } %>
+        <% if (filtre.yilMin) { %><input type="hidden" name="yil_min" value="<%= filtre.yilMin %>"><% } %>
+        <% if (filtre.yilMax) { %><input type="hidden" name="yil_max" value="<%= filtre.yilMax %>"><% } %>
+        <% if (liste) { %><input type="hidden" name="gorunum" value="liste"><% } %>
+        <% if (onz) { %><input type="hidden" name="onizleme" value="<%= onz %>"><% } %>
+        <div class="ks-ust">
+          <p class="etiket ks-baslik" id="suzgec-baslik">Filtre<% if (etkinSayi) { %><span class="ks-etkin"> · <%= etkinSayi %> etkin</span><% } %></p>
+          <% if (suzgecli) { %><a class="ks-temizle" href="<%= temizAdres %>">Filtreleri temizle</a><% } %>
+          <%# Aç / kapat (yalnız JS varken görünür; site.js suzgec: html.suzgec-kapali, kayıt 'kt-suzgec'). Yerinde güncelleme bu düğmeye dokunmaz. %>
+          <button class="ks-dugme" type="button" aria-controls="suzgec-icerik" aria-expanded="true" data-suzgec-dugme><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 3.5h12M4.5 8h7M7 12.5h2"/></svg><span data-suzgec-dugme-yazi>Filtreyi gizle</span></button>
+        </div>
+
+        <%# Katlanan gövde: D-18 ızgara katlanması (grid-template-rows 0fr↔1fr) + G-01 perde (clip-path), calismalar.css. Kapalıyken yalnız üst satır görünür. %>
+        <div class="ks-sar" id="suzgec-icerik" data-suzgec-sar>
+        <div class="ks-ic">
+
+        <%# Türler veriden (çoktan aza). "Tümü" solda sabit; türler tek satır yatay şerit: aynı anda TUR_GORUNEN tür, fazlası kayar
+            (site.js seritler: oklar, kenar solması, teker, sürükleme; JS'siz de yerel kaydırmayla çalışır). Tür bağlantıdır. %>
+        <div class="tur-satir<%= kayarSinif(tl.turler.length, G.TUR_GORUNEN, G.TUR_GORUNEN_DAR) %>" role="group" aria-label="Tür">
+          <a class="tur-levha tur-tumu" href="<%= adres({ tur: '' }) %>"<% if (!seciliTur) { %> aria-current="true"<% } %>>Tümü<sup class="tur-adet"><%= tl.tumu %></sup></a>
+          <div class="ks-serit ks-serit-tur<%= kayarSinif(tl.turler.length, G.TUR_GORUNEN, G.TUR_GORUNEN_DAR) %>" data-ks-serit>
+            <button class="ks-serit-ok" type="button" data-ks-serit-ok="-1" aria-label="Önceki türler"><%- include('parca/ok', { yon: 'sol' }) %></button>
+            <div class="ks-serit-kap" data-ks-serit-kap>
+              <ul class="tur-levhalari">
+                <% for (const t of tl.turler) { %>
+                  <li><a class="tur-levha" href="<%= adres({ tur: t.deger }) %>"<% if (seciliTur === t.deger) { %> aria-current="true"<% } %>><%= t.ad %><sup class="tur-adet"><%= t.n %></sup></a></li>
+                <% } %>
+              </ul>
+            </div>
+            <button class="ks-serit-ok" type="button" data-ks-serit-ok="1" aria-label="Sonraki türler"><%- include('parca/ok', { yon: 'sag' }) %></button>
+          </div>
+        </div>
+
+        <% if (kr.dugumler.length) { const ilkD = kr.dugumler[0], sonD = kr.dugumler[kr.dugumler.length - 1]; %>
+        <div class="ks-yil">
+          <p class="ks-etiket" id="ks-yil-ad">Yıl<span class="ks-aralik"> · <%= ilkD.ilk === sonD.son ? ilkD.ilk : ilkD.ilk + '–' + sonD.son %></span><% if (yilOzeti) { %> · <a class="ks-yil-tumu" href="<%= adres({ yil: '', yil_min: '', yil_max: '' }) %>">tüm yıllar</a><% } %></p>
+          <%# Şerit: aynı anda YIL_GORUNEN yıl (düğüm = şerit / YIL_GORUNEN), fazlası kayar. Kap rtl: JS'siz de en yeni yıl sağda açılır;
+              ray (yıllar + kiriş çizimi) ltr ve bütün yılların genişliğinde, kiriş kayan içerikle kesintisiz uzar. Çubuk ölçeği tüm yıllar. %>
+          <div class="ks-serit ks-serit-yil<%= kayarSinif(kr.birim, G.YIL_GORUNEN, G.YIL_GORUNEN_DAR) %>" data-ks-serit style="--yil-n: <%= kr.birim %>; --yil-g: <%= G.YIL_GORUNEN %>; --yil-g-dar: <%= G.YIL_GORUNEN_DAR %>">
+          <button class="ks-serit-ok" type="button" data-ks-serit-ok="-1" aria-label="Önceki yıllar"><%- include('parca/ok', { yon: 'sol' }) %></button>
+          <div class="ks-cerceve ks-serit-kap" data-ks-serit-kap>
+          <div class="ks-ray">
+          <ol class="ks-yillar" aria-labelledby="ks-yil-ad">
+            <% kr.dugumler.forEach((d, i) => {
+                 // Tek yıl: ?yil=. Seçiliye tıklamak süzgeci kaldırır (adresle verilmiş yıl aralığını da).
+                 const hedef = d.secili ? { yil: '', yil_min: '', yil_max: '' } : { yil: String(d.ilk), yil_min: '', yil_max: '' };
+                 const etiket = d.ad + (d.n ? ': ' + d.n + ' çalışma' : '') + (d.secili ? ' (seçili; süzgeci kaldır)' : d.icerir ? ' (seçili aralıkta)' : ''); %>
+            <li style="--h: <%= d.n ? +Math.max(0.04, d.n / kr.enCok).toFixed(3) : 0 %>; --i: <%= i %>">
+              <% if (d.n !== 0) { %><a class="ks-dugum<%= d.icerir ? ' icerir' : '' %>" href="<%= adres(hedef) %>"<% if (d.secili) { %> aria-current="true"<% } %> aria-label="<%= etiket %>"><% } else { %><span class="ks-dugum bos" aria-label="<%= d.ad %>: kayıtlı çalışma yok" role="img"><% } %>
+                <span class="ks-adet" aria-hidden="true"><%= d.n || '' %></span><span class="ks-cubuk" aria-hidden="true"></span><span class="ks-yil-ad" aria-hidden="true"><span class="ks-yuzyil"><%= d.yuzyil %></span><%= d.kalan %></span>
+              <%- d.n !== 0 ? '</a>' : '</span>' %>
+            </li>
+            <% }) %>
+          </ol>
+          <svg class="ks-kiris" viewBox="0 0 <%= kr.birim * 10 %> 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="<%= kr.yol %>"/></svg>
+          </div>
+          </div>
+          <button class="ks-serit-ok" type="button" data-ks-serit-ok="1" aria-label="Sonraki yıllar"><%- include('parca/ok', { yon: 'sag' }) %></button>
+          </div>
+        </div>
         <% } %>
-      </ul>
-      <div class="suzgec-alanlar">
-        <div class="alan">
-          <label for="s-sehir">Şehir</label>
-          <select id="s-sehir" name="sehir">
-            <option value="">Tüm şehirler</option>
-            <% for (const s of sehirler) { %><option<% if (s === filtre.sehir) { %> selected<% } %>><%= s %></option><% } %>
-          </select>
-        </div>
-        <div class="alan">
-          <label for="s-yil">Yıl</label>
-          <select id="s-yil" name="yil">
-            <option value="">Tüm yıllar</option>
-            <% for (const y of yillar) { %><option<% if (String(y) === filtre.yil) { %> selected<% } %>><%= y %></option><% } %>
-          </select>
-        </div>
-        <div class="alan alan-ara">
-          <label for="s-q">Ara</label>
-          <input id="s-q" type="search" name="q" value="<%= filtre.q %>" placeholder="Müşteri ya da etkinlik adı">
-        </div>
-        <button class="btn btn-1" type="submit">Filtrele <span class="ok" aria-hidden="true"><%- include('parca/ok', { yon: 'sag' }) %></span></button>
-      </div>
-      <% if (suzgecli) { %><a class="bag-ok" href="/calismalar<%= liste ? '?gorunum=liste' : '' %>#suzgec">Filtreleri temizle <span class="ok" aria-hidden="true"><%- include('parca/ok', { yon: 'sol' }) %></span></a><% } %>
-        </div>
-      </details>
-      <div class="suzgec-alt">
-        <p class="gorunum">
-          <a href="<%= adres({ gorunum: '' }) %>"<% if (!liste) { %> aria-current="true"<% } %>>Izgara</a>
-          <span aria-hidden="true">|</span>
-          <a href="<%= adres({ gorunum: 'liste' }) %>"<% if (liste) { %> aria-current="true"<% } %>>Liste</a>
-        </p>
-      </div>
-    </form>
 
+        <div class="ks-alanlar">
+          <div class="ks-il">
+            <label class="ks-etiket" for="s-sehir">İl</label>
+            <div class="ks-secim">
+              <span class="ks-deger" aria-hidden="true"><%= seciliIl || 'Tüm iller' %></span>
+              <svg class="ks-isaret" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg>
+              <select id="s-sehir" name="sehir">
+                <option value="">Tüm iller</option>
+                <% for (const s of sehirler) { %><option<% if (s === filtre.sehir) { %> selected<% } %>><%= s %></option><% } %>
+              </select>
+            </div>
+          </div>
+          <div class="ks-ara">
+            <label class="ks-etiket" for="s-q">Ara</label>
+            <%# Sağda kutusuz küçük "Ara" metin düğmesi: Filtrele JS varken gizli olduğundan telefonda Enter dışında yol bu (JS yoksa o görünür, bu gizli) %>
+            <div class="ara-satir">
+              <input id="s-q" type="search" name="q" value="<%= filtre.q %>" placeholder="Müşteri ya da etkinlik">
+              <button class="ara-dugme" type="submit">Ara</button>
+            </div>
+          </div>
+          <%# JS varken il değişince form kendiliğinden gider, Ara'da Enter yeter: düğme gizlenir (site.js suzgec). JS yoksa görünür. %>
+          <button class="btn btn-1 suzgec-gonder" type="submit">Filtrele</button>
+        </div>
+        </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="sonuc-ust" data-sonuc-ust>
+      <p class="sonuc-ozet"><% if (suzgecOzeti) { %><%= suzgecOzeti %> · <b><%= toplam %></b> sonuç<% } else { %><b><%= toplam %></b> çalışma · yeniden eskiye<% } %></p>
+      <p class="gorunum">
+        <a href="<%= adres({ gorunum: '' }) %>"<% if (!liste) { %> aria-current="true"<% } %>>Izgara</a>
+        <a href="<%= adres({ gorunum: 'liste' }) %>"<% if (liste) { %> aria-current="true"<% } %>>Liste</a>
+      </p>
+    </div>
+
+    <%# Sonuç gövdesi (kartlar + sayfalama): yerinde güncellemede yalnız bu bölge değişir; bekleme/gelme geçişi burada (calismalar.css .sonuc-govde) %>
+    <div class="sonuc-govde" data-sonuc-govde>
     <% if (!projeler.length) { %>
       <div class="bos-sonuc">
         <h2>Bu filtreyle çalışma bulunamadı.</h2>
-        <a class="bag-ok" href="/calismalar#suzgec">Filtreleri temizle <span class="ok" aria-hidden="true"><%- include('parca/ok', { yon: 'sol' }) %></span></a>
+        <a class="bag-ok" href="<%= temizAdres %>" data-bos-temizle aria-label="Filtreleri temizle ve tüm çalışmaları göster">Filtreleri temizle</a>
       </div>
+      <% if (typeof sonCalismalar !== 'undefined' && sonCalismalar.length) { %>
+        <h2 class="bos-alt-baslik">Son çalışmalar</h2>
+        <ul class="izgara izgara-benzer bos-son">
+          <% for (const p of sonCalismalar) { %><li><%- include('parca/kart', { p, olcu: '(min-width: 1839px) 402px, (min-width: 900px) 22vw, 46vw' }) %></li><% } %>
+        </ul>
+      <% } %>
     <% } else if (liste) { %>
       <table class="liste-tablo">
         <caption class="gizli">Çalışmalar listesi</caption>
@@ -89,7 +190,7 @@
               <td class="lt-ek"><%= p.etkinlik && p.etkinlik !== p.sehir ? p.etkinlik : '' %></td>
               <td class="lt-ek"><%= p.sehir || '' %></td>
               <td class="lt-ek"><%= p.yil || '' %></td>
-              <td class="lt-tur"><%= turAdlari[p.tur] || '' %></td>
+              <td class="lt-tur"><%= turAdi(p.tur) %></td>
             </tr>
           <% } %>
         </tbody>
@@ -100,15 +201,27 @@
       </ul>
     <% } %>
 
-    <% if (sayfaSayisi > 1) { %>
-      <nav class="sayfalama" aria-label="Sayfalar">
-        <% if (sayfa > 1) { %><a href="<%= adres({ sayfa: sayfa - 1 }) %>"><span aria-hidden="true"><%- include('parca/ok', { yon: 'sol' }) %></span> Önceki</a><% } else { %><span class="pasif" aria-disabled="true"><span aria-hidden="true"><%- include('parca/ok', { yon: 'sol' }) %></span> Önceki</span><% } %>
-        <span class="sayfa-no">Sayfa <%= sayfa %> / <%= sayfaSayisi %></span>
-        <% if (sayfa < sayfaSayisi) { %><a href="<%= adres({ sayfa: sayfa + 1 }) %>">Sonraki <span aria-hidden="true"><%- include('parca/ok', { yon: 'sag' }) %></span></a><% } else { %><span class="pasif" aria-disabled="true">Sonraki <span aria-hidden="true"><%- include('parca/ok', { yon: 'sag' }) %></span></span><% } %>
+    <% if (sayfaSayisi > 1) {
+      // ← 01 02 03 04 → : 7 sayfaya kadar hepsi. Fazlasında hep 7 yer (01 … 04 05 06 … 09); "…" en az iki sayfanın yerine geçer (null).
+      const aralik = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+      const gorunen = sayfaSayisi <= 7 ? aralik(1, sayfaSayisi)
+        : sayfa <= 4 ? [...aralik(1, 5), null, sayfaSayisi]
+        : sayfa >= sayfaSayisi - 3 ? [1, null, ...aralik(sayfaSayisi - 4, sayfaSayisi)]
+        : [1, null, ...aralik(sayfa - 1, sayfa + 1), null, sayfaSayisi];
+      const iki = (n) => String(n).padStart(2, '0');
+    %>
+      <nav class="sayfalama<%= gorunen.length > 5 ? ' uzun' : '' %>" aria-label="Sayfalar">
+        <% if (sayfa > 1) { %><a href="<%= adres({ sayfa: sayfa - 1 }) %>" rel="prev" aria-label="Önceki sayfa"><span aria-hidden="true"><%- include('parca/ok', { yon: 'sol' }) %></span></a><% } else { %><span class="pasif" aria-hidden="true"><%- include('parca/ok', { yon: 'sol' }) %></span><% } %>
+        <% gorunen.forEach((n) => { %>
+          <% if (n === null) { %><span class="pasif" aria-hidden="true">…</span><% } else if (n === sayfa) { %><a href="<%= adres({ sayfa: n }) %>" aria-current="page" aria-label="Sayfa <%= n %>"><%= iki(n) %></a><% } else { %><a href="<%= adres({ sayfa: n }) %>" aria-label="Sayfa <%= n %>"><%= iki(n) %></a><% } %>
+        <% }) %>
+        <% if (sayfa < sayfaSayisi) { %><a href="<%= adres({ sayfa: sayfa + 1 }) %>" rel="next" aria-label="Sonraki sayfa"><span aria-hidden="true"><%- include('parca/ok', { yon: 'sag' }) %></span></a><% } else { %><span class="pasif" aria-hidden="true"><%- include('parca/ok', { yon: 'sag' }) %></span><% } %>
       </nav>
     <% } %>
+    </div>
   </div>
 </section>
 
+<script src="<%= (typeof varlik === 'function' ? varlik : (y) => y)('/js/calismalar-yerinde.js') %>" defer></script>
 <%- include('parca/cagri') %>
 <%- include('parca/son') %>

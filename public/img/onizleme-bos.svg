@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-label="Fotoğraf henüz seçilmedi">
+  <!-- Yönetim önizlemesinde fotoğrafı olmayan çalışmanın yer tutucusu (lib/gorsel-url.js). Renkler site.css paletinden: alu, gri-acik, gri. -->
+  <rect width="1200" height="900" fill="#E9EBEE"/>
+  <g fill="none" stroke="#AEB4BC" stroke-width="10" stroke-linejoin="round">
+    <path d="M420 560H780M420 340H780M420 340V560M780 340V560M420 560L475 340L530 560L585 340L640 560L695 340L750 560"/>
+  </g>
+  <text x="600" y="660" fill="#555C66" font-family="Barlow, Arial, sans-serif" font-size="44" font-weight="600" text-anchor="middle">Fotoğraf seçilmedi</text>
+</svg>

@@ -1,108 +1,212 @@
+<% const varlikAdres = typeof varlik === 'function' ? varlik : (y) => y; -%>
 <%- include('parca/bas', {
   aciklama: 'Etkinliğiniz için proje bazlı alüminyum truss kiralama teklifi isteyin. Fuar, stand, kongre, konser ve tanıtım kurulumları.',
 }) %>
+<%# [planlayici] plan çizimi ve plan kartı stilleri; sayfanın kendi stilleri teklif.css %><link rel="stylesheet" href="<%= varlikAdres('/css/planla.css') %>">
+<link rel="stylesheet" href="<%= varlikAdres('/css/teklif.css') %>">
 <%
   const d = deger || {};
   const h = hatalar || {};
-  const b = new Date();
-  const bugun = b.getFullYear() + '-' + String(b.getMonth() + 1).padStart(2, '0') + '-' + String(b.getDate()).padStart(2, '0');
-  // Alan hataları (genel hata hariç) ve hatalı alana eklenecek nitelikler
-  const alanHatalari = Object.entries(h).filter(([ad]) => ad !== 'genel');
+  // Bugünün tarihi (YYYY-AA-GG), İstanbul takvimine göre (sunucu UTC'de çalışsa da): tarih alanında geçmiş gün seçilmesin
+  const bugun = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
+  // Alanlar form sırasıyla: [ad, adım]
+  const ALANLAR = [
+    ['etkinlik_turu', 0], ['sehir', 0], ['tarih', 0], ['gun_sayisi', 0],
+    ['metretul', 1], ['mesaj', 1],
+    ['ad_soyad', 2], ['firma', 2], ['telefon', 2], ['eposta', 2], ['kvkk', 2],
+  ];
+  const ilkHatali = ALANLAR.find(([ad]) => h[ad]);
+  // Hata sonrası açılacak adım: ilk hatalı alanın adımı; yalnız genel hata (hız sınırı) varsa gönderim adımı
+  const ilkAdim = ilkHatali ? ilkHatali[1] : (h.genel ? 2 : 0);
   const hataNit = (ad) => h[ad] ? ` aria-invalid="true" aria-describedby="${ad}-hata"` : '';
-  const sec = (ad, v) => (d[ad] === v ? ' selected' : '');
   const isaret = (ad) => (d[ad] === 'on' ? ' checked' : '');
+  // Bir alanın altındaki hata satırı
+  const hataSatiri = (ad) => h[ad] ? `<p class="alan-hata" id="${ad}-hata" aria-live="polite">${kac(h[ad])}</p>` : '';
+  const hataSinif = (ad) => (h[ad] ? ' hatali' : '');
+
+  // [planlayici] Planlayıcıdan gelindiyse (routes/planla.js res.locals.plan): ilk açılışta metretül, gün ve mesaj plandan dolar
+  const plan = locals.plan || null;
+  const refIs = locals.refIs || null;
+  const PH = locals.planlaHesap;
+  if (plan && PH && locals.planIlkDolum) {
+    if (!d.metretul) d.metretul = plan.metretulTam;
+    if (plan.gun && (!d.gun_sayisi || d.gun_sayisi === 1)) d.gun_sayisi = plan.gun;
+    if (!d.mesaj) d.mesaj = 'Planlayıcıdaki planım (No. ' + plan.id + '): ' + plan.ozet + '.'
+      + (!plan.boyTanimsiz && plan.parcalar.length ? ' Parçalar: ' + PH.parcaYazi(plan.parcalar) + '.' : '');
+  }
+  const mm = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
+  // Planlayıcının dört kalıbı varsayılan ölçüleriyle: metretül bilinmiyorsa yakın olanı seçilir (plan varken gösterilmez)
+  const onayarlar = (locals.planlayiciAcik && PH && !plan) ? ['kale', 'cerceve', 'sahne', 'duz'].map((k) => {
+    const hs = PH.hesapla(k, {}, {});
+    return {
+      ad: PH.KALIPLAR[k].ad, olcu: PH.KALIPLAR[k].olculer.map((a) => mm(hs.olculer[a])).join(' × ') + ' m',
+      metre: Math.ceil(hs.metretul - 1e-9), svg: PH.svgCiz(hs, { baslik: false, genislik: 200, yukseklik: 110, kenar: 14 }),
+    };
+  }) : [];
+
+  // Canlı özetin ("Talebiniz") sunucudaki ilk hâli; tarayıcıda public/js/teklif.js aynı biçimde günceller
+  const gecerliTarih = /^\d{4}-\d{2}-\d{2}$/.test(d.tarih || '') && uzunTarih(d.tarih);
+  const fis = [
+    ['etkinlik', 'Etkinlik', turler.includes(d.etkinlik_turu) ? d.etkinlik_turu : ''],
+    ['sehir', 'Şehir', d.sehir || ''],
+    ['tarih', 'Kurulum', gecerliTarih ? uzunTarih(d.tarih) : ''],
+    ['sure', 'Süre', d.gun_sayisi ? d.gun_sayisi + ' gün' : ''],
+    ['metretul', 'Metretül', d.metretul ? d.metretul + ' metretül' : 'Biz hesaplarız'],
+    // Özet kutunun gerçek durumunu gösterir (kutu ilk açılışta işaretli gelir: "İstiyorum")
+    ['kurulum', 'Teknik ekip', d.kurulum === 'on' ? 'İstiyorum' : 'İstemiyorum'],
+    ['iletisim', 'İletişim', [d.ad_soyad, d.telefon].filter(Boolean).join(', ')],
+  ];
+  const turFotolar = locals.turFoto || {};
+  const kunye = (p) => [p.musteri, p.etkinlik].filter(Boolean).join(', ');
+  const seciliFoto = (!plan && !refIs) ? turFotolar[d.etkinlik_turu] : null;
+  // Fotoğrafı olmayan döşemede uydurma görsel yerine planlayıcının truss çizimi (ölçü yazıları CSS'te gizli)
+  const turCizimi = (t) => PH ? PH.svgCiz(PH.hesapla(t.startsWith('Düğün') ? 'kale' : 'cerceve', {}, {}), { baslik: false, genislik: 240, yukseklik: 150, kenar: 18 }) : '';
 %>
-<%# Bir alanın altındaki hata satırı %>
-<% const hataSatiri = (ad) => h[ad] ? `<p class="alan-hata" id="${ad}-hata">${String(h[ad]).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</p>` : ''; %>
 
-<section class="levha z-alu teklif">
+<section class="tkf z-alu" data-teklif data-ilk-adim="<%= ilkAdim %>"<%- Object.keys(h).length ? ' data-hatali-gonderim' : '' %><%- plan ? ' data-planli' : '' %>>
   <div class="ic">
-    <h1>Teklif isteyin</h1>
-    <p class="giris">Fiyatlandırmamız proje bazlıdır. Bilgileri gönderin, sizinle iletişime geçelim.</p>
-    <% if (typeof ornek !== 'undefined' && ornek) { %>
-      <p class="ornek-satir">Örnek gösterdiğiniz iş: <%= ornek.musteri %><% if (ornek.etkinlik) { %> — <%= ornek.etkinlik %><% } %></p>
-    <% } %>
+    <div class="tkf-duzen">
+      <div class="tkf-bas">
+        <div>
+          <h1>Teklif isteyin</h1>
+          <p class="tkf-giris">Fiyatlandırmamız proje bazlıdır.</p>
+        </div>
+        <nav class="tkf-adimlar" aria-label="Form adımları">
+          <ol>
+            <% for (const [i, id, ad] of [[0, 'adim-etkinlik', 'Etkinlik'], [1, 'adim-olcu', 'Ölçü'], [2, 'adim-iletisim', 'İletişim']]) { %>
+              <li><a href="#<%= id %>" data-adim-git="<%= i %>"><span class="tkf-no" aria-hidden="true"><%= i + 1 %></span><span class="tkf-ad"><%= ad %></span><span class="gizli tkf-adim-hata" hidden>, hata var</span></a></li>
+            <% } %>
+          </ol>
+          <span class="tkf-kiris" aria-hidden="true"><span></span></span>
+        </nav>
+      </div>
 
-    <div class="teklif-duzen">
-      <div class="teklif-ana">
-        <% if (Object.keys(h).length) { %>
-          <%# Görsel özet kutusu yok; yalnız ekran okuyucuya tek cümle. Hatalar alanların altında. %>
-          <p class="gizli" role="alert"><% if (alanHatalari.length) { %>Formda <%= alanHatalari.length %> alan düzeltilmeli.<% } %><% if (h.genel) { %> <%= h.genel %><% if (typeof aramaLinki !== 'undefined' && aramaLinki) { %> <%= firma.telefon %><% } %><% } %></p>
-          <% if (h.genel) { %><p class="alan-hata genel-hata" id="genel-hata" tabindex="-1"><span><%= h.genel %><% if (typeof aramaLinki !== 'undefined' && aramaLinki) { %> <a class="satir-tel" href="tel:<%= firma.telefonLink %>"><%= firma.telefon %></a><% } %></span></p><% } %>
-        <% } %>
+      <div class="tkf-ana">
+        <% if (h.genel) { %><p class="alan-hata genel-hata" id="genel-hata" role="alert" tabindex="-1"><span><%= h.genel %><% if (typeof aramaLinki !== 'undefined' && aramaLinki) { %> <a class="satir-tel" href="tel:<%= firma.telefonLink %>"><%= firma.telefon %></a><% } %></span></p><% } %>
 
-        <form class="teklif-form" method="post" action="/teklif"<%- alanHatalari.length ? ' data-hatali' : '' %>>
-          <fieldset>
-            <legend><span class="fs-no" aria-hidden="true">1</span><span>Etkinlik</span></legend>
-            <div class="alan<%= h.etkinlik_turu ? ' hatali' : '' %>">
-              <label for="etkinlik_turu">Etkinlik türü</label>
-              <select id="etkinlik_turu" name="etkinlik_turu" required<%- hataNit('etkinlik_turu') %>>
-                <option value="">Seçin</option>
-                <% for (const t of turler) { %><option<%= sec('etkinlik_turu', t) %>><%= t %></option><% } %>
-              </select>
+        <p class="gizli" aria-live="polite" data-adim-duyuru></p>
+
+        <form class="tkf-form" method="post" action="/teklif">
+          <%# ---------- 1: Etkinlik ---------- %>
+          <fieldset class="tkf-adim" id="adim-etkinlik" data-adim="0" tabindex="-1">
+            <legend>Ne için kuruyoruz?</legend>
+            <div class="alan tkf-turler-alan<%= hataSinif('etkinlik_turu') %>" id="alan-etkinlik_turu" data-alan="etkinlik_turu" data-mesaj="Etkinlik türünü seçin.">
+              <div class="tkf-turler" role="radiogroup" aria-label="Etkinlik türü"<%- hataNit('etkinlik_turu') %>>
+                <% turler.forEach((t, i) => { const f = turFotolar[t]; %>
+                  <label class="tkf-tur<%= f ? '' : ' tkf-tur-yazili' %>"<% if (f) { %> data-foto="<%= gorselUrl(f, true) %>" data-kunye="<%= kunye(f) %>"<% } %>>
+                    <input type="radio" id="<%= i ? 'etkinlik_turu-' + (i + 1) : 'etkinlik_turu' %>" name="etkinlik_turu" value="<%= t %>"<%- d.etkinlik_turu === t ? ' checked' : '' %> required<%- i === 0 ? hataNit('etkinlik_turu') : '' %>>
+                    <span class="tkf-tur-gorsel<%= f ? '' : ' tk-cizim' %>" aria-hidden="true"><% if (f) { %><img src="<%= gorselUrl(f, true) %>" alt="" width="600" height="400" decoding="async"><% } else { %><%- turCizimi(t) %><% } %></span>
+                    <span class="tkf-tur-ad"><%= t %></span>
+                  </label>
+                <% }) %>
+              </div>
               <%- hataSatiri('etkinlik_turu') %>
             </div>
-            <div class="alan<%= h.sehir ? ' hatali' : '' %>">
-              <label for="sehir">Şehir</label>
-              <input id="sehir" name="sehir" value="<%= d.sehir || '' %>" required maxlength="60" autocomplete="address-level2" enterkeyhint="next"<%- hataNit('sehir') %>>
-              <%- hataSatiri('sehir') %>
-            </div>
-            <div class="alan<%= h.tarih ? ' hatali' : '' %>">
-              <label for="tarih">Kurulum tarihi</label>
-              <input id="tarih" type="date" name="tarih" value="<%= d.tarih || '' %>" min="<%= bugun %>" required<%- hataNit('tarih') %>>
-              <%- hataSatiri('tarih') %>
-            </div>
-            <div class="alan<%= h.gun_sayisi ? ' hatali' : '' %>">
-              <label for="gun_sayisi">Kaç gün?</label>
-              <input id="gun_sayisi" type="number" name="gun_sayisi" min="1" max="60" step="1" inputmode="numeric" enterkeyhint="next" value="<%= d.gun_sayisi || '' %>" required<%- hataNit('gun_sayisi') %>>
-              <%- hataSatiri('gun_sayisi') %>
+
+            <div class="tkf-satir tkf-satir-uc">
+              <div class="alan<%= hataSinif('sehir') %>" id="alan-sehir" data-alan="sehir" data-mesaj="Şehir girin.">
+                <label for="sehir">Şehir</label>
+                <input id="sehir" name="sehir" value="<%= d.sehir || '' %>" required minlength="2" maxlength="60" autocomplete="address-level2" enterkeyhint="next"<%- hataNit('sehir') %>>
+                <%- hataSatiri('sehir') %>
+              </div>
+              <div class="alan<%= hataSinif('tarih') %>" id="alan-tarih" data-alan="tarih" data-mesaj="Geçerli bir tarih seçin." data-mesaj-gecmis="Tarih bugünden önce olamaz.">
+                <label for="tarih">Kurulum tarihi</label>
+                <span class="tkf-tarih">
+                  <input id="tarih" type="date" name="tarih" value="<%= d.tarih || '' %>" min="<%= bugun %>" required<%- hataNit('tarih') %>>
+                  <span class="tkf-tarih-yazi" aria-hidden="true"></span>
+                </span>
+                <p class="tkf-uzaklik" data-tarih-uzak aria-live="polite"></p>
+                <%- hataSatiri('tarih') %>
+              </div>
+              <div class="alan<%= hataSinif('gun_sayisi') %>" id="alan-gun_sayisi" data-alan="gun_sayisi" data-mesaj="Gün sayısı 1–60 arası olmalı.">
+                <label for="gun_sayisi">Kaç gün?</label>
+                <span class="tkf-sayac">
+                  <button type="button" data-sayac="-1" aria-label="Bir gün azalt" hidden>−</button>
+                  <input id="gun_sayisi" type="number" name="gun_sayisi" min="1" max="60" step="1" inputmode="numeric" enterkeyhint="next" value="<%= d.gun_sayisi || '' %>" required<%- hataNit('gun_sayisi') %>>
+                  <button type="button" data-sayac="1" aria-label="Bir gün artır" hidden>+</button>
+                </span>
+                <%- hataSatiri('gun_sayisi') %>
+              </div>
             </div>
           </fieldset>
 
-          <fieldset>
-            <legend><span class="fs-no" aria-hidden="true">2</span><span>Ölçü</span></legend>
-            <div class="alan<%= h.metretul ? ' hatali' : '' %>">
-              <label for="metretul">Yaklaşık metretül (isteğe bağlı)</label>
-              <input id="metretul" type="number" name="metretul" min="1" max="5000" step="1" inputmode="numeric" enterkeyhint="next" value="<%= d.metretul || '' %>" aria-describedby="metretul-yardim<%= h.metretul ? ' metretul-hata' : '' %>"<%- h.metretul ? ' aria-invalid="true"' : '' %>>
-              <p class="yardim" id="metretul-yardim">Bilmiyorsanız boş bırakın; ölçüye göre biz hesaplarız.</p>
-              <%- hataSatiri('metretul') %>
-            </div>
-            <div class="alan alan-onay">
-              <input id="kurulum" type="checkbox" name="kurulum" value="on"<%= isaret('kurulum') %>>
-              <label for="kurulum">Teknik ekip desteği istiyorum</label>
-            </div>
-            <div class="alan<%= h.mesaj ? ' hatali' : '' %>">
-              <label for="mesaj">Eklemek istedikleriniz (isteğe bağlı)</label>
-              <textarea id="mesaj" name="mesaj" rows="5" maxlength="2000"<%- hataNit('mesaj') %>><%= d.mesaj || '' %></textarea>
-              <%- hataSatiri('mesaj') %>
+          <%# ---------- 2: Ölçü ---------- %>
+          <fieldset class="tkf-adim" id="adim-olcu" data-adim="1" tabindex="-1">
+            <legend>Ne kadar truss gerekiyor?</legend>
+            <div class="tkf-olcu">
+              <div>
+                <div class="alan tkf-metre<%= hataSinif('metretul') %>" id="alan-metretul" data-alan="metretul" data-mesaj="Metretül 1–5000 arası olmalı.">
+                  <label for="metretul">Yaklaşık metretül (isteğe bağlı)</label>
+                  <span class="tkf-metre-kap">
+                    <input id="metretul" type="number" name="metretul" min="1" max="5000" step="1" inputmode="numeric" enterkeyhint="next" value="<%= d.metretul || '' %>" aria-describedby="metretul-yardim<%= h.metretul ? ' metretul-hata' : '' %>"<%- h.metretul ? ' aria-invalid="true"' : '' %>>
+                    <span aria-hidden="true">metretül</span>
+                  </span>
+                  <p class="yardim" id="metretul-yardim">Bilmiyorsanız boş bırakın; ölçüye göre biz hesaplarız.</p>
+                  <%- hataSatiri('metretul') %>
+                </div>
+                <button type="button" class="tkf-bilmiyorum" data-bilmiyorum aria-pressed="false" hidden>Bilmiyorum, siz hesaplayın</button>
+                <% if (onayarlar.length) { %>
+                  <div class="tkf-onayarlar" role="group" aria-labelledby="tkf-onayar-baslik" hidden>
+                    <p id="tkf-onayar-baslik">Ya da yakın bir ölçü seçin</p>
+                    <div>
+                      <% for (const o of onayarlar) { %>
+                        <button type="button" data-metretul="<%= o.metre %>" aria-pressed="false">
+                          <span class="tkf-onayar-cizim tk-cizim" aria-hidden="true"><%- o.svg %></span>
+                          <span class="tkf-onayar-ad"><%= o.ad %><small><%= o.olcu %></small></span>
+                          <span class="tkf-onayar-m"><%= o.metre %> m</span>
+                        </button>
+                      <% } %>
+                    </div>
+                  </div>
+                <% } %>
+                <% if (locals.planlayiciAcik && !plan) { %>
+                  <p class="tkf-planlayici"><a href="/planla">Planlayıcıda kendi ölçünüzle hesaplayın</a> <span>Plan bu forma eklenir.</span></p>
+                <% } %>
+              </div>
+              <div>
+                <div class="alan alan-onay tkf-ekip">
+                  <input id="kurulum" type="checkbox" name="kurulum" value="on"<%= isaret('kurulum') %>>
+                  <label for="kurulum">Teknik ekip desteği istiyorum</label>
+                </div>
+                <div class="alan<%= hataSinif('mesaj') %>" id="alan-mesaj" data-alan="mesaj" data-mesaj="Mesaj en fazla 2000 karakter.">
+                  <label for="mesaj">Eklemek istedikleriniz (isteğe bağlı)</label>
+                  <textarea id="mesaj" name="mesaj" rows="6" maxlength="2000"<%- hataNit('mesaj') %>><%= d.mesaj || '' %></textarea>
+                  <%- hataSatiri('mesaj') %>
+                </div>
+              </div>
             </div>
           </fieldset>
 
-          <fieldset>
-            <legend><span class="fs-no" aria-hidden="true">3</span><span>İletişim</span></legend>
-            <div class="alan<%= h.ad_soyad ? ' hatali' : '' %>">
-              <label for="ad_soyad">Ad soyad</label>
-              <input id="ad_soyad" name="ad_soyad" value="<%= d.ad_soyad || '' %>" autocomplete="name" enterkeyhint="next" required maxlength="80"<%- hataNit('ad_soyad') %>>
-              <%- hataSatiri('ad_soyad') %>
+          <%# ---------- 3: İletişim ---------- %>
+          <fieldset class="tkf-adim" id="adim-iletisim" data-adim="2" tabindex="-1">
+            <legend>Size nasıl ulaşalım?</legend>
+            <%# Telefonda özet kolonu yok: göndermeden önce seçimler tek satırda %>
+            <p class="tkf-mini" data-mini></p>
+            <div class="tkf-satir tkf-satir-iki">
+              <div class="alan<%= hataSinif('ad_soyad') %>" id="alan-ad_soyad" data-alan="ad_soyad" data-mesaj="Ad soyad 3–80 karakter olmalı.">
+                <label for="ad_soyad">Ad soyad</label>
+                <input id="ad_soyad" name="ad_soyad" value="<%= d.ad_soyad || '' %>" autocomplete="name" enterkeyhint="next" required minlength="3" maxlength="80"<%- hataNit('ad_soyad') %>>
+                <%- hataSatiri('ad_soyad') %>
+              </div>
+              <div class="alan<%= hataSinif('firma') %>" id="alan-firma" data-alan="firma" data-mesaj="Firma adı en fazla 100 karakter.">
+                <label for="firma">Firma (isteğe bağlı)</label>
+                <input id="firma" name="firma" value="<%= d.firma || '' %>" autocomplete="organization" enterkeyhint="next" maxlength="100"<%- hataNit('firma') %>>
+                <%- hataSatiri('firma') %>
+              </div>
+              <div class="alan<%= hataSinif('telefon') %>" id="alan-telefon" data-alan="telefon" data-mesaj="Geçerli bir telefon numarası girin (ör. 0532 123 45 67).">
+                <label for="telefon">Telefon</label>
+                <input id="telefon" type="tel" name="telefon" value="<%= d.telefon || '' %>" autocomplete="tel" inputmode="tel" enterkeyhint="next" required data-kural="<%= locals.telefonKurali || '' %>"<% if (typeof telefonDeseni !== 'undefined') { %> pattern="<%= telefonDeseni %>" title="Geçerli bir telefon numarası girin (ör. 0532 123 45 67)."<% } %><%- hataNit('telefon') %>>
+                <%- hataSatiri('telefon') %>
+              </div>
+              <div class="alan<%= hataSinif('eposta') %>" id="alan-eposta" data-alan="eposta" data-mesaj="Geçerli bir e-posta adresi girin.">
+                <label for="eposta">E-posta</label>
+                <input id="eposta" type="email" name="eposta" value="<%= d.eposta || '' %>" autocomplete="email" inputmode="email" enterkeyhint="send" required<%- hataNit('eposta') %>>
+                <%- hataSatiri('eposta') %>
+              </div>
             </div>
-            <div class="alan<%= h.firma ? ' hatali' : '' %>">
-              <label for="firma">Firma (isteğe bağlı)</label>
-              <input id="firma" name="firma" value="<%= d.firma || '' %>" autocomplete="organization" enterkeyhint="next" maxlength="100"<%- hataNit('firma') %>>
-              <%- hataSatiri('firma') %>
-            </div>
-            <div class="alan<%= h.telefon ? ' hatali' : '' %>">
-              <label for="telefon">Telefon</label>
-              <input id="telefon" type="tel" name="telefon" value="<%= d.telefon || '' %>" autocomplete="tel" inputmode="tel" enterkeyhint="next" required<% if (typeof telefonDeseni !== 'undefined') { %> pattern="<%= telefonDeseni %>" title="Geçerli bir telefon numarası girin (ör. 0532 123 45 67)."<% } %><%- hataNit('telefon') %>>
-              <%- hataSatiri('telefon') %>
-            </div>
-            <div class="alan<%= h.eposta ? ' hatali' : '' %>">
-              <label for="eposta">E-posta</label>
-              <input id="eposta" type="email" name="eposta" value="<%= d.eposta || '' %>" autocomplete="email" inputmode="email" enterkeyhint="send" required<%- hataNit('eposta') %>>
-              <%- hataSatiri('eposta') %>
-            </div>
-            <div class="alan alan-onay<%= h.kvkk ? ' hatali' : '' %>">
+            <div class="alan alan-onay<%= hataSinif('kvkk') %>" id="alan-kvkk" data-alan="kvkk" data-mesaj="Devam etmek için aydınlatma metnini onaylayın.">
               <input id="kvkk" type="checkbox" name="kvkk" value="on" required<%= isaret('kvkk') %><%- hataNit('kvkk') %>>
-              <label for="kvkk"><a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum, kişisel verilerimin teklif hazırlanması amacıyla işlenmesini kabul ediyorum.</label>
+              <label for="kvkk"><a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni<span class="gizli"> (yeni sekmede açılır)</span></a>'ni okudum, kişisel verilerimin teklif hazırlanması amacıyla işlenmesini kabul ediyorum.</label>
               <%- hataSatiri('kvkk') %>
             </div>
           </fieldset>
@@ -113,16 +217,91 @@
             <input id="web_sitesi" name="web_sitesi" tabindex="-1" autocomplete="off">
           </div>
 
-          <button class="btn btn-1 gonder" type="submit">Teklif isteğini gönder <span class="ok" aria-hidden="true"><%- include('parca/ok', { yon: 'sag' }) %></span></button>
+          <%# [planlayici] Plan kimliği teklif kaydına bağlanır (lib/planlayici.js teklifeBagla) %>
+          <% if (plan) { %><input type="hidden" name="plan_id" value="<%= plan.id %>"><% } %>
+          <%# Hata sonrası yeniden çizimde örnek iş kartı kaybolmasın %>
+          <% if (refIs) { %><input type="hidden" name="ref_id" value="<%= refIs.id %>"><% } %>
+
+          <div class="tkf-eylem">
+            <a class="tkf-ara" href="tel:<%= firma.telefonLink %>">Ara</a>
+            <button type="button" class="btn btn-2 tkf-geri" hidden>Geri</button>
+            <button type="button" class="btn btn-1 tkf-ileri" hidden>Devam</button>
+            <button class="btn btn-1 gonder" type="submit">Teklif isteğini gönder</button>
+          </div>
         </form>
+
+        <section class="tkf-surec" aria-labelledby="tkf-surec-baslik">
+          <h2 class="goruldu" id="tkf-surec-baslik">Ne olur?</h2>
+          <ol>
+            <li><strong>Gönderirsiniz</strong><span>Formdaki bilgiler<%= plan ? ' ve planınız' : '' %> bize ulaşır.</span></li>
+            <li><strong>Ölçüyü kontrol ederiz</strong><span>Gerekirse kurulum yeri için sizi ararız.</span></li>
+            <li><strong>Teklif gelir</strong><span>Telefonla ya da e-postayla iletiriz.</span></li>
+          </ol>
+        </section>
       </div>
 
-      <aside class="beyaz-kart teklif-yan">
-        <h2 class="h3">Aramayı mı tercih edersiniz?</h2>
-        <a class="yan-tel" href="tel:<%= firma.telefonLink %>"><%= firma.telefon %> <span aria-hidden="true"><%- include('parca/ok', { yon: 'capraz' }) %></span></a>
+      <%# Sağ kolon: plan / örnek iş kartı, canlı özet, arama. Telefonda kart formun üstünde, özet son adımda, arama en altta %>
+      <aside class="tkf-yan" aria-label="Talebinizin özeti ve iletişim">
+        <% if (plan) { %>
+          <section class="beyaz-kart tk-kart tk-ust tk-plan" aria-labelledby="tk-plan-baslik">
+            <div class="tk-cizim"><%- plan.svg %></div>
+            <div class="tkf-plan-yazi">
+              <p class="etiket" id="tk-plan-baslik">Planınız <span class="tkf-plan-no">No. <%= plan.id %></span></p>
+              <p class="tk-metretul"><%= mm(plan.metretul) %> <span>metretül</span></p>
+              <p class="tk-parca"><%= plan.kalipAdi %><%= plan.orta ? ' (orta kirişli)' : '' %><% if (PH) { %>: <%= PH.olcuListesi(plan.kalip, plan.tip).map((a) => PH.OLCU_ADI[a].toLowerCase() + ' ' + mm(plan.olculer[a]) + ' m').join(', ') %><% } %></p>
+              <% if (locals.planlayiciAcik) { %><a class="tk-bag" href="/planla?plan=<%= plan.id %>">Planı düzenle</a><% } %>
+            </div>
+            <% if ((plan.profil && plan.profil.ad) || (!plan.boyTanimsiz && plan.parcalar.length)) { %>
+              <details class="tkf-plan-ayrinti">
+                <summary>Profil ve parçalar</summary>
+                <dl>
+                  <% if (plan.profil && plan.profil.ad) { %><div><dt>Profil</dt><dd><%= plan.profil.ad %></dd></div><% } %>
+                  <% if (!plan.boyTanimsiz && plan.parcalar.length) { %><div><dt>Parçalar</dt><dd><%= PH.parcaYazi(plan.parcalar) %></dd></div><% } %>
+                  <% if (plan.koseBlok) { %><div><dt>Köşe bloğu</dt><dd><%= plan.koseBlok %></dd></div><% } %>
+                  <% if (plan.ayakPlakasi) { %><div><dt>Ayak plakası</dt><dd><%= plan.ayakPlakasi %></dd></div><% } %>
+                </dl>
+              </details>
+            <% } %>
+          </section>
+        <% } else if (refIs) { %>
+          <section class="beyaz-kart tk-kart tk-ust tk-is" aria-labelledby="tk-is-baslik">
+            <% if (refIs.foto) { %>
+              <a class="tk-foto" href="/calismalar/<%= refIs.id %>" tabindex="-1" aria-hidden="true"><img src="<%= gorselUrl(refIs, true) %>" alt="" width="600" height="400" decoding="async"></a>
+            <% } %>
+            <div>
+              <p class="etiket" id="tk-is-baslik">Örnek gösterdiğiniz iş: <span class="gizli"><%= kunye(refIs) %></span></p>
+              <p class="tk-ad"><a href="/calismalar/<%= refIs.id %>"><%= refIs.musteri %></a></p>
+              <% const ek = [refIs.etkinlik !== refIs.sehir ? refIs.etkinlik : '', refIs.sehir, refIs.yil].filter(Boolean).join(', '); %>
+              <% if (ek) { %><p class="tk-parca"><%= ek %></p><% } %>
+            </div>
+          </section>
+        <% } %>
+
+        <section class="tkf-fis" aria-labelledby="tkf-fis-baslik">
+          <h2 class="goruldu" id="tkf-fis-baslik">Talebiniz</h2>
+          <% if (!plan && !refIs) { %>
+            <figure class="tkf-fis-foto" data-fis-foto<%- seciliFoto ? '' : ' hidden' %>>
+              <img data-fis-img alt=""<% if (seciliFoto) { %> src="<%= gorselUrl(seciliFoto, true) %>"<% } %> width="600" height="400" decoding="async">
+              <figcaption>İşlerimizden: <span data-fis-kunye><%= seciliFoto ? kunye(seciliFoto) : '' %></span></figcaption>
+            </figure>
+          <% } %>
+          <dl>
+            <% for (const [anahtar, yazi, v] of fis) { %>
+              <div><dt><%= yazi %></dt><dd data-ozet="<%= anahtar %>"<%- v ? '' : ' class="bos"' %>><%= v || '—' %></dd></div>
+            <% } %>
+          </dl>
+        </section>
+
+        <section class="tkf-arama" aria-labelledby="tkf-arama-baslik">
+          <h2 class="goruldu" id="tkf-arama-baslik">Aramayı mı tercih edersiniz?</h2>
+          <a class="yan-tel" href="tel:<%= firma.telefonLink %>"><%= firma.telefon %></a>
+          <% if (firma.eposta) { %><a class="yan-eposta" href="mailto:<%= firma.eposta %>"><%= firma.eposta %></a><% } %>
+        </section>
       </aside>
     </div>
   </div>
 </section>
+<%# Ertelenmeden yüklenir: adımlar ilk boyamadan önce kurulur (CSP: yalnız dosyadan betik) %>
+<script src="<%= varlikAdres('/js/teklif.js') %>"></script>
 
 <%- include('parca/son') %>

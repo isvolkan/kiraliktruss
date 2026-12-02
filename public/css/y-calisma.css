@@ -1,0 +1,103 @@
+/* Yönetim — Çalışmalar (A yönü). Liste (/yonetim/projeler): tek tablo, 56×42 fotoğraf, 52 px satır, yalnız tablo bölmesi kayar.
+   Ekle / düzenle (/yonetim/projeler/yeni, /:id/duzenle): stüdyo düzeni (y-onizleme.css) — solda form, sağda sitenin gerçek
+   kartı / sayfa üstü (ekrana sığar). Yeni renk yok. */
+
+/* ---------- Liste ---------- */
+.y-cal { display: flex; flex-direction: column; min-height: 0; background: var(--yuzey); }
+.y-cal-govde { flex: 1 1 auto; min-height: 0; }
+.y-cal-arac .y-ara input[type="search"] { border-radius: 2px 0 0 2px; }
+.y-ara .y-cal-yil { width: 72px; min-height: 28px; padding: 4px 8px; margin-left: -1px; border: 1px solid var(--cizgi); background: var(--yuzey); color: var(--yazi); font: 400 13px/18px var(--govde); }
+.y-ara .y-cal-yil:focus { outline: 2px solid var(--mavi-yazi); outline-offset: 0; border-color: var(--mavi-yazi); }
+.y-cal-tablo td, .y-cal-tablo tbody th { height: 52px; }
+.y-cal-tablo .y-cal-foto { width: 56px; padding-right: 0; }
+.y-cal-foto img, .y-cal-foto-yok { display: block; width: 56px; height: 42px; object-fit: cover; background: var(--gri-acik); }
+.y-cal-tablo .y-t-ana { width: 26%; }
+.y-cal-etkinlik { color: var(--gri); }
+.y-cal-sitede { font: 700 12px/16px var(--baslik); letter-spacing: .06em; text-transform: uppercase; color: var(--yazi); }
+.y-cal-no { color: var(--gri); }
+.y-cal-bos { padding: 24px 16px; color: var(--gri); }
+.y-cal-bos p { margin-bottom: 8px; }
+.y-cal-alt { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 16px; border-top: 1px solid var(--cizgi); }
+.y-cal-alt .sayfalama { padding: 0; border: 0; justify-content: flex-end; flex: 1; }
+@media (min-width: 1024px) { .y-cal { overflow: hidden; } }
+@media (max-width: 1023.98px) {
+  .y-cal-sekme { order: 3; width: 100%; }
+  .y-cal-arac { width: 100%; margin-left: 0; order: 4; }
+  .y-cal-arac .y-ara { flex: 1 1 100%; }
+  .y-ara .y-cal-yil { width: 84px; min-height: 44px; font-size: 16px; }
+  .y-cal-arac .btn { width: 100%; }
+}
+/* Telefon: fotoğraf solda; müşteri adının altında etkinlik (varsa), onun altında etiketsiz kısa satır (Şehir · Yıl · Tür) */
+@media (max-width: 719.98px) {
+  .y-cal-tablo tr { display: flex !important; flex-wrap: wrap; align-content: flex-start; align-items: baseline; gap: 0 8px; min-height: 63px; padding-left: 84px; }
+  .y-cal-tablo td, .y-cal-tablo tbody th { height: auto; } /* masaüstünün 52 px satırı telefonda her hücreye uygulanmaz */
+  .y-cal-tablo .y-cal-foto { position: absolute; left: 16px; top: 10px; }
+  .y-cal-tablo .y-t-ana { width: 100%; }
+  .y-cal-tablo td[data-etiket] { display: block; padding: 0; font-size: 14px; }
+  .y-cal-tablo td[data-etiket]::before { content: none; }
+  .y-cal-tablo td[data-etiket]:not(.y-cal-etkinlik) + td[data-etiket]::before { content: '·'; margin-right: 8px; }
+  .y-cal-tablo td.y-cal-etkinlik { flex-basis: 100%; }
+  .y-cal-tablo td.y-cal-yok { display: none; }
+  .y-cal-tablo td.y-cal-sitede:empty { display: none; }
+  .y-cal-tablo td.y-cal-no { display: none !important; }
+}
+
+/* ---------- Ekle / düzenle (stüdyo) ---------- */
+.y-cal-form .y-komuta-yol h1 { color: var(--yazi); }
+.y-cal-foto-sec { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: start; }
+.y-cal-foto-oniz { margin: 0; }
+.y-cal-foto-oniz img { display: block; width: 120px; height: 90px; object-fit: cover; background: var(--gri-acik); }
+.y-cal-foto-oniz figcaption { margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--gri); }
+.y-cal-foto-alan { margin: 0; }
+.y-cal-foto-alan input[type="file"] { width: 100%; padding: 6px; font-size: 13px; }
+.y-cal-tur { min-width: 0; margin: 0 0 12px; padding: 0; border: 0; }
+.y-cal-tur > legend { margin-bottom: 4px; padding: 0; }
+.y-cal-turler { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); color: var(--yazi); }
+.y-cal-turler label { min-height: 36px; }
+.yonetim-govde .y-cal-form .alan textarea { min-height: 96px; }
+.y-cal-sil-form { display: none; }
+@media (max-width: 1023.98px) {
+  .y-cal-turler label { min-height: 44px; }
+  .y-cal-foto-sec { grid-template-columns: 96px minmax(0, 1fr); }
+  .y-cal-foto-oniz img { width: 96px; height: 72px; }
+}
+
+/* Türler (/yonetim/turler): solda tür tablosu (ad ve sıra yerinde düzenlenir), sağda "Yeni tür" formu. Telefonda alt alta. Yeni renk yok. */
+.y-tur { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; padding: 16px; align-items: start; }
+.y-tur .y-panel-govde { padding: 16px; }
+.y-tur-tablo input { width: 100%; min-width: 0; }
+.y-tur-tablo td { vertical-align: top; padding-top: 6px; padding-bottom: 6px; }
+.y-tur-tablo .y-tur-sira, .y-tur-yeni .y-tur-sira { width: 96px; }
+.y-tur-tablo code, .y-tur-yeni code { font-size: 13px; color: var(--gri); }
+.y-tur-tablo .hatali input { border-color: var(--hata); }
+.y-tur-islem { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.y-tur-islem form { margin: 0; }
+.y-tur-not { font-size: 13px; color: var(--gri); }
+.y-tur-hata { margin-bottom: 16px; }
+.y-tur-yeni .y-form { max-width: 420px; }
+@media (max-width: 1023.98px) { .y-tur { grid-template-columns: minmax(0, 1fr); } }
+
+/* [coklu-foto] Galeri (çalışma formu): çoklu yükleme alanı ve mevcut fotoğraflar (kapak + galeri; Kapak yap / Sil). Yeni renk yok. */
+.y-cal-galeri-alan { margin: 12px 0 0; }
+.y-cal-galeri-alan input[type="file"] { width: 100%; padding: 6px; font-size: 13px; }
+.y-cal-galeri { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+.y-cal-galeri li { position: relative; min-width: 0; }
+.y-cal-galeri img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--gri-acik); }
+.y-cal-galeri-rozet { position: absolute; top: 4px; left: 4px; padding: 0 6px; font: 600 12px/20px var(--govde); background: var(--yazi); color: var(--yuzey); }
+.y-cal-galeri-dugmeler { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin-top: 2px; }
+.y-cal-galeri-dugmeler .y-metin-dugme { min-height: 32px; padding: 0; font-size: 13px; }
+.y-cal-galeri-form { display: none; }
+@media (max-width: 1023.98px) {
+  .y-cal-galeri { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .y-cal-galeri-dugmeler .y-metin-dugme { min-height: 44px; }
+}
+
+/* Çalışma formu: dosya alanları DOM'da metin alanlarından sonra gelir (yükleme sınırında metin kaybolmasın; lib/yonetim-yardim.js),
+   ekranda yine en üsttedir: ayar sütunu flex + order. Hata özeti hepsinden önce. */
+.y-cal-ayar { display: flex; flex-direction: column; }
+.y-cal-ayar > * { flex: none; }
+.y-cal-ayar > .hata-ozet { order: -2; }
+.y-cal-ayar > .y-cal-dosyalar { order: -1; }
+/* Seçilen dosyalar için istemci ön uyarısı (yonetim-calisma.js) */
+.y-yukle-uyari { margin: 6px 0 0; font-size: 13px; color: var(--hata); }
+.y-yukle-uyari:empty { display: none; }

@@ -1,14 +1,14 @@
+<%# Yönetimde olmayan adres (404): panel düzeni içinde sade bir açıklama ve üç yol. -%>
 <%- include('_ust') %>
-<div class="y-bas">
-  <div>
-    <p class="etiket">Hata 404</p>
-    <h1>Sayfa bulunamadı</h1>
-  </div>
+<div class="y-komuta">
+  <h1>Sayfa bulunamadı</h1>
 </div>
-<p class="giris">Aradığınız kayıt silinmiş ya da adres yanlış olabilir.</p>
-<div class="dugmeler">
-  <a class="btn btn-1" href="/yonetim">Panoya dön</a>
-  <a class="btn btn-2" href="/yonetim/projeler">Projeler</a>
-  <a class="btn btn-2" href="/yonetim/teklifler">Teklifler</a>
+<div class="y-alan y-mesaj-alan">
+  <p class="giris">Bu adreste bir sayfa yok. Açmak istediğiniz teklif ya da çalışma silinmiş, adres de yanlış yazılmış olabilir.</p>
+  <div class="dugmeler">
+    <a class="btn btn-1" href="/yonetim">Panoya dön</a>
+    <a class="btn btn-2" href="/yonetim/teklifler">Teklifler</a>
+    <a class="btn btn-2" href="/yonetim/projeler">Çalışmalar</a>
+  </div>
 </div>
 <%- include('_alt') %>

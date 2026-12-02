@@ -1,0 +1,39 @@
+<%# Vitrin çalışma seçicisi. Parametreler: alan (form alanı: secili | sabit), bicim ('sira': numaralı, sıralanabilir liste —
+    "Kendim seçerim"; 'cip': sırasız satırlar — otomatik modlarda "Her zaman gösterilsin"), yardim, bos (boş liste cümlesi),
+    satirlar (seçili çalışmalar, sıralı), dusen (silinmiş sayısı), sinir (en çok kaç tanesi görünür), modlar (hangi modlarda görünür).
+    Sıra satırı 44 px: tutamaç, küçük foto, ad, No.; satır seçilince altında [Başa] [Öne] [Geri] [Çıkar] metin düğmeleri (ok yok).
+    Sayıdan fazlası soluk ve "gösterilmez" yazılı çizilir. JS: public/js/vitrin.js.
+    İsteğe bağlı: tek (true: tek çalışmalık açılış yuvası; yeni seçim eskisinin yerini alır, bicim 'cip'), etiket (listenin adı),
+    araEtiket (arama alanının yazısı), dusenYazi (silinmiş çalışma cümlesi). -%>
+<div class="y-vt-secici y-vt-secici-<%= bicim %>" data-secici data-alan="<%= alan %>" data-bicim="<%= bicim %>" data-modlar="<%= modlar %>"<%- locals.tek ? ' data-tek' : '' %>>
+  <p class="yardim y-vt-secici-yardim" id="<%= alan %>-yardim"><%= yardim %></p>
+
+  <ol class="y-vt-sira" data-liste aria-label="<%= locals.etiket || (bicim === 'sira' ? 'Sitedeki sıra' : 'Her zaman gösterilecek çalışmalar') %>">
+    <% satirlar.forEach((r, i) => { %>
+      <li data-id="<%= r.id %>"<%- bicim === 'sira' ? ' draggable="true"' : '' %><%- i >= sinir ? ' class="y-vt-asim"' : '' %>>
+        <% if (bicim === 'sira') { %><span class="y-vt-tutac" aria-hidden="true" title="Sürükleyerek sırala">⋮⋮</span><% } %>
+        <img src="<%= gorselUrl(r, true) %>" alt="" width="48" height="32" loading="lazy">
+        <button class="y-vt-ad" type="button" data-sec aria-expanded="false"><b><%= r.musteri %></b><small>No. <%= r.id %></small><em class="y-vt-gosterilmez">gösterilmez</em></button>
+        <span class="y-vt-dugmeler">
+          <% if (bicim === 'sira') { %>
+            <button type="button" data-basa>Başa<span class="gizli"> taşı: <%= r.musteri %></span></button>
+            <button type="button" data-yukari>Öne<span class="gizli"> taşı: <%= r.musteri %></span></button>
+            <button type="button" data-asagi>Geri<span class="gizli"> taşı: <%= r.musteri %></span></button>
+          <% } %>
+          <button type="button" data-cikar>Çıkar<span class="gizli">: <%= r.musteri %></span></button>
+        </span>
+        <input type="hidden" name="<%= alan %>" value="<%= r.id %>">
+      </li>
+    <% }) %>
+  </ol>
+  <p class="y-vt-bos" data-bos<%- satirlar.length ? ' hidden' : '' %>><%= bos %></p>
+  <% if (dusen > 0) { %><p class="yardim"><%= locals.dusenYazi || `Silinmiş ya da fotoğrafı olmayan ${dusen} çalışma listeden düşürüldü; kaydedince kalıcı olur.` %></p><% } %>
+
+  <div class="y-vt-ara">
+    <label class="y-etiket" for="<%= alan %>-ara"><%= locals.araEtiket || 'Ekle' %></label>
+    <input class="y-girdi" id="<%= alan %>-ara" type="search" data-ara placeholder="Çalışma ara (müşteri, fuar, şehir, yıl)" autocomplete="off" aria-describedby="<%= alan %>-yardim">
+  </div>
+  <p class="yardim y-vt-ara-durum" data-durum role="status" aria-live="polite"></p>
+  <ul class="y-vt-sonuclar" data-sonuc></ul>
+  <noscript><p class="yardim">Çalışma eklemek ve sıralamak için tarayıcıda JavaScript açık olmalı. Kaydetmek yine çalışır.</p></noscript>
+</div>

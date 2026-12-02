@@ -1,0 +1,89 @@
+<% const varlikAdres = typeof varlik === 'function' ? varlik : (y) => y; -%>
+<%- include('_ust') %>
+<%# Vitrin · Açılış fotoğrafları: liste değil 5 sabit yuva (sitedeki "Ne için?" sahneleri, aynı sırayla; lib/vitrin.js YUVALAR).
+    Her yuvada en çok bir çalışma (seçici: _vitrin-secici.ejs, tek) ve yatay odak (0–100; yalnız çalışma seçiliyken görünür).
+    Boş yuvada sitede hazır fotoğraf ve metni görünür. Komuta şeridi, sahne ve film şeridi diğer Vitrin sekmeleriyle aynı
+    (vitrin.ejs); film şeridinde her zaman 5 kare, seçilen kare önizlemede o sahneyi açar. JS: public/js/vitrin.js.
+    Gelenler: yuvalar [{ k, kelime, x, hazirAd, odak, satirlar, dusen }], hatalar, kareler (acilisKareleri), ILK_YUVA. -%>
+<%
+  const L = LISTELER[ad];
+  const doluSayisi = kareler.filter((k) => k.id).length;
+%>
+<form class="y-studyo y-vt" method="post" action="/yonetim/vitrin/hero" data-vitrin-form data-izle data-liste="hero" data-onz-duzen data-gorunen="duzenle">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+  <div class="y-komuta">
+    <h1>Vitrin</h1>
+    <%- include('_vitrin-sekme', { aktif: ad }) %>
+    <div class="y-komuta-sag">
+      <span class="y-rozet-kaydedilmedi" data-izle-durum hidden>Kaydedilmedi</span>
+      <div class="y-segment y-onz-sekmeler" role="group" aria-label="Görünüm" data-yalniz-js>
+        <button type="button" data-onz-sekme="duzenle" aria-pressed="true">Düzenle</button>
+        <button type="button" data-onz-sekme="onizle" aria-pressed="false">Önizle</button>
+      </div>
+      <div class="y-segment y-studyo-cihaz" role="group" aria-label="Önizleme genişliği" data-yalniz-js>
+        <button type="button" data-cihaz-sec="masaustu" aria-pressed="true">Bilgisayar</button>
+        <button type="button" data-cihaz-sec="telefon" aria-pressed="false">Telefon</button>
+      </div>
+      <button class="btn btn-2" type="reset" data-izle-geri data-izle-goster>Geri al</button>
+      <button class="btn btn-1 y-kaydet" type="submit" data-izle-goster>Kaydet<span class="y-kaydet-uzun">&nbsp;ve yayınla</span></button>
+    </div>
+  </div>
+
+  <div class="y-alan y-studyo-alan">
+    <div class="y-studyo-ayar y-vt-ayar y-kayar" data-onz-panel="duzenle">
+      <%- include('_hata-ozet', { hatalar }) %>
+      <p class="y-vt-nerede"><b><%= L.yer %> · <%= L.baslik %></b> <%= L.aciklama %></p>
+      <p class="yardim y-vt-yuva-ipucu">Yatay ve net fotoğraf seçin: geniş ekranda büyütülür. Yatay odak, telefon gibi dar ekranda fotoğrafın hangi bölümünün görüneceğini belirler (0 sol · 50 orta · 100 sağ). Diğer sahnelerin fotoğrafı ziyaretçi “Ne için?” düğmesine basınca görünür.</p>
+
+      <% yuvalar.forEach((y, i) => { const alan = 'yuva_' + y.k, odakAlan = 'odak_' + y.k; %>
+        <fieldset class="y-studyo-bolum y-vt-yuva" id="<%= alan %>" data-yuva="<%= i %>"<%- hatalar[alan] ? ` aria-describedby="${alan}-hata"` : '' %>>
+          <legend class="y-etiket"><%= i + 1 %> · <%= y.kelime %></legend>
+          <% if (y.k === ILK_YUVA) { %><p class="yardim"><b>Ana sayfa bu sahneyle açılır.</b></p><% } %>
+          <% if (hatalar[alan]) { %><p class="alan-hata" id="<%= alan %>-hata"><%= hatalar[alan] %></p><% } %>
+          <%- include('_vitrin-secici', {
+            alan, bicim: 'cip', tek: true, modlar: '', sinir: 1,
+            etiket: y.kelime + ' yuvasındaki çalışma', araEtiket: 'Çalışma seç: ' + y.kelime,
+            yardim: 'Hazır fotoğraf: ' + y.hazirAd + '.',
+            bos: 'Seçilmedi: sitede hazır fotoğraf görünür.',
+            dusenYazi: 'Seçili çalışma silinmiş ya da fotoğrafsız; bu yuvada hazır fotoğraf görünür.',
+            satirlar: y.satirlar, dusen: y.dusen }) %>
+          <div class="y-vt-odak" data-odak<%- y.satirlar.length ? '' : ' hidden' %>>
+            <label for="<%= odakAlan %>">Yatay odak</label>
+            <input id="<%= odakAlan %>" type="range" name="<%= odakAlan %>" min="0" max="100" step="1" value="<%= y.odak %>" data-varsayilan="<%= y.x %>">
+            <output for="<%= odakAlan %>"><%= y.odak %></output>
+          </div>
+        </fieldset>
+      <% }) %>
+    </div>
+
+    <section class="y-sahne y-studyo-sahne" data-onz-panel="onizle" aria-labelledby="sahne-baslik">
+      <div class="y-studyo-sahne-ust">
+        <h2 class="y-etiket" id="sahne-baslik">Canlı · <%= L.yer %> · <%= L.kisa %></h2>
+        <div class="y-segment" role="group" aria-label="Önizlenen sürüm" data-yalniz-js>
+          <button type="button" data-surum-sec="sitedeki" aria-pressed="false">Sitedeki</button>
+          <button type="button" data-surum-sec="taslak" aria-pressed="true">Taslak</button>
+        </div>
+        <span class="y-studyo-olcek" data-olcek-yazi aria-hidden="true"></span>
+      </div>
+      <div class="y-studyo-cerceve-kap y-kayar" data-onz-tam>
+        <div class="y-cerceve" data-cerceve data-cihaz="masaustu" data-sigdir>
+          <iframe src="/yonetim/onizleme/kabuk/hero?genislik=1440" title="Önizleme: <%= L.yer %>, <%= L.baslik %>" sandbox="allow-same-origin" tabindex="-1"></iframe>
+        </div>
+      </div>
+      <p class="y-studyo-hata" data-onizleme-durum role="status" hidden></p>
+      <div class="y-vt-film-kap">
+        <ol class="y-vt-film" data-film aria-label="Açılış sahneleri; seçince önizlemede gösterilir">
+          <% kareler.forEach((r, i) => { %>
+            <li><button type="button" data-film-sira="<%= i %>" data-sahne="<%= r.sahne %>" data-id="<%= r.id %>" aria-pressed="<%= r.sahne === ILK_YUVA %>"><img src="<%= r.gorsel %>" alt="" width="156" height="88"><span class="y-vt-film-no"><%= i + 1 %></span><span class="y-vt-film-ad"><%= r.musteri %></span></button></li>
+          <% }) %>
+        </ol>
+        <p class="y-vt-film-ozet" aria-live="polite"><span data-film-ozet><b><%= kareler.length %></b> sahne · <%= doluSayisi %> yuvada seçtiğiniz fotoğraf</span></p>
+      </div>
+    </section>
+  </div>
+</form>
+
+<script src="<%= varlikAdres('/js/onizleme.js') %>" defer></script>
+<script src="<%= varlikAdres('/js/vitrin.js') %>" defer></script>
+<%- include('_alt') %>

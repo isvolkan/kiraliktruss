@@ -7,9 +7,9 @@
   const { lat, lon, gomme: harita } = firma.harita;
   const haritaBag = `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
   const yonler = [
-    ['Teklif istiyorum', '/teklif', 'sag'],
-    ['Daha önce ne kurdunuz, görmek istiyorum', '/calismalar', 'sag'],
-    ['E-posta yazacağım', 'mailto:' + firma.eposta, 'capraz'],
+    ['Teklif istiyorum', '/teklif'],
+    ['Daha önce ne kurdunuz, görmek istiyorum', '/calismalar'],
+    ['E-posta yazacağım', 'mailto:' + firma.eposta],
   ];
 %>
 
@@ -28,8 +28,8 @@
 
       <nav class="yonler-kisa" aria-label="Ne yapmak istersiniz?">
         <ul>
-          <% for (const [yazi, href, yon] of yonler) { %>
-            <li><a class="yon" href="<%= href %>"><span><%= yazi %></span><span class="yon-ok" aria-hidden="true"><%- include('parca/ok', { yon }) %></span></a></li>
+          <% for (const [yazi, href] of yonler) { %>
+            <li><a class="yon" href="<%= href %>"><span><%= yazi %></span></a></li>
           <% } %>
         </ul>
       </nav>

@@ -1,5 +1,5 @@
-// Kiralık Truss — Hakkımızda dönen fotoğraf. Sırayı sunucu karıştırır; 5 sn'de bir kendiliğinden geçer; ileri/geri
-// düğmeleri, klavye okları, telefonda kaydırma. Fare üstündeyken, klavye odağı içindeyken, sayfa gizliyken ya da ekran dışındayken durur.
+// Kiralık Truss — Hakkımızda dönen fotoğraf. Sırayı sunucu karıştırır; 5 sn'de bir kendiliğinden geçer. Ok düğmesi yok:
+// fotoğrafın sol / sağ yarısına tıklamak geri / ileri, klavye okları, telefonda kaydırma; "Durdur / Oynat" metin düğmesi. Fare üstündeyken, klavye odağı içindeyken, sayfa gizliyken ya da ekran dışındayken durur.
 (function () {
   var fig = document.querySelector('[data-gosteri]');
   if (!fig) return;
@@ -7,24 +7,38 @@
   var kareler = Array.prototype.slice.call(sahne.querySelectorAll('.gosteri-kare'));
   var yazi = fig.querySelector('figcaption'), sayac = fig.querySelector('.gosteri-sayac');
   var duraklatDugme = fig.querySelector('[data-duraklat]');
-  var duraklatYazi = duraklatDugme && duraklatDugme.querySelector('.duraklat-yazi');
   var SURE = 5000, hareketAz = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   if (kareler.length < 2) return;
-  var n = 0;
+  var n = 0, yaziZaman = null;
+  var iki = function (v) { return (v < 10 ? '0' : '') + v; };
   // Fotoğraflar sırası gelmeden yüklenir: gösterilen karenin bir önü ve bir arkası hazır tutulur
   function yukle(i) { var im = kareler[(i + kareler.length) % kareler.length].querySelector('img[data-src]'); if (im) { if (im.dataset.srcset) { im.srcset = im.dataset.srcset; im.removeAttribute('data-srcset'); } im.src = im.dataset.src; im.removeAttribute('data-src'); } }
+  function yaziYaz(k) {
+    var b = yazi.querySelector('b') || yazi.appendChild(document.createElement('b'));
+    var s = yazi.querySelector('span') || yazi.appendChild(document.createElement('span'));
+    b.className = 'gosteri-isim';
+    s.className = 'gosteri-ek';
+    // Proje adı çalışmanın sayfasına giden bağlantı (fotoğrafa tıklamak ileri / geri götürdüğü için fareyle tek yol)
+    var a = b.querySelector('a') || b.appendChild(document.createElement('a'));
+    a.href = k.getAttribute('href');
+    a.textContent = k.dataset.isim || '';
+    b.title = k.dataset.isim || '';
+    s.textContent = k.dataset.alt || '';
+    s.title = k.dataset.alt || '';
+  }
   function isaretle(ilk, elle) {
     kareler.forEach(function (k, i) { var a = i === n; k.setAttribute('aria-hidden', a ? 'false' : 'true'); k.tabIndex = a ? 0 : -1; });
-    sayac.textContent = (n + 1) + ' / ' + kareler.length;
+    sayac.textContent = iki(n + 1) + ' / ' + iki(kareler.length);
     yukle(n + 1); yukle(n - 1);
     if (ilk) return; // ilk künyeyi sunucu yazdı
     // Ekran okuyucuyu otomatik geçişte bölme; yalnız kullanıcı etkileşiminde duyur
     if (elle) yazi.setAttribute('aria-live', 'polite');
     else yazi.removeAttribute('aria-live');
     var k = kareler[n];
+    clearTimeout(yaziZaman);
     yazi.classList.add('degisiyor');
-    setTimeout(function () { yazi.innerHTML = '<b></b><span></span>'; yazi.firstChild.textContent = k.dataset.isim; yazi.lastChild.textContent = k.dataset.alt; yazi.classList.remove('degisiyor'); }, hareketAz ? 0 : 200);
+    yaziZaman = setTimeout(function () { yaziYaz(k); yazi.classList.remove('degisiyor'); }, hareketAz ? 0 : 200);
   }
   isaretle(true, false);
 
@@ -46,9 +60,8 @@
   function oynasinMi() { return !hareketAz && !elleDurdu && gorunur && !fareUstte && !odakIcinde && !document.hidden; }
   function duraklatGuncelle() {
     if (!duraklatDugme) return;
-    duraklatDugme.setAttribute('aria-pressed', String(elleDurdu));
-    duraklatDugme.setAttribute('aria-label', elleDurdu ? 'Gösteriyi oynat' : 'Gösteriyi duraklat');
-    if (duraklatYazi) duraklatYazi.textContent = elleDurdu ? 'Oynat' : 'Duraklat';
+    duraklatDugme.setAttribute('aria-label', elleDurdu ? 'Gösteriyi oynat' : 'Gösteriyi durdur');
+    duraklatDugme.textContent = elleDurdu ? 'Oynat' : 'Durdur';
   }
   function cizgiBastan() { fig.classList.remove('oynuyor'); void fig.offsetWidth; fig.classList.add('oynuyor'); }
   function kur() { clearTimeout(zaman); kalan = SURE; cizgiBastan(); devam(); }
@@ -83,8 +96,15 @@
   document.addEventListener('visibilitychange', function () { document.hidden ? dur() : devam(); });
   if ('IntersectionObserver' in window) new IntersectionObserver(function (g) { gorunur = g[0].isIntersecting; gorunur ? devam() : dur(); }).observe(fig);
 
-  // Düğmeler ve klavye
-  fig.querySelectorAll('[data-yon]').forEach(function (d) { d.addEventListener('click', function () { git(+d.dataset.yon, true); }); });
+  // Fotoğrafın sol yarısı geri, sağ yarısı ileri. Klavyeyle (Enter, detail 0) ya da değiştirici tuşla / orta tuşla tıklama
+  // bağlantıyı açar (çalışmanın sayfası); kaydırma hareketinin ardından gelen tıklama aşağıda (yakalama evresinde) yutulur.
+  sahne.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.detail === 0 || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var r = sahne.getBoundingClientRect();
+    e.preventDefault();
+    git(e.clientX - r.left < r.width / 2 ? -1 : 1, true);
+  });
+  // Klavye
   fig.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowRight') { git(1, true); e.preventDefault(); }
     else if (e.key === 'ArrowLeft') { git(-1, true); e.preventDefault(); }

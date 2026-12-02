@@ -1,0 +1,27 @@
+<%_ /* Hakkımızda fotoğraf gösterisi. Değişkenler: gosteri ([{ id, v, musteri, alt }]), gorselUrl; kesitOnizleme: true ise (yönetim önizlemesi) betik etiketi basılmaz. hakkimizda.ejs ve yönetim önizlemesi kullanır; çıktı sitede birebir aynı kalmalı. */ -%>
+      <% if (typeof gosteri !== 'undefined' && gosteri.length) { %>
+      <%# Dönen fotoğraf (JS: /js/gosteri.js). Kareler üst üste, yalnız aktif olan görünür. İlk iki karenin fotoğrafı hemen,
+          kalanlar sırası gelmeden hemen önce yüklenir (data-src). JS yoksa yalnız ilk kare görünür; sayaç, Durdur ve süre çizgisi gizli. %>
+      <figure class="hakkinda-foto gosteri" data-gosteri aria-roledescription="fotoğraf gösterisi" aria-label="Kurulumlarımızdan fotoğraflar<% if (gosteri.length > 1) { %>, sol ve sağ ok tuşlarıyla geçilir<% } %>">
+        <div class="kart-foto gosteri-sahne">
+          <% gosteri.forEach((k, i) => { %>
+          <a class="gosteri-kare<%= i === 0 ? ' aktif' : '' %>" href="/calismalar/<%= k.id %>" data-isim="<%= k.musteri %>" data-alt="<%= k.alt %>"<% if (i) { %> aria-hidden="true" tabindex="-1"<% } %>><img <%= i < 2 ? 'src' : 'data-src' %>="<%= gorselUrl(k, true) %>" <%= i < 2 ? 'srcset' : 'data-srcset' %>="<%= gorselUrl(k, true) %> 600w, <%= gorselUrl(k) %> 1600w" sizes="(min-width: 1800px) 720px, (min-width: 900px) 520px, (max-width: 559px) and (-webkit-min-device-pixel-ratio: 3) 200px, (max-width: 487px) 300px, 92vw" alt="<%= k.musteri %><%= k.alt ? ', ' + k.alt : '' %>" width="520" height="390"<% if (i === 0) { %> fetchpriority="high"<% } %>></a>
+          <% }) %>
+        </div>
+        <div class="gosteri-alt">
+          <figcaption class="gosteri-kunye"><b class="gosteri-isim" title="<%= gosteri[0].musteri %>"><a href="/calismalar/<%= gosteri[0].id %>"><%= gosteri[0].musteri %></a></b><span class="gosteri-ek" title="<%= gosteri[0].alt %>"><%= gosteri[0].alt %></span></figcaption>
+          <% if (gosteri.length > 1) { %>
+          <%# Ok ve çerçeveli düğme yok: fotoğrafın sol / sağ yarısına tıklamak geri / ileri götürür, klavyede ← →. Fotoğrafa tıklamak çalışmayı açmaz;
+              çalışmanın sayfasına künyedeki proje adı bağlantısıyla gidilir (JS her karede adı ve bağlantıyı birlikte günceller).
+              Kendiliğinden geçiş için durdurma yolu (WCAG 2.2.2): sayacın yanındaki küçük metin düğmesi. %>
+          <div class="gosteri-denetim">
+            <span class="gosteri-sayac" aria-hidden="true">01 / <%= String(gosteri.length).padStart(2, '0') %></span>
+            <button class="gosteri-durdur" type="button" data-duraklat aria-label="Gösteriyi durdur">Durdur</button>
+          </div>
+          <% } %>
+        </div>
+        <% if (gosteri.length > 1) { %><span class="gosteri-cizgi" aria-hidden="true"><span></span></span><% } %>
+      </figure>
+<% const varlikAdres = typeof varlik === 'function' ? varlik : (y) => y; -%>
+      <% if (!locals.kesitOnizleme) { %><script src="<%= varlikAdres('/js/gosteri.js') %>" defer></script><% } %>
+      <% } %>

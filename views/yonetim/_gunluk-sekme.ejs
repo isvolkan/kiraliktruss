@@ -1,0 +1,7 @@
+<%# Hareketler sayfalarının sekmeleri. Parametre: etkin ('olay' ya da 'islem') -%>
+<nav class="y-sekme" aria-label="Hareket türü">
+  <ul>
+    <li><a href="/yonetim/gunluk"<%- etkin === 'olay' ? ' aria-current="page"' : '' %>>Ziyaretçiler</a></li>
+    <li><a href="/yonetim/islemler"<%- etkin === 'islem' ? ' aria-current="page"' : '' %>>İşlemlerim</a></li>
+  </ul>
+</nav>

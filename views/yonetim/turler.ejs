@@ -1,0 +1,95 @@
+<%- include('_ust') %>
+<%# Çalışma türleri (/yonetim/turler; routes/yonetim-tur.js). Komuta: "Çalışmalar / Türler" yolu. Solda tablo: her satırda ad ve sıra
+    (yerinde düzenlenir, Kaydet), adres anahtarı, çalışma sayısı (o türün listesine bağlantı) ve Sil. Çalışması olan türün Sil'i yok:
+    yerine neden silinemediği yazılır. Sağda (telefonda altta) "Yeni tür" formu: ad girilir, adres anahtarı Türkçe harfler
+    dönüştürülerek kendiliğinden üretilir ("Düğün & Nişan" → dugun-nisan). Yeni renk yok (y-calisma.css). -%>
+<%
+  const h = hatalar;
+  const hataSatiri = (ad) => (h[ad] ? `<p class="alan-hata" id="${ad}-hata">${kac(h[ad])}</p>` : '');
+  const aria = (ad, yardim) => {
+    const ids = [yardim, h[ad] ? ad + '-hata' : ''].filter(Boolean).join(' ');
+    return (h[ad] ? ' aria-invalid="true"' : '') + (ids ? ` aria-describedby="${ids}"` : '');
+  };
+  const gorunenHatalar = Object.fromEntries(Object.entries(h).filter(([, v]) => v));
+  const deger = (t, alan) => (duzen && duzen.anahtar === t.anahtar ? duzen[alan] : t[alan]);
+%>
+<div class="y-komuta">
+  <div class="y-komuta-yol">
+    <a href="/yonetim/projeler">Çalışmalar</a><span class="y-bolu" aria-hidden="true">/</span>
+    <h1>Türler</h1>
+  </div>
+  <p class="y-komuta-ek"><%= turler.length %> tür · sitedeki süzgeçte yalnız çalışması olan türler görünür</p>
+  <div class="y-komuta-sag">
+    <a class="y-metin-dugme" href="/calismalar?onizleme=1" target="_blank" rel="noopener">Süzgeç önizlemesi<span class="gizli"> (yeni sekmede açılır)</span></a>
+  </div>
+</div>
+
+<div class="y-alan y-tur">
+  <section class="y-panel y-tur-liste" aria-labelledby="tur-liste-baslik">
+    <div class="y-panel-bas"><h2 id="tur-liste-baslik">Mevcut türler</h2></div>
+    <div class="y-panel-govde y-kayar">
+      <% if (duzen) { %><div class="y-tur-hata"><%- include('_hata-ozet', { hatalar: gorunenHatalar }) %></div><% } %>
+      <table class="y-tablo y-tur-tablo" aria-label="Çalışma türleri, sıraya göre">
+        <thead><tr>
+          <th scope="col">Ad</th><th scope="col">Sıra</th><th scope="col">Adres</th><th scope="col" class="y-sag">Çalışma</th><th scope="col"><span class="gizli">İşlemler</span></th>
+        </tr></thead>
+        <tbody>
+          <% for (const t of turler) { const fid = 'tur-' + t.anahtar; %>
+            <tr>
+              <td data-etiket="Ad" class="<%= h['ad-' + t.anahtar] ? 'hatali' : '' %>">
+                <label class="gizli" for="ad-<%= t.anahtar %>"><%= t.ad %> türünün adı</label>
+                <input id="ad-<%= t.anahtar %>" name="ad" form="<%= fid %>" value="<%= deger(t, 'ad') %>" required maxlength="40"<%- aria('ad-' + t.anahtar) %>>
+                <%- hataSatiri('ad-' + t.anahtar) %>
+              </td>
+              <td data-etiket="Sıra" class="<%= h['sira-' + t.anahtar] ? 'hatali' : '' %>">
+                <label class="gizli" for="sira-<%= t.anahtar %>"><%= t.ad %> türünün sırası</label>
+                <input class="y-tur-sira" id="sira-<%= t.anahtar %>" name="sira" form="<%= fid %>" type="number" inputmode="numeric" min="0" max="9999" value="<%= deger(t, 'sira') %>"<%- aria('sira-' + t.anahtar) %>>
+                <%- hataSatiri('sira-' + t.anahtar) %>
+              </td>
+              <td data-etiket="Adres"><code>?tur=<%= t.anahtar %></code></td>
+              <td data-etiket="Çalışma" class="y-sayi y-sag"><% if (t.n) { %><a href="/yonetim/projeler?tur=<%= encodeURIComponent(t.anahtar) %>"><%= t.n %></a><% } else { %>0<% } %></td>
+              <td class="y-tur-islem">
+                <form id="<%= fid %>" method="post" action="/yonetim/turler/<%= t.anahtar %>">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <button class="btn btn-2" type="submit">Kaydet<span class="gizli"> (<%= t.ad %>)</span></button>
+                </form>
+                <% if (t.n) { %>
+                  <span class="y-tur-not">Silinemez: <%= t.n %> çalışmada kullanılıyor</span>
+                <% } else if (turler.length > 1) { %>
+                  <form method="post" action="/yonetim/turler/<%= t.anahtar %>/sil" data-onay="“<%= t.ad %>” türü silinsin mi? Hiç çalışması yok; sitede bir değişiklik olmaz." data-onay-dugme="Türü sil">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <button class="y-metin-dugme y-tehlike" type="submit">Sil<span class="gizli"> (<%= t.ad %>)</span></button>
+                  </form>
+                <% } %>
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="y-panel y-tur-yeni" aria-labelledby="tur-yeni-baslik">
+    <div class="y-panel-bas"><h2 id="tur-yeni-baslik">Yeni tür</h2></div>
+    <div class="y-panel-govde y-kayar">
+      <% if (!duzen) { %><%- include('_hata-ozet', { hatalar: gorunenHatalar }) %><% } %>
+      <form class="y-form" method="post" action="/yonetim/turler" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="alan<%= h.yeni_ad ? ' hatali' : '' %>">
+          <label for="yeni_ad">Tür adı <span aria-hidden="true">*</span><span class="gizli">(zorunlu)</span></label>
+          <input id="yeni_ad" name="ad" value="<%= yeni.ad || '' %>" required maxlength="40" placeholder="ör. Konser"<%- aria('yeni_ad', 'yeni_ad-yardim') %>>
+          <p class="yardim" id="yeni_ad-yardim">Sitede bu adla görünür. Adres kendiliğinden üretilir: “Düğün &amp; Nişan” → <code>dugun-nisan</code>; sonradan ad değişse de adres aynı kalır.</p>
+          <%- hataSatiri('yeni_ad') %>
+        </div>
+        <div class="alan<%= h.yeni_sira ? ' hatali' : '' %>">
+          <label for="yeni_sira">Sıra</label>
+          <input class="y-tur-sira" id="yeni_sira" name="sira" type="number" inputmode="numeric" min="0" max="9999" value="<%= yeni.sira ?? '' %>"<%- aria('yeni_sira', 'yeni_sira-yardim') %>>
+          <p class="yardim" id="yeni_sira-yardim">Çalışma formundaki seçenek sırası. Boş bırakılırsa en sona eklenir.</p>
+          <%- hataSatiri('yeni_sira') %>
+        </div>
+        <button class="btn btn-1" type="submit">Türü ekle</button>
+      </form>
+    </div>
+  </section>
+</div>
+<%- include('_alt') %>

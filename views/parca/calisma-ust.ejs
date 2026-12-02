@@ -1,0 +1,65 @@
+<%_ /* Çalışma sayfasının üstü: başlık, fotoğraf, künye, açıklama. Değişkenler: p ({ id, musteri, etkinlik, sehir, yil, tur, aciklama, v }), gorselUrl. calisma.ejs ve yönetim önizlemesi kullanır; çıktı sitede birebir aynı kalmalı. */
+  // Tür adı turler tablosundan (lib/turler.js yerelYaz → res.locals.turAdi); yoksa anahtardan üretilir ("ic-mekan" → "İc mekan")
+  const turAdiBul = typeof locals.turAdi === 'function' ? locals.turAdi
+    : (t) => { const s = String(t || '').replace(/[-_]+/g, ' ').trim(); return s ? s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1) : ''; };
+  // Künye satırları: boş olan çizilmez
+  const kunye = [['Etkinlik', p.etkinlik !== p.sehir ? p.etkinlik : ''], ['Şehir', p.sehir], ['Yıl', p.yil], ['Tür', p.tur ? turAdiBul(p.tur) : '']].filter(([, v]) => v);
+  // [coklu-foto] Galeri: kapak + proje_fotolar (routes/site.js fotolar: [{ id }]). Yalnız ek fotoğraf varsa çizilir; yoksa
+  // (eski çalışmalar, yönetim önizlemesi) çıktı tek fotoğraflı eski hâliyle birebir aynıdır.
+  const galeri = Array.isArray(locals.fotolar) && locals.fotolar.length
+    ? [{ tam: gorselUrl(p), kucuk: gorselUrl(p, true) }].concat(locals.fotolar.map((f) => ({ tam: '/gorsel/foto/' + f.id, kucuk: '/gorsel/foto/' + f.id + '?boy=kucuk' })))
+    : null;
+  const galeriVarlik = typeof locals.varlik === 'function' ? locals.varlik : (y) => y;
+-%>
+<section class="levha z-alu calisma">
+  <div class="ic">
+    <a class="bag-ok geri" href="/calismalar">Tüm çalışmalar</a>
+    <h1><%= p.musteri %></h1>
+    <div class="calisma-duzen">
+      <%_ if (galeri) { _%>
+      <div class="calisma-medya">
+      <%_ } _%>
+      <div class="calisma-foto">
+        <a class="foto-ac" href="<%= gorselUrl(p) %>" <%- galeri ? 'data-galeri-ac="0"' : 'data-foto-ac' %>>
+          <img src="<%= gorselUrl(p) %>" alt="<%= p.musteri %> kurulumu" loading="eager" fetchpriority="high" style="aspect-ratio: auto 3 / 2;">
+          <span class="gizli">Fotoğrafı tam boy aç</span>
+        </a>
+      </div>
+      <%_ if (galeri) { _%>
+        <%# Küçük resim şeridi: telefonda yatay kayar; her biri ışık kutusunu o fotoğrafta açar (JS yoksa tam boyu açar) -%>
+        <ul class="galeri-serit" aria-label="<%= p.musteri %> fotoğrafları (<%= galeri.length %>)">
+          <% galeri.forEach((g, i) => { %><li><a href="<%= g.tam %>" data-galeri-ac="<%= i %>"><img src="<%= g.kucuk %>" alt="<%= p.musteri %> kurulumu, fotoğraf <%= i + 1 %>" loading="lazy" decoding="async" width="150" height="100"></a></li><% }) %>
+        </ul>
+      </div>
+      <dialog class="foto-kutu galeri-kutu" aria-label="<%= p.musteri %> fotoğrafları, tam boy" data-galeri-kutu>
+        <button class="foto-kapat" type="button" aria-label="Fotoğrafları kapat"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+        <p class="galeri-sayac" aria-live="polite"><span data-galeri-no>1</span> / <%= galeri.length %></p>
+        <button class="galeri-ok galeri-onceki" type="button" aria-label="Önceki fotoğraf" data-galeri-onceki><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5 8 12l7 7"/></svg></button>
+        <ul class="galeri-iz" data-galeri-iz>
+          <% galeri.forEach((g, i) => { %><li><img alt="<%= p.musteri %> kurulumu, fotoğraf <%= i + 1 %> / <%= galeri.length %>" data-src="<%= g.tam %>" decoding="async"></li><% }) %>
+        </ul>
+        <button class="galeri-ok galeri-sonraki" type="button" aria-label="Sonraki fotoğraf" data-galeri-sonraki><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7"/></svg></button>
+      </dialog>
+      <link rel="stylesheet" href="<%= galeriVarlik('/css/galeri.css') %>">
+      <script src="<%= galeriVarlik('/js/galeri.js') %>" defer></script>
+      <%_ } else { _%>
+      <dialog class="foto-kutu" aria-label="<%= p.musteri %> fotoğrafı, tam boy">
+        <button class="foto-kapat" type="button" aria-label="Fotoğrafı kapat"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+        <img alt="<%= p.musteri %> kurulumu, tam boy" data-src="<%= gorselUrl(p) %>">
+      </dialog>
+      <%_ } _%>
+      <div class="calisma-yan">
+        <% if (kunye.length) { %>
+          <dl class="kunye">
+            <% for (const [et, v] of kunye) { %><div><dt><%= et %></dt><dd><%= v %></dd></div><% } %>
+          </dl>
+        <% } %>
+        <% if (p.aciklama) { %><p class="aciklama"><%= p.aciklama %></p><% } %>
+        <div class="beyaz-kart benzer-kart">
+          <h2 class="h3">Benzer bir kurulum mu gerekiyor?</h2>
+          <a class="btn btn-1" href="/teklif?ref=<%= p.id %>">Bu işi örnek göstererek teklif iste</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
