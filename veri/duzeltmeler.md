@@ -1,4 +1,4 @@
-# Eski site verisinde şüpheli satırlar (Hakan Bey'e sorulacak)
+# Eski site verisinde şüpheli satırlar (Hakan Bey'den teyit bekliyor)
 
 Eski sitedeki başlıklar içeri aktarılırken aşağıdakiler düzeltildi ya da olduğu gibi bırakıldı. Hepsi yönetim panelinden düzenlenebilir.
 
@@ -13,20 +13,13 @@ Eski sitedeki başlıklar içeri aktarılırken aşağıdakiler düzeltildi ya d
 | Sabah - Boadshow 2012 | "Roadshow" yazım hatası olabilir | Olduğu gibi bırakıldı |
 | İstanbul'un Fethi / Teknofest | Aynı etkinlikten ikişer fotoğraf | Ayrı kayıt olarak bırakıldı |
 
-## Sitede iddia etmeden önce Hakan Bey'e teyit ettirilecekler
-- Kurulum, nakliye ve söküm hizmeti veriliyor mu? (Eski site yalnız "deneyimli teknik ekibimiz ile çözümler üretiyoruz" diyor; yeni sitede şimdilik "teknik ekip desteği" yazıyor.)
+## Teyit bekleyen konular (Hakan Bey)
+- Kurulum, nakliye ve söküm hizmeti veriliyor mu? (Eski site yalnız "deneyimli teknik ekibimiz ile çözümler üretiyoruz" diyor; yeni sitede kurulum hizmeti iddiası yok, yalnız "teknik ekip desteği" yazıyor; teyit bekliyor.)
 - Stoktaki truss çeşitleri ve ölçüleri (sitede henüz ölçü yazılmadı).
-- Teklife dönüş süresi (sitede süre verilmedi).
+- Teklife dönüş süresi: sitede süre vaadi yok ("En kısa sürede sizinle iletişime geçeceğiz.", `config/firma.js`); teyit bekliyor.
 - Haritadaki konum yaklaşık; adres teyidiyle düzeltilecek.
 
 ## Tahminle doldurulan alanlar (yönetim panelinden düzeltilebilir)
 - **Tür** (fuar / etkinlik / kurumsal) başlıktaki kelimelerden tahmin edildi: "Etkinlik, Teknofest, Toplantı, Yayın, Tatbikat, Caddesi, Roadshow" → etkinlik; "Hospital, Konsolosluğu, Enerji" → kurumsal; gerisi fuar.
 - **Şehir** yalnız başlıkta şu adlar geçiyorsa dolduruldu: İstanbul, Uludağ, Çukurova, Bursa, Çorlu, İzmir, Konya, Adana, Türkmenistan. Diğer projelerde şehir boş.
 - **Etkinlik adı** başlıkta yoksa boş bırakıldı (8 proje).
-
-## Metretül hesaplayıcının formülleri (Hakan Bey onaylasın)
-- Çerçeve: 4 × yükseklik + 2 × (en + boy)
-- Çerçeve + tavan: yukarıdaki + her 3 m'de bir ara kiriş (boy uzunluğunda)
-- Kemer / kapı: 2 × yükseklik + en
-- Kule: yükseklik
-- Sonuç adet ile çarpılıp yukarı yuvarlanır. Sitede "tahmini, kesin ölçü keşiften sonra" yazıyor.

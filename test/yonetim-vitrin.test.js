@@ -166,7 +166,7 @@ test('vitrin: kayıt siteyi anında günceller — şerit elle seçimi, hakkım�
   const m = (await request(app).get('/')).text;
   assert.ok(m.includes(`<span class="m-isim">${ETIKET} C</span>`) && m.indexOf(`${ETIKET} C`) < m.indexOf(`${ETIKET} A</span>`));
   await kaydet('musteriler', { mod: 'elle', sinir: 8 });
-  assert.doesNotMatch((await request(app).get('/')).text, /class="musteriler"|Kurulum yaptığımız işlerden/, 'boş liste: bölüm gizli');
+  assert.doesNotMatch((await request(app).get('/')).text, /class="musteriler"|Çalıştığımız işlerden/, 'boş liste: bölüm gizli');
   // müşteri listesindeki çalışma silinirse sessizce düşer
   await kaydet('musteriler', { mod: 'elle', sinir: 8, secili: [p.A] });
   const silinecek = await proje('Geçici', 2093);

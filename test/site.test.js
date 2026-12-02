@@ -476,7 +476,7 @@ test('K6 teşekkür sayfası: dönüş süresi, talep özeti (oturumdan, bir kez
   assert.strictEqual(r.status, 302);
   assert.strictEqual(r.headers.location, '/teklif/tesekkurler', 'adreste hiçbir bilgi yok');
   const t = await ajan.get('/teklif/tesekkurler');
-  assert.match(t.text, /En geç 1 iş günü içinde sizi arayacağız\./);
+  assert.match(t.text, /<p class="giris">En kısa sürede sizinle iletişime geçeceğiz\.<\/p>/);
   assert.match(t.text, /<dt>Etkinlik<\/dt><dd>Fuar standı<\/dd>/);
   assert.match(t.text, /<dt>Şehir<\/dt><dd>Eskişehir<\/dd>/);
   const gun = new Date(form.tarih + 'T00:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -488,7 +488,7 @@ test('K6 teşekkür sayfası: dönüş süresi, talep özeti (oturumdan, bir kez
   // Özet bir kez gösterilir; doğrudan açılışta özet olmaz ama söz yine var
   const yine = await ajan.get('/teklif/tesekkurler');
   assert.doesNotMatch(yine.text, /tesekkur-ozet/);
-  assert.match(yine.text, /En geç 1 iş günü içinde/);
+  assert.match(yine.text, /<p class="giris">En kısa sürede sizinle iletişime geçeceğiz\.<\/p>/);
   // Animasyon yalnız hareket tercihi yokken
   const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'css', 'site.css'), 'utf8');
   assert.match(css, /prefers-reduced-motion: no-preference\) \{ \.tesekkur-baslik \{ animation/);

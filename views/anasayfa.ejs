@@ -1,6 +1,6 @@
 <% const acilisFoto = (locals.heroFotolar || []).find((f) => f && f.yuva); // yuva sırasıyla ilk dolu açılış yuvası -%>
 <%- include('parca/bas', {
-  aciklama: `Truss kiralıyoruz. Yaklaşık ${firma.stokMetretul} metretül orijinal alüminyum truss stoğu; ${firma.belgeler.join(', ')} belgeli. ${firma.kurulus}'dan beri fuar, stand, kongre ve konser kurulumları.`,
+  aciklama: `Truss kiralıyoruz. Yaklaşık ${firma.stokMetretul} metretül orijinal alüminyum truss stoğu; ${firma.belgeler.join(', ')} belgeli. ${firma.kurulus}'dan beri fuar, stand, kongre ve konser işleri.`,
   ogGorsel: acilisFoto ? gorselUrl(acilisFoto) : '/img/hero/fethi.webp', // yönetimde seçilen ilk açılış fotoğrafı; hiç yoksa sayfanın açıldığı hazır fotoğraf
   yerelIsletme: true,
   govdeSinif: 'hero-formlu ust-seffaf', // ust-seffaf: üst bar başta şeffaf, hero'nun üstünde (CSS: body.ust-seffaf). mobil Ara/Teklif çubuğu bu sayfada baştan gizli başlar (CSS: html.js body.hero-formlu)
@@ -35,7 +35,7 @@
   </div>
 </section>
 
-<%# e. Kurulum yaptığımız işlerden: sade ad listesi (en çok 8 müşteri). Hero ve şeritte görünen işlerden FARKLI müşteriler (routes/site.js).
+<%# e. Çalıştığımız işlerden: sade ad listesi (en çok 8 müşteri). Hero ve şeritte görünen işlerden FARKLI müşteriler (routes/site.js).
      Masaüstünde adın üstüne gelince fotoğraf önizlemesi. Eşleşen müşteri yoksa bölüm hiç basılmaz (boş başlık kalmasın). %>
 <%- include('parca/kimler') -%>
 

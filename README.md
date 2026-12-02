@@ -9,6 +9,8 @@
 
 Müşteri: **Kiralık Truss** (Hakan Bey, Beylikdüzü / İstanbul). Eski site: kiraliktruss.com (2013 tarzı jQuery, ana sayfa kaydırıcısı boş).
 
+Brief: 14 Kasım 2026'da Hakan Bey'le telefonda görüşüldü; eski sitenin iskeleti korunarak modernleştirilmesi ve mevcut sitedeki bilgi ve fotoğraflarla ilerlenmesi istendi; 16 Kasım'da WhatsApp'tan onaylandı. Brief notu ve kanıtı ZIP'te `belgeler/brief/` altındadır (kişisel veri olduğu için repoda yok).
+
 ## Ne yapıldı
 
 | Eski site | Yeni site |
@@ -24,8 +26,21 @@ Müşteri: **Kiralık Truss** (Hakan Bey, Beylikdüzü / İstanbul). Eski site: 
 | Arama motoru ayarı yok | canonical, Open Graph, JSON-LD (yerel işletme), `robots.txt`, `sitemap.xml` |
 | — | Metretül hesaplayıcı: eski sürümün yerini **3D Truss Planlayıcı** (`/planla`) aldı; kullanılmayan eski hesaplayıcı kodu kaldırıldı (git geçmişinde duruyor) |
 
+## Teslim içeriği
+
+- **Kaynak kod:** `app.js`, `server.js`, `config/`, `db/`, `lib/`, `routes/`, `validators/`, `views/`, `public/`, `scripts/`, `test/`, `dev/`
+- **Veritabanı şeması:** `db/schema.sql` + göçler `db/goc/`
+- **Örnek veri:** `db/seed.js` + `veri/`
+- **Yapılandırma ve bağımlılıklar:** `package.json`, `package-lock.json`, `.env.example`, `render.yaml`
+- **Kurulum ve çalıştırma:** bu dosya ("Yerelde çalıştırma")
+- **GitHub ve canlı site bağlantıları:** yukarıda "Bağlantılar"
+- **Müşteri brief'i ve kanıtı:** ZIP'te `belgeler/brief/`
+- **ZIP'e alınmayanlar:** `node_modules/`, `.env`, `.git/`, `.pgdata/`, araç klasörleri (`.claude/`, `.project-map/`), `docs/` ve `arsiv/`
+
 ## Yönergedeki şartlar nerede
 
+- **Müşteri brief'i ve kanıtı:** teslim ZIP'inde `belgeler/brief/` (`brief.md` ve WhatsApp ekran görüntüsü); kişisel veri içerdiği için herkese açık repoda yoktur.
+- **Yapay zekâ kullanımı:** `belgeler/yapay-zeka-kullanimi.md`
 - **Dinamik backend:** Express 5 (`app.js`, `routes/`)
 - **Veritabanı:** PostgreSQL (`db/schema.sql` + göçler `db/goc/`), yerelde ayrı küme, canlıda Neon
 - **CRUD 1 — Projeler:** `routes/yonetim.js` → `/yonetim/projeler` (ekle, listele, güncelle, sil; fotoğraf yükleme ve işleme `lib/gorsel.js`)
@@ -92,36 +107,35 @@ scripts/            test.js (npm test), test-db.js (yerel test veritabanı), gor
 test/               node:test + supertest: site, site-backend, akislar, onyuz, yonetim, seed (eski şemalı veritabanı denemesi dahil)
 dev/                Yalnız geliştirme yardımcıları (canlı yenileme, emülatör betikleri); canlıda kullanılmaz
 veri/               Eski siteden alınan proje listesi ve fotoğraflar, düzeltme notları
-belgeler/           Brief formu, yapay zekâ kullanım kaydı
-docs/               Tasarım karşılaştırmaları, ekran görüntüleri, inceleme notları
-arsiv/              Tasarım sürecindeki eski sürümler (çalışmaz, servis edilmez; bkz. arsiv/README.md)
+belgeler/           Yapay zekâ kullanım kaydı (ZIP'te ayrıca brief/)
 ```
 
 ## Tasarım sürümleri
 
 Tasarım altı turda geliştirildi. İlk tasarım kökte, sonrakiler `/v2` … `/v6` altında aynı veritabanıyla yan yana
 yayınlandı ve karşılaştırıldı. Seçilen **v6 ("yön tabelası")** artık sitenin tek sürümüdür ve kökte (`/`) çalışır.
-Eski sürümlerin kodu `arsiv/` klasöründedir. Eski adresler kalıcı (301) yönlenir: `/v2` … `/v6` altındaki her adres
+Eski sürümlerin kodu teslim ZIP'inde yoktur (GitHub reposunda durur). Eski adresler kalıcı (301) yönlenir: `/v2` … `/v6` altındaki her adres
 öneksiz karşılığına (`/v6/teklif?x=1` → `/teklif?x=1`), eski sitenin `/ornek-calismalar` sayfası `/calismalar`'a.
 
 ## Veritabanı şeması ve örnek veri
 
-- **Şema ve göçler:** temel tablolar `db/schema.sql` içindedir; sonraki şema değişiklikleri `db/goc/*.sql` (`001`–`012`) dosyalarında tutulur. Göçler sunucu her açılışında (`server.js` → `db/goc.js`) ve `npm run seed` sırasında ad sırasıyla otomatik olarak uygulanır (dosyalar tekrar çalıştırılabilir yazılır).
+- **Şema ve göçler:** temel tablolar `db/schema.sql` içindedir; sonraki şema değişiklikleri `db/goc/*.sql` (`001`–`008` ve `010`–`013`; `009` numaralı göç yok) dosyalarında tutulur. Göçler sunucu her açılışında (`server.js` → `db/goc.js`) ve `npm run seed` sırasında ad sırasıyla otomatik olarak uygulanır (dosyalar tekrar çalıştırılabilir yazılır).
 - **Örnek veri:** eski siteden derlenen 96 proje ve fotoğraf `veri/` klasöründedir. `npm run seed` (`db/seed.js`) tabloları ve göçleri uyguladıktan sonra yönetici hesabını (yalnız yoksa) açar ve `projeler` tablosu boşsa örnek veriyi yükler; tekrar çalıştırmak güvenlidir.
 
 ## Yerelde çalıştırma
 
+Önkoşullar: **Node.js 22.x** (`package.json` → `engines`) ve **PostgreSQL** (yerel geliştirme PostgreSQL 18 ile yapıldı).
+
 1. Bağımlılıkları kurun: `npm ci`
-2. `.env.example` dosyasını `.env` olarak kopyalayıp doldurun (`DATABASE_URL`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`; yerelde `DATABASE_SSL=false`).
-3. PostgreSQL'in çalıştığından ve `.env` içindeki veritabanının oluşturulduğundan emin olun.
+2. `.env.example` dosyasını `.env` olarak kopyalayıp doldurun (`DATABASE_URL`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`; yerelde `DATABASE_SSL=false`). `ADMIN_PASSWORD` **en az 10 karakter**, en fazla 72 bayt olmalı; değilse `npm run seed` hata yazar ve yönetici hesabını açmaz (komut yine başarılı biter).
+3. PostgreSQL'i çalıştırın ve `DATABASE_URL`'deki veritabanını oluşturun: `createdb -U postgres kiraliktruss` (ya da `psql` içinde `CREATE DATABASE kiraliktruss;`).
 4. `npm run seed` (tabloları kurar, göçleri uygular, yönetici hesabını — yalnız yoksa — açar, proje tablosu boşsa 96 projeyi yükler; tekrar çalıştırmak güvenli)
 5. `npm start` (geliştirmede `npm run dev`) → http://localhost:3000, yönetim: http://localhost:3000/yonetim
 6. `npm test`
 
-Testleri geliştirme verilerinden ayırmak için `npm run test:db` yerelde `kiraliktruss_test` veritabanını kurar (şema, yönetici, örnek projeler); çıktıdaki yönergeyle `.env`'e `TEST_DATABASE_URL` ekleyin, `npm test` o zaman yalnız o veritabanında çalışır. Fotoğrafları küçültmek için önce `npm run gorseller -- --kuru` (yazmadan rapor), sonra `npm run gorseller`.
+Yerelde `NODE_ENV=development` kullanın. `NODE_ENV=production` ile çalıştırılırsa `SESSION_SECRET` ve `SITE_URL` zorunludur; yoksa uygulama açılmaz.
 
-Bu bilgisayarda geliştirme veritabanı proje klasöründeki `.pgdata` kümesidir (port 5433, repoya girmez):
-`"C:\Program Files\PostgreSQL\18\bin\pg_ctl" -D .pgdata -o "-p 5433" -l .pgdata\log.txt start`
+Testleri geliştirme verilerinden ayırmak için `npm run test:db` yerelde `kiraliktruss_test` veritabanını kurar (şema, yönetici, örnek projeler); çıktıdaki yönergeyle `.env`'e `TEST_DATABASE_URL` ekleyin, `npm test` o zaman yalnız o veritabanında çalışır. Fotoğrafları küçültmek için önce `npm run gorseller -- --kuru` (yazmadan rapor), sonra `npm run gorseller`.
 
 ## Canlıya alma (Render + Neon, ikisi de ücretsiz)
 
@@ -141,7 +155,7 @@ Bu bilgisayarda geliştirme veritabanı proje klasöründeki `.pgdata` kümesidi
      - Sıfırlama **her şifre için bir kez** uygulanır. Değişken açık unutulursa sonraki açılışlarda atlanır (şifre ve oturumlar korunur) ve günlüğe büyük bir uyarı yazılır. Yeniden sıfırlamak için `ADMIN_PASSWORD`'e daha önce sıfırlamada kullanılmamış bir şifre yazın.
      - Şifre zaten `ADMIN_PASSWORD` ile aynıysa oturumlar kapatılmaz. `ADMIN_EMAIL` hiçbir hesaba uymuyorsa (ve başka yönetici varsa) yeni hesap açılmaz, yalnız uyarı yazılır.
      - Uygulama işareti `sistem_isaretleri` tablosunda şifrenin bcrypt özeti olarak durur.
-   - `CF_IP_GUVEN` (`render.yaml`'da `"false"`; tanımsızsa da kapalı): yalnız tam `true` iken hız sınırı istemciyi `CF-Connecting-IP` başlığından tanır; kapalıyken `req.ip` kullanılır (`trust proxy` 1; `TRUST_PROXY` ile değiştirilir). Cloudflare arkasında özel alan adı olmadığı için kapalıdır: başlığa yanlışlıkla güvenilirse istemci onu kendisi yazıp sınırları aşabilir. Yayından sonra `IP_TESHIS=true` ile günlükteki `xff`, `cf` ve `req.ip` alanlarını kendi adresinizle karşılaştırın; `req.ip` sizin adresiniz değilse ziyaretçiler sayaç paylaşıyor ya da sayaç bölünüyor demektir.
+   - `CF_IP_GUVEN` (`render.yaml`'da `"true"`; tanımsızsa kapalı): yalnız tam `true` iken hız sınırı istemciyi `CF-Connecting-IP` başlığından tanır; kapalıyken `req.ip` kullanılır (`trust proxy` 1; `TRUST_PROXY` ile değiştirilir). Canlıda 2026-12-02'de `IP_TESHIS=true` ile ölçüldü: onrender.com önünde Cloudflare var ve istemcinin gönderdiği sahte başlık eziliyor. Cloudflare olmayan bir ortamda `false` bırakın; yoksa istemci başlığı kendisi yazıp sınırları aşabilir.
 6. Ücretsiz Render 15 dk hareketsizlikte uyur; sunumdan önce siteyi bir kez açın.
 
 ## Güvenlik notları

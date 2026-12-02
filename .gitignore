@@ -57,3 +57,7 @@ docs/yonetim-elestiri/
 docs/yonetim-tasarim/
 .claude/settings.local.json
 .claude/*.yedek*
+
+# Araç klasörleri izlenmez (diskte kalır)
+.claude/
+.project-map/

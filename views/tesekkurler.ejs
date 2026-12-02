@@ -12,7 +12,7 @@
       <div class="tks-bas">
         <%# Başlık ilk boyamada görünür; yalnız küçük bir süs animasyonu var (hareket azaltmada kapalı, bkz. site.css) %>
         <h1 class="tesekkur-baslik">İsteğiniz bize ulaştı.</h1>
-        <p class="giris">En geç <%= firma.donusSuresi %> sizi arayacağız.</p>
+        <p class="giris"><%= firma.donusMetni %></p>
       </div>
       <% if (o) { %>
         <div class="tks-fis">

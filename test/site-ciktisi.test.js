@@ -72,7 +72,11 @@ const cizim = (dosya, yerel) => ejs.renderFile(dosya, yerel, { views: [VIEWS] })
 for (const [takim, sayfalar] of Object.entries(takimlar())) {
   for (const [ad, yerel] of Object.entries(sayfalar)) {
     test(`site çıktısı değişmedi: ${ad} (${takim})`, async () => {
-      const onceki = await cizim(path.join(ONCEKI, ad + '.ejs'), yerel);
+      // Bilinçli metin değişikliği (eski sitede olmayan kurulum iddiası kaldırıldı); arşiv dosyaları olduğu gibi kalır
+      const onceki = (await cizim(path.join(ONCEKI, ad + '.ejs'), yerel))
+        .replaceAll('truss kiralama ve teknik kurulum.', 'truss kiralama ve deneyimli teknik ekip desteği.')
+        .replaceAll('Kurulum yaptığımız işlerden', 'Çalıştığımız işlerden')
+        .replaceAll('fuar, stand, kongre ve konser kurulumları.', 'fuar, stand, kongre ve konser işleri.');
       const simdiki = await cizim(path.join(VIEWS, ad + '.ejs'), yerel);
       assert.ok(onceki.length > 500, 'önceki çıktı boş olmamalı');
       if (onceki !== simdiki) {

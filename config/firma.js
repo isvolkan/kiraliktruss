@@ -1,4 +1,4 @@
-// Firma bilgileri tek yerde. Eski siteden alındı (2026-11-14); brief formuyla Hakan Bey'e teyit ettirilecek.
+// Firma bilgileri tek yerde. Eski siteden alındı (2026-11-14); brief 2026-11-16'da alındı; tek tek yanıtlanmayan bilgiler teyit bekliyor.
 module.exports = {
   ad: 'Kiralık Truss',
   kurulus: 2009,
@@ -6,8 +6,8 @@ module.exports = {
   belgeler: ['TÜV', 'TSE', 'CE'],
   telefon: '+90 212 222 96 95',
   telefonLink: '+902122229695',
-  // Teklif sonrası verilen söz (teşekkür sayfası); değişirse yalnız burası güncellenir. Cümle: 'En geç <donusSuresi> sizi arayacağız.'
-  donusSuresi: '1 iş günü içinde',
+  // Teklif sonrası teşekkür sayfasındaki cümle (süre vaadi yok); değişirse yalnız burası güncellenir.
+  donusMetni: 'En kısa sürede sizinle iletişime geçeceğiz.',
   faks: '+90 212 222 58 26',
   eposta: 'info@kiraliktruss.com',
   adres: 'Beysan Sanayi Sitesi, Sinpaş İş Modern, Ambarlı Yakuplu Mah. Fuar Cd. Göçmen Sok. No:1/141',
