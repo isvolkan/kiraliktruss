@@ -1140,10 +1140,15 @@ main { view-timeline: --perde block; }
 }
 @keyframes perde-ic { from { transform: translate3d(0, 18%, 0) scale(.94); opacity: .25; } to { transform: none; opacity: 1; } }
 @keyframes perde-harf { from { transform: translate3d(0, 105%, 0) rotate(6deg); } to { transform: none; } }
+.telif-parca { white-space: nowrap; }
 .telif-bag { color: inherit; text-underline-offset: 3px; }
 .telif-bag:hover { color: var(--beyaz); }
 /* Telefon / dokunmatik: alt bilgi bağlantıları ≥44 px. Telif bağlantısında dolgu + eşit negatif boşluk: satır düzeni değişmez. */
 @media (max-width: 899.98px), (pointer: coarse) {
   .alt-liste a { min-width: 44px; min-height: 44px; }
   .telif-bag { display: inline-block; padding: 11px 0; margin: -11px 0; white-space: nowrap; }
+}
+@media (max-width: 479.98px) {
+  .telif-ayrac-son { display: none; }
+  .telif-bag { display: block; width: fit-content; }
 }

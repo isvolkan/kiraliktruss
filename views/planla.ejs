@@ -13,7 +13,8 @@
   const k = H.KALIPLAR[h.kalip];
   const sinir = (ad) => H.KALIPLAR[h.kalip].sinir[ad] || [0, 0];
   const benzerVar = Object.values(benzer).some((l) => l.length);
-  const kalipListesi = Object.entries(H.KALIPLAR);
+  // Yalnız yönetimde açık kalıplar, yönetimdeki sırayla (routes/planla.js kaliplar)
+  const kalipListesi = (locals.kaliplar || Object.keys(H.KALIPLAR)).map((kod) => [kod, H.KALIPLAR[kod]]);
   const kullanilan = H.olcuListesi(h.kalip, h.tip);
   const daire = H.KALIPLAR.daire;
 %>
@@ -22,7 +23,7 @@
 <script src="<%= varlikAdres('/js/planla-kayit.js') %>"></script>
 
 <section class="planla pl-ekran" aria-labelledby="pl-baslik">
-  <form class="pl-form" method="post" action="/planla/kaydet" data-planla novalidate autocomplete="off">
+  <form class="pl-form" method="post" action="/planla/kaydet" data-planla<% if (locals.varsayilanKalip) { %> data-varsayilan-kalip="<%= varsayilanKalip %>"<% } %> novalidate autocomplete="off">
     <div class="pl-uygulama" data-uygulama data-mobil-aktif="kalip">
 
       <%# 1) Sol ray (masaüstü) / "Kalıp" sekmesi (mobil): başlık + numaralı kalıplar + profil + benzer kurulumlar düğmesi %>
@@ -38,7 +39,7 @@
             <% kalipListesi.forEach(([ad, kal], idx) => { %>
               <label class="pl-kalip">
                 <input type="radio" name="kalip" value="<%= ad %>"<%= ad === h.kalip ? ' checked' : '' %>>
-                <span class="pl-kalip-no" aria-hidden="true">0<%= idx + 1 %></span>
+                <span class="pl-kalip-no" aria-hidden="true"><%= String(idx + 1).padStart(2, '0') %></span>
                 <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true" focusable="false">
                   <path d="<%= ikonlar[ad][0] %>" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="round"/>
                   <path class="pl-ikon-vurgu" d="<%= ikonlar[ad][1] %>" fill="none" stroke-width="2.4" stroke-linecap="square"/>

@@ -33,8 +33,8 @@ async function main() {
   // son-kontrol testi genel tavanları ve saklama süresi temizliğini (satır siler), turler testi süzgeçteki türleri (geçici tür) etkiler.
   // denetim-yonetim testi olay_kayitlari'na yazar; yonetim-gunluk ile paralel çalışırsa çakışır. hero-yonetim testi açılış
   // yuvalarını ve şerit ayarını değiştirir (ana sayfa). iceaktar (geçici tür), coklu-foto ve yukleme-sinir (geçici çalışmalar) tür / çalışma
-  // sayımına bakan süzgeç testleriyle yarışırdı; eksik-a ve yonetim-gunluk saklama süresi ayarını ve olay / taslak satırlarını değiştirir; guvenlik-son geçici "kurumsal-ozel-*" türü ekler (tür şeridi sayısı) (calismalar-suzgec, calismalar-yerinde: sayılar iki istek arasında değişir).
-  const SERI = /^test[\\/](yonetim-vitrin|hero-yonetim|hero-yuvalari|site\.test|planla\.test|son-kontrol|inceleme-duzeltme|turler\.test|denetim-yonetim|altbilgi-foto|teklif-tur-foto|guvenlik-son|iceaktar|coklu-foto|yukleme-sinir|eksik-a|eksik-b|yonetim-gunluk)/;
+  // sayımına bakan süzgeç testleriyle yarışırdı; eksik-a ve yonetim-gunluk saklama süresi ayarını ve olay / taslak satırlarını değiştirir; guvenlik-son geçici "kurumsal-ozel-*" türü ekler (tür şeridi sayısı); yonetim-esitle planlayıcı kalıplarını kapatıp açar (calismalar-suzgec, calismalar-yerinde: sayılar iki istek arasında değişir).
+  const SERI = /^test[\\/](yonetim-vitrin|hero-yonetim|hero-yuvalari|site\.test|planla\.test|son-kontrol|inceleme-duzeltme|turler\.test|denetim-yonetim|altbilgi-foto|teklif-tur-foto|guvenlik-son|iceaktar|coklu-foto|yukleme-sinir|eksik-a|eksik-b|yonetim-gunluk|yonetim-esitle)/;
   const calistir = (liste) => (liste.length ? spawnSync(process.execPath, ['--test', ...process.argv.slice(2), ...liste],
     { stdio: 'inherit', cwd: path.join(__dirname, '..'), env: { ...process.env, TEST_TOPLU: '1' } }).status : 0);
   const ilk = calistir(dosyalar.filter((d) => !SERI.test(d)));

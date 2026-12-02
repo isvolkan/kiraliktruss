@@ -22,7 +22,10 @@
   var kayit = window.PlanlaKayit;
   var OLCULER = ['cap', 'en', 'boy', 'yukseklik'];
 
-  function kalip() { var r = $('input[name="kalip"]:checked', form); return r ? r.value : 'kale'; }
+  // Sitede açık varsayılan kalıp (yönetimde kale kapatılmışsa ilk açık kalıp; sunucu yazar)
+  var VARSAYILAN_KALIP = form.getAttribute('data-varsayilan-kalip') || H.kalipSec('');
+  function kalip() { var r = $('input[name="kalip"]:checked', form); return r ? r.value : VARSAYILAN_KALIP; }
+  function kalipVar(k) { return $$('input[name="kalip"]', form).some(function (r) { return r.value === k; }); }
   function tip() { var r = $('input[name="tip"]:checked', form); return r ? r.value : ''; } // yalnız dairede anlamlı
   function radyoSec(ad, deger) {
     $$('input[name="' + ad + '"]', form).forEach(function (r) { r.checked = r.value === deger; });
@@ -153,7 +156,8 @@
 
   // Kayıttaki planı forma yazar. Her alan ayrı denetlenir: tanınmayan ya da bozuk değerin yerine varsayılan kalır
   function kayitliPlaniUygula(plan) {
-    if (!Object.prototype.hasOwnProperty.call(H.KALIPLAR, plan.kalip)) { kayit.sil(); return; }
+    // Tanınmayan ya da yönetimde kapatılmış (sayfada düğmesi olmayan) kalıp: kayıt atılır, sayfa varsayılanla kalır
+    if (!Object.prototype.hasOwnProperty.call(H.KALIPLAR, plan.kalip) || !kalipVar(plan.kalip)) { kayit.sil(); return; }
     radyoSec('kalip', plan.kalip);
     radyoSec('tip', H.tipSec('daire', plan.tip)); // başka kalıptayken de: daireye dönünce son seçilen yapı
     kalibiUygula(false); // sınırlar ve varsayılanlar
@@ -267,7 +271,7 @@
   var sifirla = $('[data-sifirla]', form);
   if (sifirla) {
     sifirla.addEventListener('click', function () {
-      radyoSec('kalip', H.kalipSec(''));
+      radyoSec('kalip', VARSAYILAN_KALIP);
       radyoSec('tip', H.KALIPLAR.daire.varsayilanTip);
       $('#pl-profil').selectedIndex = 0;
       $('#pl-orta').checked = false;

@@ -2,7 +2,7 @@
 <%- include('_ust') %>
 <%# Planlayıcı ayarları (/yonetim/planlayici) — A yönü stüdyosu (y-onizleme.css). Komuta: PLANLAYICI · sitede açık/kapalı ·
     KAYDEDİLMEDİ · [Düzenle | Önizle] (telefon) · [Bilgisayar | Telefon] · Sitede aç · Geri al · Kaydet (değişiklik varken).
-    Solda numarasız bölümler: GÖRÜNÜRLÜK · PROFİLLER (ad + kesit satırları, Sil) · PARÇA BOYLARI (ekle/sil listesi; ham metin
+    Solda numarasız bölümler: GÖRÜNÜRLÜK · KALIPLAR (sitedekiyle aynı liste: P.kalipListesi; sitede göster + sıra) · PROFİLLER (ad + kesit satırları, Sil) · PARÇA BOYLARI (ekle/sil listesi; ham metin
     kutusu yalnız JS kapalıyken ya da hatada görünür) · STOK · TAHMİNİ FİYAT. Sağda --koyu sahnede sitenin gerçek 2B truss
     çizimi ve plan özeti: kabuk ilk çizimi sunucuda yapar, sonrasını tarayıcı PlanlaHesap ile her tuşta çizer.
     [Sitedeki | Taslak]: kayıtlı ayarla / formdaki ayarla. -%>
@@ -53,6 +53,24 @@
           <label for="acik">Planlayıcı sitede açık</label>
         </div>
         <p class="yardim" id="acik-yardim">Kapalıyken planlayıcı sayfası ve sitedeki bütün planlayıcı bağlantıları gizlenir.</p>
+      </fieldset>
+
+      <%# Kalıplar: sitedeki /planla kalıplarının tamamı (H.KALIPLAR + kayıt). Her satır: gizli kod, "sitede göster" kutusu, sıra. %>
+      <fieldset class="y-studyo-bolum<%= h.kaliplar ? ' hatali' : '' %>" data-kalip-bolum>
+        <legend class="y-etiket">Kalıplar · <%= f.kaliplar.length %></legend>
+        <p class="yardim" id="kaliplar-yardim">Sitedeki planlayıcıda seçilebilen kalıplar. İşareti kaldırılan kalıp sitede gizlenir; sıra sitedeki numarayı (01, 02 …) belirler. En az bir kalıp açık kalmalı.</p>
+        <div class="y-pl-satir y-pl-kalip y-pl-satir-bas" aria-hidden="true"><span>Sitede</span><span>Kalıp</span><span>Sıra</span></div>
+        <ul class="y-pl-liste" data-kalip-liste>
+          <% f.kaliplar.forEach((k, i) => { %>
+            <li class="y-pl-satir y-pl-kalip" data-kalip-satir="<%= k.kod %>">
+              <input type="hidden" name="kalip_kod" value="<%= k.kod %>">
+              <input type="checkbox" id="<%= i === 0 ? 'kaliplar' : 'kalip-' + k.kod %>" name="kalip_acik" value="<%= k.kod %>"<%= k.acik ? ' checked' : '' %><%- i === 0 ? aria('kaliplar', 'kaliplar-yardim') : '' %>>
+              <label for="<%= i === 0 ? 'kaliplar' : 'kalip-' + k.kod %>"><b><%= k.ad %></b><span class="y-pl-kalip-kisa"><%= k.kisa %></span></label>
+              <input class="y-girdi y-pl-sira" name="kalip_sira" value="<%= k.sira %>" inputmode="numeric" maxlength="2" aria-label="<%= k.ad %> sırası">
+            </li>
+          <% }) %>
+        </ul>
+        <%- hataSatiri('kaliplar') %>
       </fieldset>
 
       <fieldset class="y-studyo-bolum<%= h.profiller ? ' hatali' : '' %>">
@@ -148,8 +166,9 @@
       <div class="y-studyo-sahne-ust">
         <h2 class="y-etiket" id="pl-sahne-baslik">Canlı · Planlayıcı · örnek plan</h2>
         <div class="y-segment" role="group" aria-label="Örnek kalıp" data-yalniz-js>
-          <% ORNEK_KALIPLAR.forEach((k, i) => { %>
-            <button type="button" data-kalip-sec="<%= k.kod %>" aria-pressed="<%= i === 0 %>"><%= k.ad %></button>
+          <%# Sitedeki bütün kalıplar (kayıtlı sırayla); kapalı olanlar da önizlenebilir. İlk çizim kale (kabuk adresi). %>
+          <% a.kaliplar.forEach((k) => { %>
+            <button type="button" data-kalip-sec="<%= k.kod %>" aria-pressed="<%= k.kod === 'kale' %>"<%- k.acik ? '' : ' title="Sitede kapalı"' %>><%= k.ad.replace(' / silindir', '') %></button>
           <% }) %>
         </div>
         <div class="y-segment" role="group" aria-label="Önizlenen sürüm" data-yalniz-js>

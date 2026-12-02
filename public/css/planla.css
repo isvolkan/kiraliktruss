@@ -595,7 +595,13 @@ body:not(.planla-sayfa) .pl-hesap {
   }
   html.js .pl-sahne-sutun { grid-column: 1; grid-row: 1 / 4; min-height: 0; }
   .pl-sahne-ust { padding: 2px 8px; gap: 4px 8px; }
-  .pl-sahne-bilgi { flex: 1 1 136px; }
+  .pl-sahne-bilgi {
+    flex: 1 1 120px; flex-direction: column; align-items: flex-start; gap: 2px;
+    white-space: normal; overflow: visible;
+  }
+  .pl-sahne-bilgi strong { font-size: 13.5px; line-height: 1.05; overflow: visible; text-overflow: clip; white-space: normal; }
+  .pl-sahne-bilgi > span[aria-hidden] { display: none; }
+  .pl-sahne-bilgi [data-sahne-olcu] { font-size: 11.5px; line-height: 1.1; }
   .pl-sahne-eylem { gap: 6px; }
   .pl-aci-dugmeler button { padding: 0 6px; }
 

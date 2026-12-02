@@ -81,7 +81,7 @@ const BOS_CALISMA = { musteri: 'Müşteri adı', etkinlik: '', sehir: '', yil: n
 // Planlayıcı kesiti: 2B çizim + plan özeti (kayıtlı ayarla; tarayıcı kaydedilmemiş ayarla yeniden yazar)
 async function planKesiti(res, kalip) {
   const ayar = await P.ayarlar({ taze: true });
-  const { h, profil } = P.planHesapla({ kalip, gun: '1' }, ayar);
+  const { h, profil } = P.planHesapla({ kalip, gun: '1' }, ayar, { hepsi: true }); // kapalı kalıp da önizlenir
   const ozet = await ciz(res, 'parca/plan-ozeti', { h, profil, ayar, gun: 1, H: P.H });
   return `<section class="levha z-alu planla y-kesit-plan"><div class="ic"><div class="pl-gorunum"><div class="pl-2d" data-cizim>`
     + `${P.H.svgCiz(h, { kesit: profil.kesit / 100 })}</div></div>${ozet}</div></section>`;

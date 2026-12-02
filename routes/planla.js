@@ -40,7 +40,11 @@ router.use(async (req, res, next) => {
   res.locals.planlayiciAcik = false;
   res.locals.planlaHesap = H; // teklif sayfası plan kartı ve tanıtım çizimi için
   if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'POST') return next();
-  try { res.locals.planlayiciAcik = (await P.ayarlar()).acik; } catch (err) { console.error('Planlayıcı ayarı okunamadı:', err.message); }
+  try {
+    const a = await P.ayarlar();
+    res.locals.planlayiciAcik = a.acik;
+    res.locals.planlaKaliplar = P.acikKaliplar(a); // teklif sayfasındaki metretül önayarları yalnız açık kalıplardan
+  } catch (err) { console.error('Planlayıcı ayarı okunamadı:', err.message); }
   next();
 });
 
@@ -67,8 +71,9 @@ async function baslangic(req, a) {
       yukseklik: String(plan.olculer.yukseklik), tip: plan.tip || '',
       profil: String(Math.max(0, pi)), orta: plan.orta ? 'on' : '', gun: String(plan.gun || '') };
   }
-  // Seçilmeyen kalıbın ölçüleri varsayılanından başlar; adreste yalnız geçerli olanlar alınır
-  g.kalip = H.kalipSec(g.kalip);
+  // Seçilmeyen kalıbın ölçüleri varsayılanından başlar; adreste yalnız geçerli olanlar alınır.
+  // Yönetimde kapatılan kalıp (adresten ya da eski plandan) varsayılan açık kalıba düşer.
+  g.kalip = P.kalipSecAcik(a, g.kalip);
   return g;
 }
 
@@ -77,8 +82,9 @@ router.get('/planla', acikMi, async (req, res) => {
   const g = await baslangic(req, a);
   const { h, profil, gun } = P.planHesapla(g, a); // gun: 1–60 arasına çekilmiş ya da null
   const profiller = P.profilListesi(a);
+  // Sitede açık kalıplar, yönetimdeki sırayla (lib/planlayici.js kalipListesi: yönetimle aynı kaynak).
   // Kalıplara uyan gerçek işler (her kalıp için ayrı; JS kalıp değişince ilgili grubu gösterir)
-  const kaliplar = Object.keys(H.KALIPLAR);
+  const kaliplar = P.acikKaliplar(a);
   const bulunan = await Promise.all(kaliplar.map((k) => P.benzerCalismalar(k, 3)));
   const benzer = Object.fromEntries(kaliplar.map((k, i) => [k, bulunan[i]]));
   const nonce = cspGenislet(res);
@@ -86,7 +92,7 @@ router.get('/planla', acikMi, async (req, res) => {
     baslik: 'Kurulumunu planla',
     aciklama: 'Truss kurulumunuzu 3D olarak planlayın: kalıbı seçin, ölçüleri girin; metretülü ve parça listesini anında görün, bu planla teklif isteyin.',
     h, profil, profiller, profilSecili: profiller.indexOf(profil), gun: gun || 1,
-    ayar: a, benzer, H, nonce,
+    ayar: a, benzer, H, nonce, kaliplar, varsayilanKalip: P.kalipSecAcik(a, ''),
     // Proje kartı (parca/kart.ejs) için görsel adresi; ziyaretçi yönlendiricisiyle ortak
     gorselUrl,
     importmap: JSON.stringify(IMPORTMAP).replace(/</g, '\\u003c'),

@@ -35,8 +35,10 @@
       + (!plan.boyTanimsiz && plan.parcalar.length ? ' Parçalar: ' + PH.parcaYazi(plan.parcalar) + '.' : '');
   }
   const mm = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
-  // Planlayıcının dört kalıbı varsayılan ölçüleriyle: metretül bilinmiyorsa yakın olanı seçilir (plan varken gösterilmez)
-  const onayarlar = (locals.planlayiciAcik && PH && !plan) ? ['kale', 'cerceve', 'sahne', 'duz'].map((k) => {
+  // Planlayıcının dört kalıbı varsayılan ölçüleriyle: metretül bilinmiyorsa yakın olanı seçilir (plan varken gösterilmez).
+  // Yönetimde kapatılan kalıp burada da görünmez (routes/planla.js planlaKaliplar).
+  const acikKaliplar = locals.planlaKaliplar || ['kale', 'cerceve', 'sahne', 'duz'];
+  const onayarlar = (locals.planlayiciAcik && PH && !plan) ? ['kale', 'cerceve', 'sahne', 'duz'].filter((k) => acikKaliplar.includes(k)).map((k) => {
     const hs = PH.hesapla(k, {}, {});
     return {
       ad: PH.KALIPLAR[k].ad, olcu: PH.KALIPLAR[k].olculer.map((a) => mm(hs.olculer[a])).join(' × ') + ' m',

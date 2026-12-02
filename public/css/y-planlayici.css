@@ -23,10 +23,20 @@ html.js .y-pl-profil-yedek { display: none; }
 html.js .y-pl-boylar-metin:not(.y-pl-metin-acik) { display: none; }
 html:not(.js) .y-pl-cipler-kap { display: none; }
 
+/* Kalıplar: [sitede göster] [ad + kısa] [sıra] */
+.y-pl-kalip { grid-template-columns: 60px minmax(0, 1fr) 56px; }
+.y-pl-kalip input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
+.y-pl-kalip label { display: grid; gap: 2px; min-width: 0; cursor: pointer; }
+.y-pl-kalip label b { font-weight: 600; }
+.y-pl-kalip-kisa { color: var(--gri); font-size: 13px; }
+.y-pl-kalip .y-pl-sira { text-align: center; font-variant-numeric: tabular-nums; }
+
 /* Sahne */
 .y-pl-kapali { flex: none; padding: 6px 12px; border: 1px solid var(--gri-acik); color: var(--beyaz); font-size: 13px; }
 
 @media (max-width: 1023.98px) {
   .y-pl-satir { grid-template-columns: minmax(0, 1fr) 88px 48px; }
+  .y-pl-kalip { grid-template-columns: 64px minmax(0, 1fr) 64px; }
+  .y-pl-kalip input[type="checkbox"] { width: 24px; height: 24px; }
   .y-pl-satir .y-girdi { min-height: 44px; }
 }
