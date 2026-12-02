@@ -100,8 +100,14 @@ html:not(.tk-sihirbaz) .tkf-adim + .tkf-adim { border-top: 1px solid var(--cizgi
 .tkf-satir-iki { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tkf-tarih { position: relative; display: block; }
 .tkf-tarih-yazi { display: none; }
+/* Odakta değilken tarayıcının kendi tarih yazısı tümüyle gizlenir; yalnız üstteki Türkçe yazı görünür. Masaüstü Chrome/Safari
+   yazıyı ::-webkit-datetime-edit içinde, iOS Safari ::-webkit-date-and-time-value içinde çizer (iOS'ta yalnız ilki gizlenince
+   iki yazı üst üste biniyordu). Yazı rengi de saydam: bilinmeyen bir çizimde bile ikinci yazı görünmez. Kurallar ayrı ayrı yazılır
+   (tanımadığı sözde öğe bir tarayıcıda bütün kuralı geçersiz kılmasın). Takvim simgesi ayrı sözde öğe, etkilenmez. */
+.tkf-tarih.ozel input:not(:focus) { color: transparent; -webkit-text-fill-color: transparent; }
 .tkf-tarih.ozel input:not(:focus)::-webkit-datetime-edit { opacity: 0; }
-.tkf-tarih.ozel input:not(:focus) ~ .tkf-tarih-yazi { display: flex; position: absolute; left: 15px; right: 40px; top: 0; bottom: 0; align-items: center; pointer-events: none; font-size: 17px; white-space: nowrap; }
+.tkf-tarih.ozel input:not(:focus)::-webkit-date-and-time-value { opacity: 0; }
+.tkf-tarih.ozel input:not(:focus) ~ .tkf-tarih-yazi { display: flex; position: absolute; left: 15px; right: 40px; top: 0; bottom: 0; align-items: center; overflow: hidden; pointer-events: none; font-size: 17px; white-space: nowrap; }
 .tkf-tarih-yazi.bos { color: var(--gri); }
 .tkf-uzaklik { margin: 0; font-size: 14px; color: var(--gri); }
 .tkf-uzaklik:empty { display: none; }
@@ -298,6 +304,12 @@ html[data-tema="koyu"] .tkf-fis { background: #0F2BA8; }
   .tkf .tkf-ekip { margin-bottom: 6px; }
   .tkf-planlayici { margin-bottom: 4px; }
   .tkf-planlayici span { display: none; }
+}
+/* 320–359 px telefon: tarih kutusu gün sayacının yanında 120 px'e iniyordu, kısa ay adı bile takvim simgesinin altına giriyordu.
+   Tarih tam satır, sayaç altında kendi genişliğinde */
+@media (max-width: 359.98px) {
+  .tkf-satir-uc { grid-template-columns: minmax(0, 1fr); }
+  .tkf-satir-uc .tkf-sayac { max-width: 176px; }
 }
 
 /* ---------- Teşekkür sayfası ---------- */

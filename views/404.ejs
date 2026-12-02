@@ -6,8 +6,6 @@
     <div class="hata-metin">
       <h1><span class="gizli">404 — </span>Bu sayfayı bulamadık.</h1>
       <p class="giris">Aradığınız sayfa taşınmış ya da hiç olmamış olabilir. Buradan devam edin:</p>
-      <%# Telefon config/firma.js'ten (sabit yazılmaz) %>
-      <p class="hata-tel">Bulamadıysanız doğrudan arayın: <a href="tel:<%= firma.telefonLink %>"><%= firma.telefon %></a></p>
     </div>
   </div>
 </section>
@@ -17,5 +15,12 @@
   ['Çalışmalar', '/calismalar', 'sag'],
   ['Teklif iste', '/teklif', 'sag'],
 ] }) %>
+
+<%# Telefon bağlantılardan sonra: "Buradan devam edin:" hemen bağlantılara gider. Numara config/firma.js'ten (sabit yazılmaz) %>
+<div class="levha z-alu hata-sayfa">
+  <div class="ic">
+    <p class="hata-tel">Bulamadıysanız doğrudan arayın: <a href="tel:<%= firma.telefonLink %>"><%= firma.telefon %></a></p>
+  </div>
+</div>
 
 <%- include('parca/son') %>

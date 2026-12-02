@@ -3,9 +3,9 @@
 
 /* ---------- /planla: tam ekran uygulama kabuğu (JS açıkken kaydırmasız 100dvh) ---------- */
 /* overflow-y: scroll (hidden değil): sağdaki kaydırma çubuğu şeridi öbür sayfalardaki gibi durur (boşta); sayfa yine kaymaz (yükseklik tam 100dvh) */
-html.js:has(body.planla-sayfa) { height: 100dvh; overflow: hidden scroll; }
+html.js:has(body.planla-sayfa) { height: 100vh; height: 100dvh; overflow: hidden scroll; }
 html.js body.planla-sayfa {
-  height: 100dvh; max-height: 100dvh; overflow: hidden;
+  height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; overflow: hidden;
   display: grid; grid-template-rows: auto minmax(0, 1fr);
   padding-bottom: 0 !important;
 }
@@ -121,12 +121,16 @@ html[data-tema="koyu"] .pl-kalip:has(input:checked) .pl-ikon-vurgu { color: var(
 .pl-sahne-bilgi {
   margin: 0; font-size: 13px; line-height: 1.2; color: var(--gri);
   display: flex; align-items: baseline; gap: 6px; min-width: 0;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; overflow: hidden;
   font-variant-numeric: tabular-nums;
 }
 .pl-sahne-bilgi strong {
   font: 700 16px/1 var(--baslik); text-transform: uppercase; letter-spacing: .04em; color: var(--yazi);
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
+.pl-sahne-bilgi > span[aria-hidden],
+.pl-sahne-bilgi [data-sahne-olcu] { flex: none; white-space: nowrap; }
+.pl-sahne-profil { flex: 0 2 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pl-sahne-eylem { display: flex; align-items: center; gap: 16px; flex: none; margin-left: auto; }
 /* Sıfırla: sitenin metin düğmesi dili (süzgeçteki "Ara" gibi); alt çizgisi soluk durur, üstüne gelince koyulaşır */
 .pl-sifirla {
@@ -155,6 +159,7 @@ html:not(.js) .pl-sifirla { display: none; }
 /* Blueprint sahne alanı */
 .pl-gorunum {
   position: relative; flex: 1; min-height: 0; overflow: hidden; color: var(--yazi);
+  background-color: var(--zemin);
   background-color: color-mix(in srgb, var(--yuzey) 62%, var(--zemin));
   background-image:
     linear-gradient(to right, color-mix(in srgb, var(--cizgi) 38%, transparent) 1px, transparent 1px),
@@ -162,6 +167,7 @@ html:not(.js) .pl-sifirla { display: none; }
   background-size: 32px 32px;
 }
 html[data-tema="koyu"] .pl-gorunum {
+  background-color: var(--koyu);
   background-color: color-mix(in srgb, var(--koyu) 80%, var(--zemin));
   background-image:
     linear-gradient(to right, color-mix(in srgb, var(--cizgi) 32%, transparent) 1px, transparent 1px),
@@ -248,10 +254,10 @@ html:not(.pl-3d):not(.pl-3d-bekle) .pl-ipucu { display: none; }
 /* "Bu tür kurulumlarımız" sahne içi çekmecesi (sayfayı kaydırtmaz) */
 .pl-benzer-cekmece {
   position: fixed; inset: auto 24px 24px auto; z-index: 90;
-  width: min(420px, calc(100vw - 32px)); max-height: 74vh; overflow-y: auto;
+  width: min(420px, calc(100vw - 32px)); max-height: 74vh; max-height: 74svh; overflow-y: auto;
   background: var(--yuzey); border: 1px solid var(--cizgi); border-top: 3px solid var(--mavi); border-radius: 6px;
   box-shadow: 0 18px 48px rgba(16, 18, 22, .22);
-  padding: 18px 18px 20px;
+  padding: 18px 18px calc(20px + env(safe-area-inset-bottom));
   animation: pl-cekmece-ac 200ms cubic-bezier(.16, 1, .3, 1);
 }
 @keyframes pl-cekmece-ac { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -439,9 +445,13 @@ body:not(.planla-sayfa) .pl-hesap {
 
 /* ---------- Mobil ve tablet (<1024px): kaydırmasız tek ekran (sahne ~44% + sekmeli alt + sabit CTA) ---------- */
 @media (max-width: 1023.98px) {
+  /* Mobilde ekran klavyesi / yakınlaştırma kabuğu kilitlemesin: normalde 100dvh'ye tam oturur, taşarsa kaydırılabilir */
+  html.js:has(body.planla-sayfa) { height: 100vh; height: 100dvh; overflow: hidden auto; }
+  html.js body.planla-sayfa { height: 100vh; height: 100dvh; max-height: none; overflow: hidden auto; }
+
   html.js .pl-uygulama {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 43% 40px minmax(0, 1fr) auto;
+    grid-template-rows: 45% 46px minmax(0, 1fr) auto;
   }
   html.js .pl-sahne-sutun { grid-column: 1; grid-row: 1; }
   html.js .pl-mobil-sekmeler {
@@ -449,7 +459,7 @@ body:not(.planla-sayfa) .pl-hesap {
     background: var(--yuzey); border-top: 1px solid var(--cizgi); border-bottom: 1px solid var(--cizgi);
   }
   .pl-mobil-sekmeler button {
-    position: relative; border: 0; border-right: 1px solid var(--cizgi); background: transparent;
+    position: relative; min-height: 44px; border: 0; border-right: 1px solid var(--cizgi); background: transparent;
     color: var(--gri); font: 700 14px/1 var(--baslik); letter-spacing: .04em; text-transform: uppercase;
     cursor: pointer; padding: 0 6px; font-variant-numeric: tabular-nums;
   }
@@ -471,17 +481,27 @@ body:not(.planla-sayfa) .pl-hesap {
   html.js .pl-uygulama[data-mobil-aktif="liste"] .pl-ray,
   html.js .pl-uygulama[data-mobil-aktif="liste"] .pl-olculer { display: none; }
 
-  /* Mobil sahne üst şeridi: sıkılaştırılmış */
-  .pl-sahne-ust { min-height: 34px; padding: 3px 8px; gap: 6px; }
-  .pl-sahne-bilgi { font-size: 12px; }
+  /* Mobilde iOS odak zoom'unu engelle (tüm input/select/textarea ≥ 16 px) */
+  .planla input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .planla select,
+  .planla textarea { font-size: 16px; }
+
+  /* Mobil sahne üst şeridi: ≥44 px dokunma hedefleri, dar ekranda ölçü kırpılmaz */
+  .pl-sahne-ust { min-height: 44px; padding: 3px 8px; gap: 4px 8px; flex-wrap: wrap; }
+  .pl-sahne-bilgi { flex: 1 1 150px; font-size: 12px; }
   .pl-sahne-bilgi strong { font-size: 14px; }
   .pl-sahne-profil { display: none; }
-  .pl-aci-dugmeler button { min-height: 26px; min-width: 40px; padding: 0 7px; font-size: 12px; }
+  .pl-aci-dugmeler button { min-height: 44px; min-width: 44px; padding: 0 8px; font-size: 12px; }
   .pl-sahne-eylem { gap: 8px; }
-  .pl-sifirla { min-height: 32px; font-size: 12px; }
-  .pl-tip-secim span { min-height: 40px; padding: 0 10px; }
+  .pl-sifirla {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 44px; min-height: 44px; padding: 0 6px; font-size: 12px;
+  }
+  .pl-tip-secim span { min-height: 44px; padding: 0 12px; }
   .pl-ipucu { display: none; }
   .pl-olcek-rozet { left: 8px; bottom: 6px; font-size: 10px; padding: 2px 6px; }
+  .pl-etiket-duzenle input { width: 64px; min-height: 44px; height: 44px; font-size: 16px; }
+  .pl-etiket-duzenle button { width: 44px; height: 44px; font-size: 18px; }
 
   /* Mobil Kalıp sekmesi: 2×2 kompakt ızgara + profil */
   .pl-ray-bas { display: none; }
@@ -496,19 +516,29 @@ body:not(.planla-sayfa) .pl-hesap {
   .pl-kalip-ad { font-size: 16px; }
   .pl-kalip-kisa { font-size: 11px; }
   .pl-ray-alt { flex: none; padding: 10px 12px; gap: 8px; }
-  .pl-benzer-ac { margin-top: 2px; }
+  .alan.pl-profil select { min-height: 44px; padding: 8px 10px; font-size: 16px; }
+  .alan.pl-profil select:focus { padding: 7px 9px; }
+  .pl-benzer-ac { min-height: 44px; margin-top: 2px; }
 
   /* Mobil Ölçü sekmesi */
   .pl-olculer { padding: 10px 12px; align-content: start; gap: 10px; }
   .pl-olcu-izgara { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .alan.pl-olcu input.pl-kaydirici:not([type="checkbox"]):not([type="radio"]) { height: 34px; }
-  .alan.pl-olcu input.pl-sayi:not([type="checkbox"]):not([type="radio"]) { width: 72px; height: 34px; font-size: 15px; }
+  .alan.pl-olcu input.pl-sayi:not([type="checkbox"]):not([type="radio"]) {
+    width: 78px; min-height: 44px; height: 44px; padding: 4px 8px; font-size: 16px;
+  }
+  .alan.pl-olcu input.pl-sayi:focus { padding: 3px 7px; }
+  .alan-onay.pl-orta label { min-height: 44px; }
 
   /* Mobil Liste sekmesi: sabit teklif barı altta olduğundan içerideki düğme gizlenir */
   html.js .pl-sag .pl-gonder-kap { display: none; }
   .pl-hesap-ust { padding: 10px 12px 8px; }
   .pl-toplam-sayi { font-size: 44px; }
   .pl-hesap-govde { padding: 10px 12px; overflow: visible; }
+  .alan.pl-gun input:not([type="checkbox"]):not([type="radio"]) {
+    width: 80px; min-height: 44px; height: 44px; padding: 4px 8px; font-size: 16px;
+  }
+  .alan.pl-gun input:focus { padding: 3px 7px; }
 
   /* Mobil sabit alt teklif barı */
   html.js .pl-mobil-alt {
@@ -523,11 +553,88 @@ body:not(.planla-sayfa) .pl-hesap {
   .pl-mobil-gonder { flex: 1; min-height: 44px; font-size: 15px; }
 
   /* Mobil benzer kurulum çekmecesi: alttan açılan, %65 yükseklikte kaydırılabilir sayfa */
-  .pl-benzer-cekmece { inset: auto 0 0 0; width: 100%; max-height: 65vh; padding: 14px 14px 18px; border-radius: 12px 12px 0 0; }
+  .pl-benzer-cekmece {
+    inset: auto 0 0 0; width: 100%; max-height: 65vh; max-height: 65svh;
+    padding: 14px 14px calc(18px + env(safe-area-inset-bottom));
+    border-radius: 12px 12px 0 0;
+  }
   .pl-cekmece-kapat { min-height: 44px; padding: 0 14px; }
   .pl-izgara { gap: 8px; }
   .pl-izgara .kart-isim { font-size: 14px; }
   .pl-izgara .kart-ek { display: none; }
+}
+
+/* Dar telefon (<520 px): sahne üst şeridi iki satıra sarılır — başlık/ölçü metni 320 px'te de kırpılmaz */
+@media (max-width: 519.98px) {
+  .pl-sahne-ust { padding: 4px 8px; row-gap: 4px; }
+  .pl-sahne-bilgi { flex: 1 1 100%; }
+  .pl-sahne-eylem { width: 100%; justify-content: space-between; margin-left: 0; gap: 6px; }
+  .pl-acilar { flex: 1 1 auto; justify-content: flex-end; }
+  .pl-aci-dugmeler { width: 100%; max-width: 260px; }
+  .pl-aci-dugmeler button { flex: 1 0 44px; padding: 0 4px; }
+}
+
+/* Yatay telefon (kısa ve geniş görünüm alanı, ör. 780×360 / 844×390 / 915×412):
+   yan yana 2 sütunlu yerleşim (solda tam yükseklikte 3B sahne, sağda sekmeler + kaydırılabilir panel + teklif barı);
+   çok kısa ekranda üst barla birlikte sayfa da kayabilir. */
+@media (max-width: 1023.98px) and (min-width: 520px) and (max-height: 520px) and (orientation: landscape) {
+  html.js:has(body.planla-sayfa) { height: auto; min-height: 100vh; min-height: 100dvh; overflow: hidden auto; }
+  html.js body.planla-sayfa {
+    height: auto; min-height: 100vh; min-height: 100dvh; max-height: none; overflow: visible;
+    grid-template-rows: auto 1fr;
+  }
+  html.js body.planla-sayfa > header.ust { position: relative; }
+  html.js body.planla-sayfa main#icerik { height: auto; overflow: visible; }
+
+  html.js .pl-uygulama {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr) clamp(276px, 42%, 376px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: max(320px, calc(100vh - var(--ust-h, 64px) - 2px));
+    height: max(320px, calc(100dvh - var(--ust-h, 64px) - 2px));
+  }
+  html.js .pl-sahne-sutun { grid-column: 1; grid-row: 1 / 4; min-height: 0; }
+  .pl-sahne-ust { padding: 2px 8px; gap: 4px 8px; }
+  .pl-sahne-bilgi { flex: 1 1 136px; }
+  .pl-sahne-eylem { gap: 6px; }
+  .pl-aci-dugmeler button { padding: 0 6px; }
+
+  html.js .pl-mobil-sekmeler {
+    grid-column: 2; grid-row: 1;
+    grid-template-columns: minmax(0, .85fr) minmax(0, .85fr) minmax(0, 1.3fr);
+    border-top: 0; border-left: 1px solid var(--cizgi);
+  }
+  .pl-mobil-sekmeler button { font-size: 13px; white-space: nowrap; }
+
+  html.js .pl-ray,
+  html.js .pl-olculer,
+  html.js .pl-sag {
+    grid-column: 2; grid-row: 2; min-height: 0; overflow-y: auto;
+    border-left: 1px solid var(--cizgi);
+  }
+  .pl-kalip-izgara { grid-template-columns: minmax(0, 1fr); }
+  .pl-kalip {
+    grid-template-columns: 18px 34px minmax(0, 1fr);
+    min-height: 50px; padding: 6px 10px; border-right: 0;
+  }
+  .pl-kalip:last-child:nth-child(odd) { grid-column: auto; }
+  .pl-ray-alt { padding: 8px 10px; gap: 6px; }
+  .pl-olculer { padding: 8px 10px; gap: 8px; }
+  .pl-hesap-ust { padding: 8px 10px 6px; }
+  .pl-toplam-sayi { font-size: 36px; }
+  .pl-hesap-govde { padding: 8px 10px; gap: 8px; }
+
+  html.js .pl-mobil-alt {
+    grid-column: 2; grid-row: 3; gap: 8px;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+    border-left: 1px solid var(--cizgi);
+  }
+  .pl-mobil-ozet { min-width: 0; }
+  .pl-mobil-ozet strong { font-size: 19px; }
+  .pl-mobil-ozet span { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+  .pl-mobil-gonder { min-height: 44px; padding: 6px 10px; font-size: 13px; }
+
+  .pl-benzer-cekmece { max-height: 84vh; max-height: 84dvh; }
 }
 
 /* JS kapalıyken: normal akışlı, kaydırılabilir sayfa */
@@ -538,13 +645,13 @@ html:not(.js) .pl-ray, html:not(.js) .pl-sahne-sutun, html:not(.js) .pl-olculer,
 html:not(.js) .pl-gorunum { aspect-ratio: 16 / 10; }
 html:not(.js) .pl-benzer-cekmece { position: static; border-top: 1px solid var(--cizgi); }
 
-/* Telefon / tablet / dokunmatik: görünüm düğmeleri ve 3B ölçü etiketleri (EN, YÜK…) en az 44 × 44 px dokunma alanı alır;
+/* Telefon / tablet / dokunmatik: görünüm düğmeleri ve 3B ölçü etiketleri (EN, YÜKS.…) en az 44 × 44 px dokunma alanı alır;
    görünen boyları aynı kalır. Görünüm düğmelerinin alanı üst şeridin üstünden aşağı uzanır (üstünü yapışık bar örter). */
 @media (max-width: 1023.98px), (pointer: coarse) {
   .pl-sahne-ust { position: relative; z-index: 4; }
   .pl-aci-dugmeler { overflow: visible; }
   .pl-aci-dugmeler button { position: relative; min-width: 44px; }
-  .pl-aci-dugmeler button::after { content: ''; position: absolute; left: 0; right: 0; top: -3px; height: 44px; }
+  .pl-aci-dugmeler button::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, 44px); translate: 0 -50%; }
   .pl-etiket { position: relative; }
   .pl-etiket::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100% + 2px, 44px); height: 44px; translate: -50% -50%; }
 }

@@ -91,6 +91,7 @@ html.js .ks-dugme { display: inline-flex; }
 .ks-serit.serbest .ks-serit-kap { scroll-snap-type: none; } /* teker ve sürükleme sırasında: bırakınca site.js en yakın öğeye oturtur */
 .ks-serit.suruk .ks-serit-kap, .ks-serit.suruk .ks-serit-kap * { cursor: grabbing; user-select: none; }
 .ks-serit.sol-var .ks-serit-kap, .ks-serit.sag-var .ks-serit-kap {
+  -webkit-mask-image: linear-gradient(to right, transparent, black var(--sol, 0px), black calc(100% - var(--sag, 0px)), transparent);
   mask-image: linear-gradient(to right, transparent, black var(--sol, 0px), black calc(100% - var(--sag, 0px)), transparent);
 }
 .ks-serit.sol-var { --sol: var(--solma); }
@@ -273,8 +274,23 @@ html:not(.js) .ks-deger, html:not(.js) .ks-isaret { display: none; }
 @media (max-width: 899.98px) {
   .suzgec.kiris { --ks-cubuk: 60px; padding: 16px 14px 12px; margin-top: 8px; }
   .ks-ic > :last-child { margin-bottom: 6px; }
-  .kiris .tur-satir { --tur-boy: 30px; --tur-ara: 16px; min-height: calc(var(--tur-boy) * .92 + 12px); }
-  .kiris .tur-levha { padding-bottom: 10px; }
+  .kiris .tur-satir { --tur-boy: 30px; --tur-ara: 16px; min-height: 44px; align-items: center; }
+  .kiris .tur-levha { min-height: 44px; min-width: 44px; padding: 10px 0; justify-content: center; }
+  .ks-serit { --ks-ok: 44px; }
+  .ks-serit-ok { min-width: 44px; height: 44px; }
+  .ks-serit-ok::before { top: 10px; left: 10px; }
+  .ks-serit-ok::after { right: 10px; bottom: 10px; }
+  .ks-serit-tur .ks-serit-ok { align-self: center; margin-bottom: 0; }
+  .ks-serit-yil .ks-serit-ok { margin-top: calc((var(--ks-ust) + var(--ks-cubuk)) / 2 - 22px); }
+  .ks-ray { min-width: calc(var(--yil-n) * 44px); }
+  .ks-yil-tumu { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; }
+  .ks-ara .ara-dugme {
+    min-width: 44px; min-height: 44px; height: 44px; padding: 0 4px 0 12px;
+    display: inline-flex; align-items: center; justify-content: flex-end;
+  }
+  .ks-ara input[type="search"] { padding-right: 48px; }
+  .sonuc-ust .gorunum { height: auto; min-height: 44px; }
+  .sonuc-ust .gorunum a { min-height: 44px; min-width: 44px; justify-content: center; }
 }
 @media (max-width: 599.98px) {
   .ks-alanlar { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -287,12 +303,12 @@ html:not(.js) .ks-deger, html:not(.js) .ks-isaret { display: none; }
 /* ≤480 px: yıl şeridi aynı anda 6 yıl, tür şeridi Tümü'nün yanında 2 tür; fazlası kayar (bugünkü 11 yıl ve 3 tür de). */
 @media (max-width: 480px) {
   .ks-ust { row-gap: 26px; } /* düğme alt satıra inince 44 px alanı "Filtreleri temizle"ninkine binmesin */
-  .ks-serit { --ks-ok: 26px; }
   .ks-serit-yil { --yil-gor: min(var(--yil-n), var(--yil-g-dar)); }
   html.js .ks-serit.kayar-dar .ks-serit-ok { display: grid; }
   .kiris .tur-satir { --tur-ara: 12px; }
+  .ks-serit-tur { --solma: 16px; }
   .ks-serit-yil { --solma: 16px; }
-  .kiris .tur-satir.kayar-dar { --tur-sigdir: max(16px, (100cqi - 134px - 2 * var(--tur-ara)) / 7.45); }
+  .kiris .tur-satir.kayar-dar { --tur-sigdir: max(18px, (100cqi - 150px - 2 * var(--tur-ara)) / 7.45); }
   html.js .kiris .tur-satir.kayar-dar { column-gap: 2px; }
   .ks-yil-ad { font-size: 14px; } .ks-adet { font-size: 11px; }
 }

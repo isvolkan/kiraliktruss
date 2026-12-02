@@ -106,7 +106,7 @@
             <div class="tkf-satir tkf-satir-uc">
               <div class="alan<%= hataSinif('sehir') %>" id="alan-sehir" data-alan="sehir" data-mesaj="Şehir girin.">
                 <label for="sehir">Şehir</label>
-                <input id="sehir" name="sehir" value="<%= d.sehir || '' %>" required minlength="2" maxlength="60" autocomplete="address-level2" enterkeyhint="next"<%- hataNit('sehir') %>>
+                <input id="sehir" name="sehir" value="<%= d.sehir || '' %>" required minlength="2" maxlength="60" autocomplete="address-level2" autocapitalize="words" enterkeyhint="next"<%- hataNit('sehir') %>>
                 <%- hataSatiri('sehir') %>
               </div>
               <div class="alan<%= hataSinif('tarih') %>" id="alan-tarih" data-alan="tarih" data-mesaj="Geçerli bir tarih seçin." data-mesaj-gecmis="Tarih bugünden önce olamaz.">
@@ -185,12 +185,12 @@
             <div class="tkf-satir tkf-satir-iki">
               <div class="alan<%= hataSinif('ad_soyad') %>" id="alan-ad_soyad" data-alan="ad_soyad" data-mesaj="Ad soyad 3–80 karakter olmalı.">
                 <label for="ad_soyad">Ad soyad</label>
-                <input id="ad_soyad" name="ad_soyad" value="<%= d.ad_soyad || '' %>" autocomplete="name" enterkeyhint="next" required minlength="3" maxlength="80"<%- hataNit('ad_soyad') %>>
+                <input id="ad_soyad" name="ad_soyad" value="<%= d.ad_soyad || '' %>" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" required minlength="3" maxlength="80"<%- hataNit('ad_soyad') %>>
                 <%- hataSatiri('ad_soyad') %>
               </div>
               <div class="alan<%= hataSinif('firma') %>" id="alan-firma" data-alan="firma" data-mesaj="Firma adı en fazla 100 karakter.">
                 <label for="firma">Firma (isteğe bağlı)</label>
-                <input id="firma" name="firma" value="<%= d.firma || '' %>" autocomplete="organization" enterkeyhint="next" maxlength="100"<%- hataNit('firma') %>>
+                <input id="firma" name="firma" value="<%= d.firma || '' %>" autocomplete="organization" autocapitalize="words" enterkeyhint="next" maxlength="100"<%- hataNit('firma') %>>
                 <%- hataSatiri('firma') %>
               </div>
               <div class="alan<%= hataSinif('telefon') %>" id="alan-telefon" data-alan="telefon" data-mesaj="Geçerli bir telefon numarası girin (ör. 0532 123 45 67).">

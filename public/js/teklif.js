@@ -143,6 +143,7 @@
     geri.hidden = simdiki === 0;
     ileri.hidden = simdiki === SON;
     gonder.hidden = simdiki !== SON;
+    if (simdiki === 0 && tarihYazisi) tarihSigdir(); // gizli adımda ölçülemiyordu
     if (s.duyur) duyuru.textContent = 'Adım ' + (simdiki + 1) + ' / ' + adimlar.length + ': ' + adimBaglantilari[simdiki].querySelector('.tkf-ad').textContent;
     if (s.odak) {
       adimlar[simdiki].focus({ preventScroll: true });
@@ -150,6 +151,14 @@
       var tepe = kok.querySelector('.tkf-bas').getBoundingClientRect().top - gorunurAralik().ust;
       if (tepe < 0) window.scrollTo({ top: Math.max(0, window.scrollY + tepe), behavior: 'instant' });
     }
+  }
+
+  // Hedef adıma kadar önceki adımlar geçerliyse hedef, değilse ilk eksik adım (hata yazmadan). Tarayıcının geri/ileri tuşu ve
+  // sayfa yenilemesi doğrulamayı atlayıp boş adıma atlamasın.
+  function ulasilabilir(hedef) {
+    var n = 0;
+    while (n < Math.min(hedef, SON) && Array.prototype.every.call(adimlar[n].querySelectorAll('[data-alan]'), function (k) { return !hataMetni(k.dataset.alan); })) n++;
+    return n;
   }
 
   // İleri git: aradaki adımlar sırayla denetlenir; hatalı ilk adımda durulur. gecmis: tarayıcının "geri" tuşu önceki adıma dönsün
@@ -171,7 +180,7 @@
     if (history.state && history.state.tkAdim === simdiki) history.back(); else goster(simdiki - 1, { odak: true, duyur: true });
   });
   window.addEventListener('popstate', function (e) {
-    goster((e.state && e.state.tkAdim) || 0, { odak: true, duyur: true });
+    goster(ulasilabilir((e.state && e.state.tkAdim) || 0), { odak: true, duyur: true });
   });
   adimBaglantilari.forEach(function (b, i) {
     b.addEventListener('click', function (e) { e.preventDefault(); if (i !== simdiki) git(i); });
@@ -204,6 +213,7 @@
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || isNaN(d)) return null;
     return {
       uzun: d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),
+      kisa: d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }),
       gun: d.toLocaleDateString('tr-TR', { weekday: 'long', timeZone: 'UTC' }),
       fark: Math.round((d - new Date(oge('tarih').min + 'T00:00:00Z')) / 86400000),
     };
@@ -231,8 +241,8 @@
     ozetSatiri('iletisim', [deger('ad_soyad'), deger('telefon')].filter(Boolean).join(', '));
     kok.querySelector('[data-mini]').textContent = [tur, deger('sehir'), t ? t.uzun : '', gun ? gun + ' gün' : '', m ? m + ' metretül' : ''].filter(Boolean).join(', ');
     // Tarih kutusunun üstündeki Türkçe yazı ve "kaç gün sonra"
-    tarihYazisi.textContent = t ? t.uzun : 'Gün seçin';
     tarihYazisi.classList.toggle('bos', !t);
+    tarihSigdir(t);
     var uzaklik = !t || t.fark < 0 ? '' : t.gun + ', ' + (t.fark === 0 ? 'bugün' : t.fark === 1 ? 'yarın' : t.fark + ' gün sonra');
     var uzakKutu = kok.querySelector('[data-tarih-uzak]');
     if (uzakKutu.textContent !== uzaklik) uzakKutu.textContent = uzaklik;
@@ -251,9 +261,19 @@
       b.setAttribute('aria-pressed', String(b.dataset.metretul === metre));
     });
   }
-  // Yerel tarih kutusunun biçimi tarayıcı diline bağlı (aa/gg/yyyy olabiliyor): odakta değilken üstüne Türkçe yazı konur
-  if (window.CSS && CSS.supports && CSS.supports('selector(::-webkit-datetime-edit)')) {
+  // Dar kutuda (320 px telefon) uzun ay adı takvim simgesinin altına girmesin: sığmazsa kısa ay adı ("31 Ara 2026")
+  function tarihSigdir(t) {
+    if (t === undefined) t = tarihYaz(deger('tarih'));
+    tarihYazisi.textContent = t ? t.uzun : 'Gün seçin';
+    if (t && tarihYazisi.clientWidth && tarihYazisi.scrollWidth > tarihYazisi.clientWidth) tarihYazisi.textContent = t.kisa;
+  }
+  // Yerel tarih kutusunun biçimi tarayıcı diline bağlı (aa/gg/yyyy olabiliyor): odakta değilken üstüne Türkçe yazı konur.
+  // Yalnız gerçek tarih kutusunda (tarih desteklemeyen tarayıcı düz metin kutusu çizer; orada yazılan değer gizlenmesin).
+  if (oge('tarih').type === 'date' && window.CSS && CSS.supports && CSS.supports('selector(::-webkit-datetime-edit)')) {
     tarihKutu.classList.add('ozel');
+    // Kutu odaktan çıkınca Türkçe yazı yeniden görünür: genişliği o an ölçülür
+    oge('tarih').addEventListener('blur', function () { tarihSigdir(); });
+    window.addEventListener('resize', function () { tarihSigdir(); });
     oge('tarih').addEventListener('click', function () {
       if (window.matchMedia('(pointer: fine)').matches && this.showPicker) { try { this.showPicker(); } catch (e) { /* desteklenmiyor */ } }
     });
@@ -311,7 +331,11 @@
   form.addEventListener('change', degisti);
 
   // ---------- Açılış ----------
-  goster(Number(kok.dataset.ilkAdim) || 0);
+  // Yenileme (iOS'un arka plandaki sekmeyi yeniden yüklemesi dahil) son adımı korur: geçmiş kaydındaki adım, önceki adımlar
+  // (taslaktan dolan alanlarla) geçerliyse açılır. Yoksa ilk adımdayken tarayıcının geri tuşu ileri adıma atlıyordu.
+  var kayitliAdim = 0;
+  try { kayitliAdim = (history.state && history.state.tkAdim) || 0; } catch (e) { /* yok */ }
+  goster(kok.hasAttribute('data-hatali-gonderim') ? Number(kok.dataset.ilkAdim) || 0 : ulasilabilir(kayitliAdim));
   fisYaz();
   adimIsaretle();
   kok.classList.add('tkf-hazir'); // bundan sonraki adım değişimleri hareketli

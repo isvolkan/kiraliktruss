@@ -267,7 +267,7 @@ async function baslat() {
     if (acikDuzenle && !acikDuzenle.kutu.contains(e.target)) duzenleyiciKapat();
   });
 
-  const KISA_AD = { cap: 'ÇAP', en: 'EN', boy: 'BOY', yukseklik: 'YÜK' };
+  const KISA_AD = { cap: 'ÇAP', en: 'EN', boy: 'BOY', yukseklik: 'YÜKS.' };
 
   function kur(son, canlandirBas) {
     const h = son.h;
@@ -499,7 +499,8 @@ async function baslat() {
     if (aci !== 'iso' && sahneSutun) sahneSutun.querySelectorAll('[data-aci]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
   });
   tuval.addEventListener('dblclick', () => aciyaGit('iso', false));
-  new ResizeObserver(boyutla).observe(kap);
+  if ('ResizeObserver' in window) new ResizeObserver(boyutla).observe(kap);
+  else window.addEventListener('resize', boyutla);
   new MutationObserver(() => { renkleriUygula(); ciz(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
 
   document.addEventListener('planla:olcu-odak', (e) => {

@@ -123,9 +123,9 @@ test('arayüz 4 (taslak 5): açık filtre — tür dev kelime + üst simge adet,
   assert.doesNotMatch(cal.match(/<p class="gorunum">[\s\S]*?<\/p>/)[0], /\|/, 'segmentte | ayracı yok');
   const kcss = fs.readFileSync(path.join(KOK, 'public', 'css', 'calismalar.css'), 'utf8');
   assert.doesNotMatch(kcss, /box-shadow|text-shadow/i, 'gölgesiz');
-  // Gradyan yalnız şerit kenarı solmasında (mask-image: renk değil saydamlık, iki temada aynı); görünür renk gradyanı yok
-  assert.doesNotMatch(kcss.replace(/mask-image: linear-gradient\([^;]*\);/g, ''), /gradient\(/i, 'gradyansız (mask-image solması hariç)');
-  assert.match(kcss, /\.ks-serit\.sol-var \.ks-serit-kap, \.ks-serit\.sag-var \.ks-serit-kap \{\s*mask-image: linear-gradient\(to right, transparent, black var\(--sol, 0px\), black calc\(100% - var\(--sag, 0px\)\), transparent\);/, 'kenar solması yalnız kayacak içerik varken');
+  // Gradyan yalnız şerit kenarı solmasında ((-webkit-)mask-image: renk değil saydamlık, iki temada aynı); görünür renk gradyanı yok
+  assert.doesNotMatch(kcss.replace(/(?:-webkit-)?mask-image: linear-gradient\([^;]*\);/g, ''), /gradient\(/i, 'gradyansız (mask-image solması hariç)');
+  assert.match(kcss, /\.ks-serit\.sol-var \.ks-serit-kap, \.ks-serit\.sag-var \.ks-serit-kap \{\s*-webkit-mask-image: linear-gradient\(to right, transparent, black var\(--sol, 0px\), black calc\(100% - var\(--sag, 0px\)\), transparent\);\s*mask-image: linear-gradient\(to right, transparent, black var\(--sol, 0px\), black calc\(100% - var\(--sag, 0px\)\), transparent\);/, 'kenar solması yalnız kayacak içerik varken');
   assert.strictEqual((kcss.match(/#[0-9a-fA-F]{3,6}\b/g) || []).length, 0, 'sabit renk yok: yalnız değişkenler');
   assert.match(kcss, /\.ks-ara input\[type="search"\] \{[^}]*height: 44px;[^}]*border: 0; border-bottom: 1px solid var\(--cizgi\)/, 'kutusuz alt çizgili arama');
   assert.match(kcss, /@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*\.ks-cubuk \{ animation:/, 'çubuk yükselişi yalnız harekete izin varsa');

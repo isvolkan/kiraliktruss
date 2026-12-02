@@ -636,3 +636,22 @@ test('plan kaydı: metretül fiyatı tanımlı değilken de gün sayısı saklan
   planlar.push(kBos.body.id);
   assert.strictEqual((await P.planGetir(kBos.body.id)).gun, null);
 });
+
+test('mobil yatay düzen, ölçü kırpılmaması ve 3B yükseklik etiketi', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'planla.css'), 'utf8');
+  const js3d = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'planla-3d.js'), 'utf8');
+  // 1) Yatay kısa telefon ekranında 2 sütunlu yan yana + kaydırılabilir düzen
+  assert.match(css, /@media \(max-width: 1023\.98px\) and \(min-width: 520px\) and \(max-height: 520px\) and \(orientation: landscape\)/);
+  assert.match(css, /html\.js body\.planla-sayfa > header\.ust \{ position: relative; \}/);
+  assert.match(css, /grid-template-columns: minmax\(0, 1fr\) clamp\(/);
+  // Mevcut mobil düzeltmeler (16px girdi, 44px hedef, 100dvh, <520px iki satır) korunur
+  assert.match(css, /font-size: 16px;/);
+  assert.match(css, /height: 100vh; height: 100dvh;/);
+  assert.match(css, /@media \(max-width: 519\.98px\)/);
+  // 2) Sahne üst şeridinde ölçü değeri daralmaz, yalnız kalıp adı kısalır
+  assert.match(css, /\.pl-sahne-bilgi strong \{[^}]*flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;/);
+  assert.match(css, /\.pl-sahne-bilgi \[data-sahne-olcu\] \{ flex: none; white-space: nowrap; \}/);
+  // 3) 3B yükseklik etiketi "YÜK" değil açık "YÜKS."
+  assert.match(js3d, /yukseklik:\s*'YÜKS\.'/);
+  assert.doesNotMatch(js3d, /yukseklik:\s*'YÜK'/);
+});

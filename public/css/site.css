@@ -122,8 +122,11 @@ p, li, dd, figcaption { text-wrap: pretty; }
    beyaz çerçeve (2–4 px). Açık zeminde yukarıdaki mavi halka geçerli. Bileşenlerin kendi halka kurallarını bilerek ezer. */
 body:not(.yonetim-govde) :is(.hero, .z-mavi, .z-murekkep, .tkf-fis) :focus-visible,
 html[data-tema="koyu"] body:not(.yonetim-govde) :focus-visible,
-html[data-tema="koyu"] body:not(.yonetim-govde) .tkf-tur:has(input:focus-visible),
 html[data-tema="koyu"] body:not(.yonetim-govde) .alan :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--beyaz); outline-offset: 2px; box-shadow: 0 0 0 2px var(--odak-acik);
+}
+/* :has ayrı kuralda: desteklemeyen eski iOS bütün seçici listesini atar, yukarıdaki halkalar da düşerdi */
+html[data-tema="koyu"] body:not(.yonetim-govde) .tkf-tur:has(input:focus-visible) {
   outline: 2px solid var(--beyaz); outline-offset: 2px; box-shadow: 0 0 0 2px var(--odak-acik);
 }
 /* Açık temada mavi / koyu levhanın içindeki beyaz kart açık zemindir: mavi halka */
@@ -284,7 +287,13 @@ html.js body.ust-seffaf .ust .tema-dugme { transition: scale .3s cubic-bezier(.3
 /* Tek kural, her genişlikte: içeriğin sağ ucu pencere sağından en az 72 px (8 + 48 + 16) içeride olsun. Boşluk yetiyorsa (≥1440)
    iç boşluk --yan kalır; yetmiyorsa yalnız eksik kadar içeri alınır. 100% = üst barın genişliği (kaydırma çubuğu hariç). */
 html.js .ust-ic { padding-right: max(var(--yan), calc(72px - max(0px, (100% - var(--kap) - 2 * var(--yan)) / 2))); }
-.tema-dugme:hover { background: color-mix(in srgb, var(--yazi) 8%, transparent); }
+/* Hover yalnız fareyle: dokunmatikte gri zemin takılı kalmasın. color-mix yoksa (iOS < 16.2) düz renk; var() içeren değer ancak
+   @supports ile yedeklenir (önceki satıra yazılan yedek ezilirdi). */
+@media (hover: hover) {
+  .tema-dugme:hover { background: rgba(128, 132, 140, .16); }
+  @supports (color: color-mix(in srgb, red 50%, blue)) { .tema-dugme:hover { background: color-mix(in srgb, var(--yazi) 8%, transparent); } }
+}
+.tema-dugme { -webkit-tap-highlight-color: transparent; }
 /* Sitenin üst barında üstüne gelince yaylı küçülme (yönetim şeridindeki düğme aynı kalır) */
 .ust .tema-dugme { transition: scale .3s cubic-bezier(.34, 1.56, .64, 1), background-color 200ms; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .ust .tema-dugme:hover { scale: .94; } }
@@ -704,6 +713,17 @@ html.js .hero-teklif.acik .htf-devam {
   .hero-planla { grid-area: planla; }
   .hero-kunye { grid-area: kunye; align-self: end; justify-self: end; max-width: 46ch; margin: 0 0 12px; font-size: 14px; text-align: right; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
 }
+/* Yatay telefon (kısa ekran): başlık küçülür ve tek satıra iner, boşluklar sıkışır; ilk ekran başlık + alt çubukla dolmasın */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hero-ic { padding-bottom: 16px; }
+  html.js body.ust-seffaf .hero-ic { padding-top: calc(var(--ust-h) + 9px); }
+  .hero-baslik { margin-bottom: 8px; font-size: clamp(30px, 10vh, 48px); line-height: 1; }
+  .hero-satir { display: inline; }
+  .hero-secici { margin-bottom: 8px; }
+  .hero-secici-etiket { width: auto; margin-right: 8px; }
+  .hero-metin { margin-bottom: 8px; }
+  .hero-kunye { margin-bottom: 6px; }
+}
 
 /* ---------- Bölüm başı (başlık + sağda bağlantı) ---------- */
 .bolum-bas { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 24px; }
@@ -928,11 +948,19 @@ html.js .suzgec-gonder { display: none; }
 .calisma-duzen { display: grid; gap: 32px; }
 /* Fotoğraf : künye ≈ 2,8 : 1 — 1280'li kapta eskisiyle aynı (~860 + ~306); geniş kapta ikisi birlikte büyür, künye ince kalmaz */
 @media (min-width: 900px) { .calisma-duzen { grid-template-columns: minmax(0, 2.8fr) minmax(280px, 1fr); align-items: start; } }
-.calisma-foto { overflow: hidden; border-radius: var(--kose); background: var(--cizgi); min-height: 200px; }
+.calisma-foto { overflow: hidden; border-radius: var(--kose); background: var(--cizgi); }
+/* En küçük yükseklik yalnız genişte: telefonda fotoğraf 200 px'ten kısa kalır, altında gri şerit oluşurdu */
+@media (min-width: 600px) { .calisma-foto { min-height: 200px; } }
 .foto-ac { display: block; cursor: zoom-in; overflow: hidden; }
 /* Eski site filigranı fotoğrafın sağ üstünde: üst kenar kırpılır. margin-top yüzdesi genişlikten hesaplanır; fotoğrafların
    çoğu 3:2 olduğundan genişliğin %5,5'i ≈ yüksekliğin %8'i (filigran ilk ~%5'te). .foto-ac overflow: hidden ile kırpar. */
 .calisma-foto img { display: block; width: 100%; height: auto; max-height: 80vh; object-fit: contain; margin-top: -5.5%; }
+/* Yatay telefon: yükseklik sınırı devrede; resim kendi oranında ortalanır, yanlarda gri kutu kalmaz. Filigran payı yüksekliğe
+   göre (80vh'nin ~%8'i); clip-path aynı payı kırpıp köşeleri resmin kendisinde yuvarlar. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .calisma-foto { min-height: 0; background: transparent; }
+  .calisma-foto img { width: auto; margin: -6.4vh auto 0; -webkit-clip-path: inset(6.4vh 0 0 0 round var(--kose)); clip-path: inset(6.4vh 0 0 0 round var(--kose)); }
+}
 /* Işık kutusu: yerel dialog; JS yokken bağlantı resmi doğrudan açar (dialog hiç görünmez) */
 /* 100vw kaydırma çubuğunu da sayar: kutu çubuğun altına taşıp çarpı onun arkasında kalıyordu. inset: 0 görünür alana oturur. */
 .foto-kutu { position: fixed; inset: 0; border: 0; padding: 0; margin: 0; width: auto; height: auto; max-width: none; max-height: none; background: transparent; color: #fff; overflow: hidden; }
@@ -1114,3 +1142,8 @@ main { view-timeline: --perde block; }
 @keyframes perde-harf { from { transform: translate3d(0, 105%, 0) rotate(6deg); } to { transform: none; } }
 .telif-bag { color: inherit; text-underline-offset: 3px; }
 .telif-bag:hover { color: var(--beyaz); }
+/* Telefon / dokunmatik: alt bilgi bağlantıları ≥44 px. Telif bağlantısında dolgu + eşit negatif boşluk: satır düzeni değişmez. */
+@media (max-width: 899.98px), (pointer: coarse) {
+  .alt-liste a { min-width: 44px; min-height: 44px; }
+  .telif-bag { display: inline-block; padding: 11px 0; margin: -11px 0; white-space: nowrap; }
+}

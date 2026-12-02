@@ -8,6 +8,7 @@
     if (localStorage.getItem('kt-harita') === 'acik') k.classList.add('harita-acik'); // Çalışmalar haritası (js/harita.js)
     if (localStorage.getItem('kt-suzgec') === 'kapali') k.classList.add('suzgec-kapali'); // Çalışmalar filtresi (js/site.js suzgec)
   } catch (e) { /* gizli pencere: kayıt yok */ }
+  if (location.hash === '#harita') k.classList.add('harita-acik'); // doğrudan haritaya gelindi: açık başlar (seçim kaydedilmez)
   if (t !== 'koyu' && t !== 'acik') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'koyu' : 'acik';
   k.setAttribute('data-tema', t);
 })();

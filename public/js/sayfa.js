@@ -61,26 +61,36 @@
   // boyutlanırsa eşik geçilince kurulur ya da bırakılır.
   if (!('IntersectionObserver' in window)) return;
   const dar = window.matchMedia('(max-width: 767.98px)');
-  let etiket = null, gozlemci = null;
+  let etiket = null, gozlemci = null, altGozlemci = null;
   function kur() {
     etiket = document.createElement('div');
     etiket.className = 'sayfa-etiket';
     etiket.setAttribute('aria-hidden', 'true');
     etiket.textContent = h1.querySelector('.gizli') ? h1.querySelector('.gizli').textContent : h1.textContent;
     document.body.appendChild(etiket);
-    const ust = document.querySelector('header.ust');
-    const ustH = ust ? Math.round(ust.getBoundingClientRect().height) : 76;
+    // Üst çubuk boyu CSS değişkeninden (+1 px alt çizgi). Çubuğu ölçmek WebKit'te stiller oturmadan yanlış (~300 px) çıkıyor,
+    // etiket sayfanın en üstünde de görünüp içeriği örtüyordu.
+    const ustH = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ust-h')) || 64) + 1;
+    let baslikYukarida = false, altGorunur = false;
+    const yaz = () => etiket.classList.toggle('goster', baslikYukarida && !altGorunur);
     gozlemci = new IntersectionObserver((g) => {
       const e = g[g.length - 1];
       // Başlık üst çubuğun altında kaybolduysa (yukarıda kaldıysa) etiket görünür
-      etiket.classList.toggle('goster', !e.isIntersecting && e.boundingClientRect.top < ustH);
+      baslikYukarida = !e.isIntersecting && e.boundingClientRect.top < ustH;
+      yaz();
     }, { rootMargin: '-' + ustH + 'px 0px 0px 0px', threshold: 0 });
     gozlemci.observe(h1);
+    // Alt bilgi ekrana girince etiket çekilir (alt bilgi metnini örtmesin)
+    const alt = document.querySelector('footer.alt');
+    if (!alt) return;
+    altGozlemci = new IntersectionObserver((g) => { altGorunur = g[g.length - 1].isIntersecting; yaz(); });
+    altGozlemci.observe(alt);
   }
   function birak() {
     if (gozlemci) gozlemci.disconnect();
+    if (altGozlemci) altGozlemci.disconnect();
     if (etiket) etiket.remove();
-    etiket = gozlemci = null;
+    etiket = gozlemci = altGozlemci = null;
   }
   function guncelle() { if (dar.matches) { if (!etiket) kur(); } else birak(); }
   guncelle();

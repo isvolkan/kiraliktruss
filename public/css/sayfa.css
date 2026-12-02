@@ -30,12 +30,14 @@
   to { transform: translate3d(-12%, 0, 0) scale(.55); opacity: 0; }
 }
 
-/* Sabit küçük etiket: başlık üst çubuğun altına girince soldan kayarak gelir (JS yalnız .goster sınıfını değiştirir) */
+/* Sabit küçük etiket: başlık üst çubuğun altına girince soldan kayarak gelir (JS yalnız .goster sınıfını değiştirir).
+   Üst çubuğa bitişik tam genişlik şerit: içerik altından düzgün geçer, satırın yarısını örten bir kutu olmaz.
+   Alt bilgi görününce JS gizler (alt bilgi metnini örtmesin). */
 .sayfa-etiket {
-  position: fixed; left: 0; top: calc(var(--ust-h, 76px) + 10px); z-index: 55;
-  padding: 6px 14px 6px 12px; border-left: 4px solid var(--mavi);
+  position: fixed; left: 0; right: 0; top: calc(var(--ust-h, 76px) + 1px); z-index: 55;
+  padding: 8px var(--yan, 20px) 8px calc(var(--yan, 20px) - 4px); border-left: 4px solid var(--mavi);
+  border-bottom: 1px solid var(--cizgi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   background: var(--yuzey); color: var(--yazi); box-shadow: 0 6px 18px -10px rgba(0, 0, 0, .45);
-  border-radius: 0 var(--kose, 8px) var(--kose, 8px) 0;
   font: 700 20px/1 var(--baslik); letter-spacing: .01em;
   transform: translate3d(-110%, 0, 0); opacity: 0; pointer-events: none;
   transition: transform 380ms var(--egri), opacity 250ms;
@@ -196,7 +198,9 @@ html:not(.js) .gosteri-sahne { cursor: auto; }
 
 /* ---------- İletişim: masaüstünde tek ekran ---------- */
 .iletisim-tek { padding: var(--sayfa-ust) 0 clamp(20px, 4vh, 48px); }
-.iletisim-tek .dev-tel a { font-size: clamp(40px, 7.5vh, 72px); }
+/* Numara tek satır: boy yüksekliğe göre, ama sütun genişliğini aşmaz (numara ≈ 7,5 em) */
+.iletisim-tek .dev-tel a { white-space: nowrap; font-size: min(clamp(40px, 7.5vh, 72px), calc((100vw - 2 * var(--yan, 20px)) / 7.8)); }
+@media (min-width: 900px) { .iletisim-tek .dev-tel a { font-size: min(clamp(40px, 7.5vh, 72px), 5.4vw); } }
 .iletisim-duzen { display: grid; gap: 28px; }
 .iletisim-sol { display: flex; flex-direction: column; justify-content: flex-start; min-width: 0; }
 .iletisim-harita { display: flex; flex-direction: column; min-width: 0; }
@@ -218,4 +222,16 @@ html:not(.js) .gosteri-sahne { cursor: auto; }
   .iletisim-tek > .ic { width: 100%; }
   .iletisim-duzen { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(32px, 5vw, 72px); height: 100%; }
   .iletisim-harita .harita { flex: 1; aspect-ratio: auto; min-height: 320px; }
+}
+
+/* Mobil / dokunmatik: sabit sayfalarda ≥44 px dokunma alanları (masaüstü düzeni etkilenmez) */
+@media (max-width: 899.98px), (pointer: coarse) {
+  .gosteri-durdur {
+    min-height: 44px; min-width: max(7ch, 44px);
+    display: inline-flex; align-items: center; justify-content: flex-end;
+  }
+  .hakkinda-foto .gosteri-isim { padding: 11px 4px; margin: -11px -4px; }
+  .hakkinda-foto .gosteri-isim a { display: inline-block; padding: 11px 0; margin: -11px 0; }
+  .kunye-yan dd a { display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; }
+  .kvkk-metin a { padding: 12px 0; }
 }
