@@ -305,8 +305,8 @@ test('G6 CF-Connecting-IP yalnız CF_IP_GUVEN=true iken anahtar olur; varsayıla
     assert.strictEqual(istemciIp.anahtar(istek), '198.51.100.7', "yalnız tam 'true' açar");
     process.env.CF_IP_GUVEN = 'true';
     assert.strictEqual(istemciIp.anahtar(istek), '203.0.113.9');
-    // render.yaml canlıda açıkça "false" yazar: Cloudflare arkasında özel alan adı yok ve başlığın ezildiği canlıda doğrulanmadı
-    assert.match(require('fs').readFileSync(require('path').join(__dirname, '..', 'render.yaml'), 'utf8'), /key: CF_IP_GUVEN\s+value: "false"/);
+    // render.yaml canlıda "true": 2026-12-02 IP_TESHIS ölçümünde Cloudflare'in sahte CF-Connecting-IP/XFF başlıklarını ezdiği doğrulandı
+    assert.match(require('fs').readFileSync(require('path').join(__dirname, '..', 'render.yaml'), 'utf8'), /key: CF_IP_GUVEN\s+value: "true"/);
   } finally { if (once === undefined) delete process.env.CF_IP_GUVEN; else process.env.CF_IP_GUVEN = once; }
 });
 

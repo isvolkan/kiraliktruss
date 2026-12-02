@@ -16,12 +16,12 @@ services:
         value: "true"
       - key: DATABASE_SSL
         value: "true"
-      # Hız sınırı anahtarı Cloudflare'in yazdığı CF-Connecting-IP başlığından alınsın mı (lib/istemci-ip.js; varsayılan KAPALI).
-      # Cloudflare özel alan adı yokken "false"; özel alan adı Cloudflare arkasına alınınca IP_TESHIS=true ile doğrulayıp
-      # "true" yapın. Render'ın kendi önünde CF-Connecting-IP'yi güvenilir biçimde ezip ezmediği bilinmiyor; güvenli olan "false"
-      # (aksi halde istemci başlığı kendisi yazıp sayacı bölebilir).
+      # Hız sınırı anahtarı Cloudflare'in yazdığı CF-Connecting-IP başlığından alınsın mı (lib/istemci-ip.js).
+      # 2026-12-02 canlıda IP_TESHIS ile ölçüldü: onrender.com önünde Cloudflare var; istemcinin gönderdiği sahte
+      # CF-Connecting-IP ve X-Forwarded-For başlıkları ezilip gerçek ziyaretçi IP'si yazılıyor. "false" iken anahtar
+      # Render'ın iç adresine (10.x) düşüyor ve tüm ziyaretçiler tek sayacı paylaşıyordu. Bu yüzden "true".
       - key: CF_IP_GUVEN
-        value: "false"
+        value: "true"
       - key: DATABASE_URL
         sync: false
       - key: SESSION_SECRET
