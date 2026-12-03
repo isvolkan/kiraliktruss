@@ -22,8 +22,9 @@ test('koruma: yerel hostlar geçer, uzak host reddedilir, TEST_DATABASE_URL uzak
 
 test('scripts/test.js: uzak veritabanı adresinde çıkış kodu ≠ 0 ve bağlantı açılmadan çıkar', () => {
   const env = { ...process.env, DATABASE_URL: 'postgres://u:p@db.example.com:5432/canli', NODE_OPTIONS: '' };
-  delete env.TEST_DATABASE_URL;
-  // dotenv var olan değişkeni ezmez; DATABASE_URL yukarıda ayarlı olduğu için .env'deki adres kullanılmaz
+  // dotenv var olan değişkeni (boş olsa da) ezmez: .env'deki DATABASE_URL ve TEST_DATABASE_URL kullanılmaz.
+  // TEST_DATABASE_URL silinmez, boş verilir; silinseydi betik .env'deki değeri geri yüklerdi.
+  env.TEST_DATABASE_URL = '';
   const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'test.js')], { env, encoding: 'utf8', timeout: 20000 });
   assert.notStrictEqual(r.status, 0);
   assert.match(r.stderr, /uzak veritabanında çalıştırılmaz/);

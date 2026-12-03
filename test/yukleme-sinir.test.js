@@ -84,7 +84,7 @@ test('içe aktar: 3 MB üstü CSV iletisi CSV\'yi söyler; istemci ön uyarı ni
   assert.match(s.text, /yonetim-calisma\.js/);
   const r = await ajan.post('/yonetim/iceaktar').field('_csrf', jeton).attach('csv', BUYUK, { filename: 'b.csv', contentType: 'text/csv' });
   assert.strictEqual(r.status, 422);
-  assert.match(r.text, /CSV dosyası en fazla 3 MB/);
+  assert.match(r.text, /CSV dosyası en fazla 1 MB/); // gerçek sınır lib/iceaktar.js CSV_EN_BUYUK
 });
 
 test('galeri fotoğrafı önbelleği: kısa, immutable yok; silinen fotoğraf ETag ile 304 almaz', async () => {

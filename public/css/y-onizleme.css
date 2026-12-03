@@ -83,9 +83,10 @@ html.js .y-kesit .serit { overflow: hidden; }
   .y-studyo .y-komuta-sag .y-metin-dugme { flex: none; }
   .y-studyo .y-onz-sekmeler { flex: 1 1 auto; min-width: 0; }
   .y-studyo .y-onz-sekmeler button { flex: 1 1 0; min-height: 44px; font-size: 15px; }
-  /* Çalışma düzenle: sekmeler yazısından dar kalmaz ("Sitede aç"ın üstüne binmez); sığmayan düğme alt satıra iner */
-  .y-cal-form .y-komuta .y-komuta-sag { flex-wrap: wrap; }
-  .y-cal-form .y-onz-sekmeler { flex-shrink: 0; }
+  /* Çalışma düzenle ve planlayıcı: sekmeler yazısından dar kalmaz ("Sitede aç"ın üstüne binmez); sığmayan düğme alt satıra iner */
+  .y-pl .y-komuta .y-komuta-sag, .y-cal-form .y-komuta .y-komuta-sag { flex-wrap: wrap; }
+  .y-pl .y-onz-sekmeler, .y-cal-form .y-onz-sekmeler { flex-shrink: 0; }
+  .y-pl .y-komuta-sag .btn-1 { margin-left: auto; } /* alt satıra inen Kaydet sağda kalır */
   .y-studyo .y-rozet-kaydedilmedi { display: none; } /* telefonda Geri al / Kaydet'in belirmesi yeter */
   /* Telefonda değişiklik yokken Geri al / Kaydet yer kaplamaz (segment genişler) */
   html.js .y-studyo[data-degisti="hayir"] [data-izle-goster] { display: none; }

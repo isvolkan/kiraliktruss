@@ -14,6 +14,7 @@
 //   [data-bildirim-kapat]        üstteki bildirimi kapatır
 //   [data-hata-ozet]             sayfa açılınca odak hata özetine gelir
 //   time[data-goreli]            "3 dk önce" yazıları sayfa açıkken güncel kalır
+//   .y-sekme / .y-cipler         yatay kayan sekme ve süzgeç satırında seçili öğe ([aria-current]) yüklemede ortaya getirilir
 //   #<alan id>-hata              alan düzeltilirken (input / change) o alanın hata metni, aria-invalid ve .hatali kalkar
 //   [data-hata-temizle="id"]     bu alan doldurulunca o id'li alanın hatası da kalkar; y-alan-degisti olayı: birleşik alan (8b)
 //   [data-hata-ozet] + POST adresi  adres çubuğuna formun GET adresi yazılır (yenilemede "yeniden gönder" sorulmaz)
@@ -242,6 +243,7 @@
     [/^\/yonetim\/hesap\/sifre$/, '/yonetim/hesap'],
     [/^\/yonetim\/turler(\/[a-z0-9-]+)?$/, '/yonetim/turler'],
     [/^\/yonetim\/vitrin\/(hero|teklif)$/, '/yonetim/vitrin?liste=$1'],
+    [/^\/yonetim\/vitrin\/imza$/, '/yonetim/vitrin?liste=imza'],
     [/^(\/yonetim\/(planlayici|iceaktar|teklifler\/\d+))$/, '$1'],
   ];
   if (hataOzet && window.history && history.replaceState) {
@@ -270,6 +272,19 @@
       zamanlar.forEach(function (t) { var y = goreli(t.getAttribute('datetime')); if (y) t.textContent = y; });
     }, 60000);
   }
+
+  // 9b) Dar ekranda yatay kayan sekme / süzgeç satırı: seçili öğe görünür olsun (yalnız satır kayar, sayfa oynamaz).
+  // Yazı tipi gelince genişlikler değişebildiği için sayfa tamamen yüklenince bir kez daha ortalanır.
+  var seciliOrtala = function () {
+    hepsi('.y-sekme ul, .y-cipler').forEach(function (satir) {
+      var secili = satir.querySelector('[aria-current]');
+      if (!secili || satir.scrollWidth <= satir.clientWidth) return;
+      var o = secili.getBoundingClientRect(), s = satir.getBoundingClientRect();
+      satir.scrollLeft += o.left - s.left - (satir.clientWidth - o.width) / 2;
+    });
+  };
+  seciliOrtala();
+  window.addEventListener('load', seciliOrtala);
 
   // 10) Teklif ayrıntısı açılınca CSRF korumalı POST ile "okundu" işaretle (GET durumu değiştirmez; gizli sekmede görünür olana dek bekler)
   var otoOkundu = document.querySelector('form[data-oto-okundu]');

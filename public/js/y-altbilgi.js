@@ -15,6 +15,8 @@
 
   function kucuk(id, v) { return '/gorsel/' + id + '?boy=kucuk' + (v ? '&v=' + v : ''); }
   function degisti() { if (ana) ana.dispatchEvent(new CustomEvent('y-izle-denetle')); }
+  // Fotoğraf gizli girdide tutulur (input / change olayı yok): yonetim.js bu olayla yuvanın hata metnini kaldırır
+  function yuvaDegisti(li) { li.dispatchEvent(new CustomEvent('y-alan-degisti', { bubbles: true })); }
 
   function kareYaz(li, id, v, ad, alt) {
     var kare = li.querySelector('.y-ab-kare');
@@ -47,11 +49,13 @@
     li.querySelector('[data-odak]').value = li.dataset.varsayilanOdak;
     var id = li.dataset.varsayilanId;
     kareYaz(li, id, li.dataset.varsayilanV, li.dataset.varsayilanAd, id ? 'varsayılan · No. ' + id : '');
+    yuvaDegisti(li);
     degisti();
   }
 
   function kapat() {
     var onceki = aktif;
+    clearTimeout(zaman); sira++; // bekleyen ya da yoldaki arama kapanan panele yazmasın
     if (aktif) { aktif.classList.remove('y-ab-acik'); aktif.querySelector('[data-sec]').setAttribute('aria-expanded', 'false'); }
     aktif = null; panel.hidden = true; sonuc.textContent = ''; durum.textContent = '';
     form.appendChild(panel);
@@ -92,44 +96,60 @@
         var btn = yuva.querySelector('[data-sec]');
         kapat();
         btn.focus();
+        yuvaDegisti(yuva);
         degisti();
       });
       sonuc.appendChild(li);
     });
   }
   function ara() {
+    clearTimeout(zaman);
     var n = ++sira;
-    fetch('/yonetim/vitrin/ara?q=' + encodeURIComponent(girdi.value.trim()), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+    var q = girdi.value.trim();
+    fetch('/yonetim/vitrin/ara?q=' + encodeURIComponent(q), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (v) {
         if (n !== sira) return;
         sonucuCiz(v.sonuc);
-        durum.textContent = v.sonuc.length ? v.sonuc.length + ' çalışma bulundu.' : 'Çalışma bulunamadı.';
+        var adet = v.sonuc.length;
+        if (!adet) durum.textContent = 'Çalışma bulunamadı.';
+        else if (!v.kesildi) durum.textContent = adet + ' çalışma bulundu.';
+        else durum.textContent = q ? 'İlk ' + adet + ' sonuç gösteriliyor; aramayı daraltın.' : 'En yeni ' + adet + ' çalışma gösteriliyor; diğerleri için arayın.';
       })
       .catch(function () { if (n === sira) durum.textContent = 'Arama yapılamadı; sayfayı yenileyip tekrar deneyin.'; });
   }
   girdi.addEventListener('input', function () { clearTimeout(zaman); zaman = setTimeout(ara, 300); });
   girdi.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(zaman); ara(); }
+    if (e.key === 'Enter') { e.preventDefault(); ara(); }
     if (e.key === 'Escape') { e.preventDefault(); var li = kapat(); if (li) li.querySelector('[data-sec]').focus(); }
   });
   panel.querySelector('[data-kapat]').addEventListener('click', function () { var li = kapat(); if (li) li.querySelector('[data-sec]').focus(); });
 
-  // Geri al (form sıfırlanınca değerler eski hâline döner; kare, ad ve odak yazısı da dönsün)
+  // Geri al (form sıfırlanınca değerler eski hâline döner; kare, ad ve odak yazısı da dönsün).
+  // Gizli alanı form.reset() geri almaz (yazılan değer varsayılanın kendisi olur): ilk değer saklanıp elle yazılır.
   var ilkler = hepsi('[data-yuva]').map(function (li) {
-    return { li: li, kare: li.querySelector('.y-ab-kare').innerHTML, ad: li.querySelector('[data-ad]').firstChild.nodeValue, alt: li.querySelector('[data-alt]').textContent };
+    return { li: li, foto: li.querySelector('[data-foto]').value, kare: li.querySelector('.y-ab-kare').innerHTML, ad: li.querySelector('[data-ad]').firstChild.nodeValue, alt: li.querySelector('[data-alt]').textContent };
   });
   if (ana) ana.addEventListener('reset', function () {
     setTimeout(function () {
       kapat();
       ilkler.forEach(function (i) {
+        i.li.querySelector('[data-foto]').value = i.foto;
         i.li.querySelector('.y-ab-kare').innerHTML = i.kare;
         i.li.querySelector('[data-ad]').firstChild.nodeValue = i.ad;
         i.li.querySelector('[data-alt]').textContent = i.alt;
         odakUygula(i.li);
       });
+      degisti(); // yonetim.js'in sıfırlama denetimi bu geri yazmadan önce çalışır
     }, 0);
   });
+
+  // Değişiklik yokken "Geri al" pasif (422 sayfasında düğme hep görünür)
+  var geri = ana && ana.querySelector('[data-izle-geri]');
+  if (geri) {
+    geri.disabled = true;
+    ana.addEventListener('y-izle', function (e) { geri.disabled = !e.detail.degisti; });
+  }
 
   hepsi('[data-yuva]').forEach(function (li) {
     li.querySelector('[data-sec]').addEventListener('click', function () { ac(li); });

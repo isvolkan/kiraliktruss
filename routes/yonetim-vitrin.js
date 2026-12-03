@@ -15,6 +15,11 @@ const router = express.Router();
 const imza = require('../lib/vitrin-imza');
 const IMZA_ORTAK = { LISTELER: vitrin.LISTELER, IMZA_MODLAR: imza.MODLAR, IMZA_ACIKLAMA: imza.MOD_ACIKLAMA, imzaBaslik: imza.BASLIK };
 
+// Alt bilgi sekmesi. hatalar: { foto_<yuva>: mesaj } (yuva verisi res.locals.altbilgiYuvalari'nda; yonetim-altbilgi.js)
+function imzaSayfasi(res, imzaMod, hatalar = {}) {
+  res.render('yonetim/vitrin-imza', { baslik: 'Vitrin · Alt bilgi', ...IMZA_ORTAK, imzaMod, hatalar, ekCss: ['y-onizleme', 'y-vitrin'] });
+}
+
 // Açılış sekmesi. ayar: { yuvalar } (kayıtlı ya da hatalı gönderimde formdan gelen). Her yuva: seçili çalışma (en çok bir) + odak.
 async function acilisSayfasi(res, ayar, hatalar = {}) {
   const yuvalar = await Promise.all(vitrin.YUVALAR.map(async (y) => {
@@ -43,7 +48,7 @@ async function teklifTurleriSayfasi(res, secili, hatalar = {}) {
 
 router.get('/vitrin', async (req, res) => {
   if (metin(req.query.liste) === 'imza') {
-    return res.render('yonetim/vitrin-imza', { baslik: 'Vitrin · Alt bilgi', ...IMZA_ORTAK, imzaMod: await imza.oku(), ekCss: ['y-onizleme', 'y-vitrin'] });
+    return imzaSayfasi(res, await imza.oku());
   }
   if (metin(req.query.liste) === 'teklif') {
     return teklifTurleriSayfasi(res, await vitrin.teklifTurOku());
@@ -62,15 +67,28 @@ router.get('/vitrin', async (req, res) => {
 });
 
 // Seçici araması (JSON): başlık / şehir / yıl. Yalnız yönetici (giriş denetimi routes/yonetim.js'te).
+// kesildi: eşleşen daha var, yalnız ilk ARAMA_SINIRI gönderildi (bir fazlası çekilerek anlaşılır)
+const ARAMA_SINIRI = 24;
 router.get('/vitrin/ara', async (req, res) => {
-  res.json({ sonuc: (await vitrin.ara(metin(req.query.q))).map((r) => ({
-    id: r.id, musteri: r.musteri, etkinlik: r.etkinlik, sehir: r.sehir, yil: r.yil, v: r.v })) });
+  const rows = await vitrin.ara(metin(req.query.q), { sinir: ARAMA_SINIRI + 1 });
+  res.json({
+    sonuc: rows.slice(0, ARAMA_SINIRI).map((r) => ({
+      id: r.id, musteri: r.musteri, etkinlik: r.etkinlik, sehir: r.sehir, yil: r.yil, v: r.v })),
+    kesildi: rows.length > ARAMA_SINIRI,
+  });
 });
+
+// Formları 422 dönebilen adresler yalnız POST: adres yeniden açılırsa 404 yerine ilgili sekme
+for (const ad of ['hero', 'teklif', 'imza']) router.get('/vitrin/' + ad, (req, res) => res.redirect('/yonetim/vitrin?liste=' + ad));
 
 router.post('/vitrin/imza', async (req, res, next) => {
   // Alan hiç gelmediyse (boş / eksik gövde) varsayılan yazılmaz: 400, ayar olduğu gibi kalır
   const ham = [].concat(req.body.imza_mod).pop();
   if (typeof ham !== 'string' || !ham) return next(Object.assign(new Error('imza_mod gerekli'), { status: 400 }));
+  if (res.locals.altbilgiHatalari) {
+    res.status(422);
+    return imzaSayfasi(res, imza.temizle(ham), res.locals.altbilgiHatalari);
+  }
   const mod = await imza.kaydet(req.body.imza_mod);
   await kayit.kaydet({
     tur: 'vitrin_guncellendi', kullanici_id: req.session.kullanici.id,

@@ -18,8 +18,14 @@
 .y-tk-liste-govde { flex: 1 1 auto; min-height: 0; }
 .y-tk-bos { padding: 16px; color: var(--gri); }
 .y-tk-bos p { margin-bottom: 4px; }
-.y-tk-liste-alt { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 16px; border-top: 1px solid var(--cizgi); }
-.y-tk-liste-alt .sayfalama { padding: 0; border: 0; justify-content: flex-end; flex: 1; }
+.y-tk-liste-alt { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 16px; border-top: 1px solid var(--cizgi); }
+.y-tk-liste-alt .sayfalama { padding: 0; border: 0; justify-content: flex-end; flex: 1 0 auto; }
+
+/* Dar masaüstü (1366 vb.): liste biraz genişler, sütun araları daralır; künye yazısı etiketlerin yanında okunur kalsın */
+@media (min-width: 1200px) and (max-width: 1439.98px) {
+  .y-tk { grid-template-columns: 38vw minmax(0, 1fr); }
+  .y-tk-liste-bas, .y-liste-kart > li { grid-template-columns: 94px minmax(0, 1fr) 48px auto; gap: 0 8px; padding: 0 12px; }
+}
 
 /* ---------- Ayrıntı ---------- */
 .y-tk-ayrinti { display: flex; flex-direction: column; min-width: 0; min-height: 0; }

@@ -40,6 +40,8 @@ async function hesapCiz(res, durum, { hatalar = {}, saklamaOnay = null } = {}) {
 }
 
 router.get('/hesap', async (req, res) => hesapCiz(res, 200));
+// Form adresleri yalnız POST: hatalı gönderimden sonra adres yeniden açılırsa 404 yerine hesap sayfası
+router.get(['/hesap/sifre', '/hesap/saklama'], (req, res) => res.redirect('/yonetim/hesap'));
 
 router.post('/hesap/sifre', sifreSiniri, sifreKurallari, async (req, res) => {
   const hatalar = hataNesnesi(req);

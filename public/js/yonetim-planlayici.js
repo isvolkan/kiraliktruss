@@ -98,8 +98,8 @@
     boyHata.hidden = !m;
   }
 
-  function boylariYaz() {
-    if (boylarAlan) boylarAlan.value = boylar.map(H.m).join('; ');
+  // Çip listesi (alanın metnine dokunmaz: yazılırken ya da hata sonrası ham metin olduğu gibi kalır)
+  function cipleriYaz() {
     if (boyListe) {
       boyListe.textContent = '';
       boylar.forEach(function (b) {
@@ -123,6 +123,20 @@
       });
     }
     if (boyBos) boyBos.hidden = boylar.length > 0;
+  }
+
+  // Düğmeyle ekle / sil: alan da güncellenir
+  function boylariYaz() {
+    if (boylarAlan) boylarAlan.value = boylar.map(H.m).join('; ');
+    cipleriYaz();
+  }
+
+  // Alandan çıkınca biçimlendirilir; sunucunun reddedeceği bir parça varsa metin silinmez (lib/planlayici.js: 0,1–12 m)
+  function boylariBicimle() {
+    var bozuk = boylarAlan.value.split(/[;\s]+/).filter(Boolean).some(function (p) { var n = H.sayiOku(p); return !(n >= 0.1 && n <= 12); });
+    if (bozuk) return;
+    boylariYaz();
+    form.dispatchEvent(new CustomEvent('y-izle-denetle'));
   }
 
   function boyEkleIsle() {
@@ -284,11 +298,12 @@
   // Her tuşta anında güncelle (boy-yeni alanı yalnız Ekle / Enter ile eklenir)
   form.addEventListener('input', function (e) {
     if (e.target === boyGirdi) return;
-    if (e.target === boylarAlan) { boylar = boylariOku(); boylariYaz(); }
+    if (e.target === boylarAlan) { boylar = boylariOku(); cipleriYaz(); }
     onizleCiz();
   });
   form.addEventListener('change', function (e) {
     if (e.target === boyGirdi) return;
+    if (e.target === boylarAlan) boylariBicimle();
     onizleCiz();
   });
 
@@ -318,7 +333,7 @@
     if (boyGirdi) boyGirdi.value = '';
     setTimeout(function () {
       boylar = boylariOku();
-      boylariYaz();
+      cipleriYaz();
       onizleCiz();
       form.dispatchEvent(new CustomEvent('y-izle-denetle'));
     }, 0);
@@ -329,6 +344,6 @@
   }
 
   profilDurumYaz();
-  boylariYaz();
+  cipleriYaz();
   onizleCiz();
 })();

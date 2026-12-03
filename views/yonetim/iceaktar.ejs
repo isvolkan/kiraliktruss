@@ -31,7 +31,7 @@
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <div class="alan">
           <label for="csv">CSV dosyası <span aria-hidden="true">*</span><span class="gizli">(zorunlu)</span></label>
-          <input id="csv" type="file" name="csv" accept=".csv,text/csv" data-yukle-boy="3145728" required aria-describedby="csv-yardim">
+          <input id="csv" type="file" name="csv" accept=".csv,text/csv" data-yukle-boy="1048576" required aria-describedby="csv-yardim">
           <p class="yardim" id="csv-yardim">Başlıklar: <code>yil;sehir;musteri;etkinlik;tur;aciklama;fotograflar</code>. Bir seferde en çok <%= satirEnCok %> satır.</p>
         </div>
         <div class="alan">

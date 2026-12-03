@@ -39,9 +39,9 @@ const projeKurallari = [
   body('sehir').optional({ values: 'falsy' }).isString().withMessage('Şehir en fazla 60 karakter.').bail()
     .trim().isLength({ max: 60 }).withMessage('Şehir en fazla 60 karakter.'),
   body('yil').optional({ values: 'falsy' }).isString().withMessage('Yıl 2000–2100 arası olmalı.').bail()
-    .isInt({ min: 2000, max: 2100 }).withMessage('Yıl 2000–2100 arası olmalı.').toInt(),
+    .isInt({ min: 2000, max: 2100 }).withMessage('Yıl 2000–2100 arası olmalı.').bail().toInt(),
   // Tür: yalnız turler tablosunda olan anahtar (yönetimden eklenen yeni türler de geçer)
-  body('tur').isString().bail().custom(async (v) => { if (!(await turler.varMi(v))) throw new Error('yok'); }).withMessage('Tür seçin.'),
+  body('tur').isString().withMessage('Tür seçin.').bail().custom(async (v) => { if (!(await turler.varMi(v))) throw new Error('yok'); }).withMessage('Tür seçin.'),
   body('aciklama').optional({ values: 'falsy' }).isString().withMessage('Açıklama en fazla 1000 karakter.').bail()
     .trim().isLength({ max: 1000 }).withMessage('Açıklama en fazla 1000 karakter.'),
 ];
@@ -59,9 +59,10 @@ const teklifGuncelleKurallari = [
 
 // Çalışma türü (yönetim → Türler). Anahtar addan üretilir (lib/turler.js anahtarUret); boş anahtar veren ad ("&&") reddedilir.
 const turKurallari = [
-  body('ad').isString().bail().trim().isLength({ min: 2, max: 40 }).withMessage('Tür adı 2–40 karakter olmalı.').bail()
+  body('ad').isString().withMessage('Tür adı 2–40 karakter olmalı.').bail().trim().isLength({ min: 2, max: 40 }).withMessage('Tür adı 2–40 karakter olmalı.').bail()
     .custom((v) => turler.anahtarUret(v).length > 0).withMessage('Tür adında en az bir harf ya da rakam olmalı.'),
-  body('sira').optional({ values: 'falsy' }).isInt({ min: 0, max: 9999 }).withMessage('Sıra 0–9999 arası bir sayı olmalı.').toInt(),
+  body('sira').optional({ values: 'falsy' }).isString().withMessage('Sıra 0–9999 arası bir sayı olmalı.').bail()
+    .isInt({ min: 0, max: 9999 }).withMessage('Sıra 0–9999 arası bir sayı olmalı.').bail().toInt(),
 ];
 
 // Şifre değiştirme. bcrypt yalnız ilk 72 baytı kullandığı için üst sınır 72.

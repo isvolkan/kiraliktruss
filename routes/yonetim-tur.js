@@ -6,7 +6,7 @@ const { matchedData } = require('express-validator');
 const pool = require('../db/pool');
 const kayit = require('../lib/kayit'); // işlem günlüğü
 const turler = require('../lib/turler');
-const { hataNesnesi, bildir } = require('../lib/yonetim-yardim');
+const { hataNesnesi, bildir, yalnizMetin } = require('../lib/yonetim-yardim');
 const { turKurallari } = require('../validators');
 
 const router = express.Router();
@@ -47,7 +47,7 @@ router.post('/turler', turKurallari, async (req, res) => {
     if (var_) hatalar.ad = `“${var_.ad}” türü zaten var (adres: ${var_.anahtar}). Başka bir ad yazın.`;
   }
   if (Object.keys(hatalar).length) {
-    return ciz(res, 422, { hatalar: { yeni_ad: hatalar.ad, yeni_sira: hatalar.sira }, yeni: req.body });
+    return ciz(res, 422, { hatalar: { yeni_ad: hatalar.ad, yeni_sira: hatalar.sira }, yeni: yalnizMetin(req.body) });
   }
   const v = matchedData(req);
   // sira req.body'den okunur: matchedData "0" değerini boş sayıp atar
@@ -58,7 +58,7 @@ router.post('/turler', turKurallari, async (req, res) => {
   } catch (err) {
     if (err.code !== '23505') throw err; // aynı anda eklenen eş tür
     turler.temizle();
-    return ciz(res, 422, { hatalar: { yeni_ad: 'Bu adla bir tür zaten var.' }, yeni: req.body });
+    return ciz(res, 422, { hatalar: { yeni_ad: 'Bu adla bir tür zaten var.' }, yeni: yalnizMetin(req.body) });
   }
   turler.temizle();
   await kayit.kaydet({ tur: 'tur_eklendi', mesaj: `${v.ad} (${anahtar})`, kullanici_id: req.session.kullanici.id });
@@ -81,7 +81,7 @@ router.post('/turler/:anahtar', turKurallari, async (req, res, next) => {
   if (Object.keys(hatalar).length) {
     return ciz(res, 422, {
       hatalar: { ['ad-' + anahtar]: hatalar.ad, ['sira-' + anahtar]: hatalar.sira },
-      duzen: { anahtar, ad: req.body.ad, sira: req.body.sira },
+      duzen: { ...yalnizMetin(req.body), anahtar },
     });
   }
   const v = matchedData(req);
@@ -94,7 +94,7 @@ router.post('/turler/:anahtar', turKurallari, async (req, res, next) => {
     turler.temizle();
     return ciz(res, 422, {
       hatalar: { ['ad-' + anahtar]: `“${v.ad}” adında başka bir tür var.` },
-      duzen: { anahtar, ad: req.body.ad, sira: req.body.sira },
+      duzen: { ...yalnizMetin(req.body), anahtar },
     });
   }
   turler.temizle();

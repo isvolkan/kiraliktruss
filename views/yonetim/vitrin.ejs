@@ -10,6 +10,8 @@
   const L = LISTELER[ad];
   const elle = a.mod === 'elle';
   const otomatik = 'yeni eski rastgele';
+  // Düşen (silinmiş) çalışma varsa Kaydet değişiklik beklemeden görünür (planlayici.ejs kalıbı)
+  const gizlenir = secili.dusen > 0 || sabit.dusen > 0 ? '' : ' data-izle-goster';
 %>
 <form class="y-studyo y-vt" method="post" action="/yonetim/vitrin/<%= ad %>" data-vitrin-form data-izle data-liste="<%= ad %>" data-onz-duzen data-gorunen="duzenle">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -27,8 +29,8 @@
         <button type="button" data-cihaz-sec="masaustu" aria-pressed="true">Bilgisayar</button>
         <button type="button" data-cihaz-sec="telefon" aria-pressed="false">Telefon</button>
       </div>
-      <button class="btn btn-2" type="reset" data-izle-geri data-izle-goster>Geri al</button>
-      <button class="btn btn-1 y-kaydet" type="submit" data-izle-goster>Kaydet<span class="y-kaydet-uzun">&nbsp;ve yayınla</span></button>
+      <button class="btn btn-2" type="reset" data-izle-geri<%- gizlenir %>>Geri al</button>
+      <button class="btn btn-1 y-kaydet" type="submit"<%- gizlenir %>>Kaydet<span class="y-kaydet-uzun">&nbsp;ve yayınla</span></button>
     </div>
   </div>
 

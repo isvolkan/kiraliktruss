@@ -163,7 +163,7 @@ router.get('/calismalar', async (req, res) => {
   const turSayilari = { tumu: 0 }; // { tumu, <tür>: sayı } — türler veritabanındaki gerçek değerler
   for (const r of turler.rows) { if (!r.tur) continue; turSayilari[r.tur] = r.n; turSayilari.tumu += r.n; }
   const sehirBilgi = Object.fromEntries(sehirGruplari.rows.map((r) => [r.sehir, { n: r.n, ilk: r.ilk, son: r.son }]));
-  const sehirOrnek = {}; // harita önizlemesi
+  const sehirOrnek = Object.create(null); // harita önizlemesi; şehir adı serbest metin ("toString"): prototipsiz
   for (const r of sehirOrnekleri.rows) (sehirOrnek[r.sehir] = sehirOrnek[r.sehir] || []).push(r);
   // Sonuç yoksa gerçek "Son çalışmalar" (en yeni 4 kayıt; sayaç/uydurma yok) gösterilir
   const sonCalismalar = liste.rows.length ? [] : (await pool.query(

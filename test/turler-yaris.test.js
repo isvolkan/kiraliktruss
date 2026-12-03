@@ -88,8 +88,11 @@ async function bekle(kosul, ne) {
   }
   assert.fail('beklenen durum oluşmadı: ' + ne);
 }
-const bekleyenSayisi = async (c) => (await c.query(
-  `SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted AND pid IN (SELECT pid FROM pg_stat_activity WHERE datname = current_database())`)).rows[0].n;
+const bekleyenSayisi = async (c) => {
+  await c.query('SELECT pg_stat_clear_snapshot()');
+  return (await c.query(
+    `SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted AND pid IN (SELECT pid FROM pg_stat_activity WHERE datname = current_database())`)).rows[0].n;
+};
 
 // Göç kilidini test tutar; iki iş de kilidin önünde bekleyince bırakılır: gerçekten aynı anda yarışırlar
 async function ayniAnda(ad, isler) {

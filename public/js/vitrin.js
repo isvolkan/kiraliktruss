@@ -230,7 +230,7 @@
             bosYaz();
             var aralik = yuva && yuva.querySelector('[data-odak] input');
             if (aralik) aralik.value = aralik.getAttribute('data-varsayilan');
-            sonuc.textContent = ''; girdi.value = ''; sira++;
+            sonuc.textContent = ''; girdi.value = ''; iptal();
             duyur(r.musteri + ' seçildi.');
             elleDegisti();
             liste.querySelector('[data-cikar]').focus();
@@ -246,23 +246,30 @@
         sonuc.appendChild(li);
       });
     }
+    // Bekleyen zamanlayıcı ve yoldaki yanıt geçersiz olur: kapanan liste yeniden açılmaz
+    function iptal() { clearTimeout(zamanlayici); sira++; }
     function ara() {
+      clearTimeout(zamanlayici);
       var n = ++sira;
-      fetch('/yonetim/vitrin/ara?q=' + encodeURIComponent(girdi.value.trim()), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      var q = girdi.value.trim();
+      fetch('/yonetim/vitrin/ara?q=' + encodeURIComponent(q), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (v) {
           if (n !== sira) return;
           sonucuCiz(v.sonuc);
-          duyur(v.sonuc.length ? v.sonuc.length + ' çalışma bulundu.' : 'Çalışma bulunamadı.');
+          var adet = v.sonuc.length;
+          if (!adet) duyur('Çalışma bulunamadı.');
+          else if (!v.kesildi) duyur(adet + ' çalışma bulundu.');
+          else duyur(q ? 'İlk ' + adet + ' sonuç gösteriliyor; aramayı daraltın.' : 'En yeni ' + adet + ' çalışma gösteriliyor; diğerleri için arayın.');
         })
         .catch(function () { if (n === sira) duyur('Arama yapılamadı; sayfayı yenileyip tekrar deneyin.'); });
     }
     function sonucuYenile() { if (sonuc.children.length) ara(); }
     girdi.addEventListener('input', function () { clearTimeout(zamanlayici); zamanlayici = setTimeout(ara, 300); });
     girdi.addEventListener('focus', function () { if (!sonuc.children.length) ara(); });
-    girdi.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(zamanlayici); ara(); } });
+    girdi.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ara(); } });
 
-    seciciler[alan] = { kok: kok, liste: liste, ilk: liste.innerHTML, satirYap: satirYap, bosYaz: bosYaz, duyur: duyur, sonuc: sonuc };
+    seciciler[alan] = { kok: kok, liste: liste, ilk: liste.innerHTML, satirYap: satirYap, bosYaz: bosYaz, duyur: duyur, sonuc: sonuc, iptal: iptal };
   });
 
   if (sinirAlan) sinirAlan.addEventListener('input', asimYaz);
@@ -285,6 +292,7 @@
   form.addEventListener('reset', function () {
     Object.keys(seciciler).forEach(function (k) {
       var s = seciciler[k];
+      s.iptal();
       s.liste.innerHTML = s.ilk; s.bosYaz(); s.sonuc.textContent = ''; s.duyur('');
     });
     otoDoldu = false;
@@ -431,14 +439,6 @@
       r.checked = true;
       r.dispatchEvent(new Event('change', { bubbles: true }));
     });
-  }
-
-  // Telefonda liste sekmeleri yatay kayar: etkin sekme görünür olsun
-  var etkin = document.querySelector('.y-sekme a[aria-current]');
-  if (etkin && etkin.parentNode.parentNode.scrollWidth > etkin.parentNode.parentNode.clientWidth) {
-    var ul = etkin.parentNode.parentNode;
-    var fark = etkin.getBoundingClientRect().left - ul.getBoundingClientRect().left;
-    ul.scrollLeft = Math.max(0, ul.scrollLeft + fark - (ul.clientWidth - etkin.offsetWidth) / 2);
   }
 
   modUygula();

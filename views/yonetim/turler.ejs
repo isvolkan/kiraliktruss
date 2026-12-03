@@ -38,29 +38,31 @@
             <tr>
               <td data-etiket="Ad" class="<%= h['ad-' + t.anahtar] ? 'hatali' : '' %>">
                 <label class="gizli" for="ad-<%= t.anahtar %>"><%= t.ad %> türünün adı</label>
-                <input id="ad-<%= t.anahtar %>" name="ad" form="<%= fid %>" value="<%= deger(t, 'ad') %>" required maxlength="40"<%- aria('ad-' + t.anahtar) %>>
+                <input class="y-girdi" id="ad-<%= t.anahtar %>" name="ad" form="<%= fid %>" value="<%= deger(t, 'ad') %>" required maxlength="40"<%- aria('ad-' + t.anahtar) %>>
                 <%- hataSatiri('ad-' + t.anahtar) %>
               </td>
               <td data-etiket="Sıra" class="<%= h['sira-' + t.anahtar] ? 'hatali' : '' %>">
                 <label class="gizli" for="sira-<%= t.anahtar %>"><%= t.ad %> türünün sırası</label>
-                <input class="y-tur-sira" id="sira-<%= t.anahtar %>" name="sira" form="<%= fid %>" type="number" inputmode="numeric" min="0" max="9999" value="<%= deger(t, 'sira') %>"<%- aria('sira-' + t.anahtar) %>>
+                <input class="y-girdi y-tur-sira" id="sira-<%= t.anahtar %>" name="sira" form="<%= fid %>" type="number" inputmode="numeric" min="0" max="9999" value="<%= deger(t, 'sira') %>"<%- aria('sira-' + t.anahtar) %>>
                 <%- hataSatiri('sira-' + t.anahtar) %>
               </td>
               <td data-etiket="Adres"><code>?tur=<%= t.anahtar %></code></td>
               <td data-etiket="Çalışma" class="y-sayi y-sag"><% if (t.n) { %><a href="/yonetim/projeler?tur=<%= encodeURIComponent(t.anahtar) %>"><%= t.n %></a><% } else { %>0<% } %></td>
               <td class="y-tur-islem">
-                <form id="<%= fid %>" method="post" action="/yonetim/turler/<%= t.anahtar %>">
-                  <input type="hidden" name="_csrf" value="<%= csrf %>">
-                  <button class="btn btn-2" type="submit">Kaydet<span class="gizli"> (<%= t.ad %>)</span></button>
-                </form>
-                <% if (t.n) { %>
-                  <span class="y-tur-not">Silinemez: <%= t.n %> çalışmada kullanılıyor</span>
-                <% } else if (turler.length > 1) { %>
-                  <form method="post" action="/yonetim/turler/<%= t.anahtar %>/sil" data-onay="“<%= t.ad %>” türü silinsin mi? Hiç çalışması yok; sitede bir değişiklik olmaz." data-onay-dugme="Türü sil">
+                <div class="y-tur-dugmeler">
+                  <form id="<%= fid %>" method="post" action="/yonetim/turler/<%= t.anahtar %>">
                     <input type="hidden" name="_csrf" value="<%= csrf %>">
-                    <button class="y-metin-dugme y-tehlike" type="submit">Sil<span class="gizli"> (<%= t.ad %>)</span></button>
+                    <button class="btn btn-2" type="submit">Kaydet<span class="gizli"> (<%= t.ad %>)</span></button>
                   </form>
-                <% } %>
+                  <% if (t.n) { %>
+                    <span class="y-tur-not">Silinemez: <%= t.n %> çalışmada kullanılıyor</span>
+                  <% } else if (turler.length > 1) { %>
+                    <form method="post" action="/yonetim/turler/<%= t.anahtar %>/sil" data-onay="“<%= t.ad %>” türü silinsin mi? Hiç çalışması yok; sitede bir değişiklik olmaz." data-onay-dugme="Türü sil">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>">
+                      <button class="y-metin-dugme y-tehlike" type="submit">Sil<span class="gizli"> (<%= t.ad %>)</span></button>
+                    </form>
+                  <% } %>
+                </div>
               </td>
             </tr>
           <% } %>

@@ -33,8 +33,8 @@ async function main() {
   // son-kontrol testi genel tavanları ve saklama süresi temizliğini (satır siler), turler testi süzgeçteki türleri (geçici tür) etkiler.
   // yonetim-guvenlik testi olay_kayitlari'na yazar; yonetim-gunluk ile paralel çalışırsa çakışır. hero-yonetim testi açılış
   // yuvalarını ve şerit ayarını değiştirir (ana sayfa). iceaktar (geçici tür), coklu-foto ve yukleme-sinir (geçici çalışmalar) tür / çalışma
-  // sayımına bakan süzgeç testleriyle yarışırdı; veri-aktarma-saklama ve yonetim-gunluk saklama süresi ayarını ve olay / taslak satırlarını değiştirir; guvenlik-son geçici "kurumsal-ozel-*" türü ekler (tür şeridi sayısı); yonetim-esitle planlayıcı kalıplarını kapatıp açar (calismalar-suzgec, calismalar-yerinde: sayılar iki istek arasında değişir).
-  const SERI = /^test[\\/](yonetim-vitrin|hero-yonetim|hero-yuvalari|site\.test|planla\.test|son-kontrol|giris-ve-kaynak-guvenligi|turler\.test|yonetim-guvenlik|altbilgi-foto|teklif-tur-foto|guvenlik-son|iceaktar|coklu-foto|yukleme-sinir|veri-aktarma-saklama|csrf-cerez-hiz-siniri|yonetim-gunluk|yonetim-esitle)/;
+  // sayımına bakan süzgeç testleriyle yarışırdı; veri-aktarma-saklama ve yonetim-gunluk saklama süresi ayarını ve olay / taslak satırlarını değiştirir; guvenlik-son geçici "kurumsal-ozel-*" türü ekler (tür şeridi sayısı); panel-arka-uc-hatalari geçici çalışma, teklif, tür ve olay satırı ekler; yonetim-esitle planlayıcı kalıplarını kapatıp açar (calismalar-suzgec, calismalar-yerinde: sayılar iki istek arasında değişir).
+  const SERI = /^test[\\/](yonetim-vitrin|hero-yonetim|hero-yuvalari|site\.test|planla\.test|son-kontrol|giris-ve-kaynak-guvenligi|turler\.test|yonetim-guvenlik|altbilgi-foto|teklif-tur-foto|guvenlik-son|iceaktar|coklu-foto|yukleme-sinir|veri-aktarma-saklama|csrf-cerez-hiz-siniri|yonetim-gunluk|yonetim-esitle|panel-arka-uc-hatalari)/;
   const calistir = (liste) => (liste.length ? spawnSync(process.execPath, ['--test', ...process.argv.slice(2), ...liste],
     { stdio: 'inherit', cwd: path.join(__dirname, '..'), env: { ...process.env, TEST_TOPLU: '1' } }).status : 0);
   const ilk = calistir(dosyalar.filter((d) => !SERI.test(d)));

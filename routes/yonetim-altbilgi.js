@@ -3,7 +3,8 @@
 // Boş yuva config/footer-fotolar.js varsayılanına düşer. Kayıt anında siteye yansır: /footer-foto.json her istekte okunur.
 //  - GET  /vitrin?liste=imza  : sekme sayfasına yuva verisini ekler (sayfayı yonetim-vitrin.js çizer)
 //  - POST /vitrin/imza        : sekmenin tek formu (mod + yuvalar, tek "Kaydet ve yayınla"). Yuva alanları varsa önce burada kaydedilir,
-//                               sonra yonetim-vitrin.js modu kaydedip yönlendirir. Geçersiz yuva → 400, ne yuvalar ne mod kaydedilir.
+//                               sonra yonetim-vitrin.js modu kaydedip yönlendirir. Geçersiz yuva → ne yuvalar ne mod kaydedilir:
+//                               silinmiş / fotoğrafsız çalışma 422 ile form yeniden çizilir, bozuk gövde 400.
 //  - POST /vitrin/altbilgi    : yalnız yuvalar (mod değişmez); doğrudan çağrı / betik için
 const express = require('express');
 const kayit = require('../lib/kayit'); // işlem günlüğü
@@ -17,7 +18,7 @@ const yuvaAlaniVar = (govde) => imza.YUVALAR.some((y) => govde['foto_' + y] !== 
 async function yuvalariKaydet(req) {
   const s = await imza.fotolariKaydet(req.body);
   // Geçersiz yuva (var olmayan / fotoğrafsız çalışma, aralık dışı odak, bozuk alan): hiçbir şey kaydedilmez
-  if (s.hata) throw Object.assign(new Error('Alt bilgi fotoğrafları: ' + s.hata), { status: 400 });
+  if (s.hata) throw Object.assign(new Error('Alt bilgi fotoğrafları: ' + s.hata), { status: 400, eksik: s.eksik });
   await kayit.kaydet({
     tur: 'vitrin_guncellendi', kullanici_id: req.session.kullanici.id,
     mesaj: `${imza.BASLIK} fotoğrafları: ${s.ozel} yuva özel seçim, ${imza.YUVALAR.length - s.ozel} yuva varsayılan`,
@@ -36,7 +37,14 @@ router.post('/vitrin/imza', async (req, res, next) => {
   // Mod alanı yoksa yonetim-vitrin.js 400 verecek; yuvalar da kaydedilmesin
   const mod = [].concat(req.body.imza_mod).pop();
   if (typeof mod !== 'string' || !mod) return next();
-  await yuvalariKaydet(req);
+  try {
+    await yuvalariKaydet(req);
+  } catch (err) {
+    if (!err.eksik) throw err;
+    // Formu yonetim-vitrin.js çizer (422); mod da kaydedilmez
+    res.locals.altbilgiHatalari = err.eksik;
+    res.locals.altbilgiYuvalari = await imza.yuvalar(req.body);
+  }
   next();
 });
 

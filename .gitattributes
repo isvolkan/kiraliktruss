@@ -1,3 +1,19 @@
+# Metin dosyaları her yerde LF (teslim ZIP'i dahil): testler dosya içeriğini LF bekler
+* text=auto eol=lf
+
+# İkili dosyalar: dönüştürülmez
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.pdf binary
+*.mp4 binary
+
 # Dışarıdan alınan dosyalar bayt bayt saklanır (dosya başlarındaki SHA-256 notu tutsun; satır sonu dönüştürülmesin)
 public/vendor/** -text
 

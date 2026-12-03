@@ -234,4 +234,5 @@ html:not(.js) .gosteri-sahne { cursor: auto; }
   .hakkinda-foto .gosteri-isim a { display: inline-block; padding: 11px 0; margin: -11px 0; }
   .kunye-yan dd a { display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; }
   .kvkk-metin a { padding: 12px 0; }
+  .kvkk-kunye a { display: inline-block; } /* alt alta e-posta ve telefon: dokunma alanları birbirine binmez */
 }

@@ -47,8 +47,9 @@ router.post('/iceaktar', async (req, res) => {
 
   // Fotoğraflar: içerik denetimi (tek fotoğraflı formla aynı), aynı adlı iki dosya olmasın
   const denetim = await projeFoto.denetle(fotoDosyalari);
-  if (denetim.hata) genelHatalar.push(denetim.hata);
-  const dosyalar = denetim.dosyalar || [];
+  // Bozuk dosyada satır denetimine geçilmez: yoksa bütün satırlar "Eksik fotoğraf" görünürdü
+  if (denetim.hata) return sayfa(res, { genelHatalar: [denetim.hata], uyarilar }, 422);
+  const { dosyalar } = denetim;
   const adlar = new Map();
   for (const d of dosyalar) {
     const k = iceaktar.anahtar(d.ad);

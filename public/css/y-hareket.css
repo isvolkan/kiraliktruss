@@ -44,8 +44,8 @@
 .y-hrk-tarih .btn { min-height: 28px; }
 .y-hrk-liste { flex: 1 1 auto; min-height: 0; }
 .y-hrk-bos { padding: 16px; }
-.y-hrk-alt { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 16px; border-top: 1px solid var(--cizgi); }
-.y-hrk-alt .sayfalama { padding: 0; border: 0; justify-content: flex-end; flex: 1; }
+.y-hrk-alt { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 16px; border-top: 1px solid var(--cizgi); }
+.y-hrk-alt .sayfalama { padding: 0; border: 0; justify-content: flex-end; flex: 1 0 auto; }
 
 /* Olay tablosu */
 .y-olaylar .y-hrk-ad { font-weight: 600; }
@@ -60,7 +60,12 @@
 @media (max-width: 1023.98px) {
   .y-hrk { display: block; }
   .y-hrk-yan { border-right: 0; border-bottom: 1px solid var(--cizgi); }
-  .y-cipler { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .y-cipler { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none;
+    background:
+      linear-gradient(to right, var(--yuzey) 40%, transparent) left / 40px 100% no-repeat local,
+      linear-gradient(to left, var(--yuzey) 40%, transparent) right / 40px 100% no-repeat local,
+      linear-gradient(to right, color-mix(in srgb, var(--yazi) 28%, transparent), transparent) left / 16px 100% no-repeat scroll,
+      linear-gradient(to left, color-mix(in srgb, var(--yazi) 28%, transparent), transparent) right / 16px 100% no-repeat scroll; }
   .y-cipler-dikey { flex-direction: row; flex-wrap: wrap; border: 0; gap: 4px; }
   .y-cipler-dikey a { border: 1px solid var(--cizgi); border-radius: 2px; }
   .y-cipler a { min-height: 40px; }

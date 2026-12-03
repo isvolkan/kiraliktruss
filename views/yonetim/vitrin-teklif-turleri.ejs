@@ -3,6 +3,10 @@
 <%# Vitrin · Teklif türleri: Teklif iste ve Teşekkürler sayfalarındaki etkinlik türü döşeme fotoğrafları.
     Her tür için en çok bir çalışma (seçici: _vitrin-secici.ejs, tek). Boş bırakılan tür sitede varsayılan
     fotoğrafına düşer (Düğün / Diğer için varsayılan yok → truss çizimi). JS: public/js/vitrin.js. -%>
+<%
+  // Hatalı dönüşte ya da düşen çalışma varsa Kaydet değişiklik beklemeden görünür (planlayici.ejs kalıbı)
+  const gizlenir = Object.keys(hatalar).length || turler.some((t) => t.dusen > 0) ? '' : ' data-izle-goster';
+%>
 <form class="y-studyo y-vt y-vt-imza" method="post" action="/yonetim/vitrin/teklif" data-vitrin-form data-izle data-liste="teklif">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <input type="hidden" name="teklif_turleri" value="<%= turler.map((t) => t.k).join(',') %>">
@@ -12,8 +16,8 @@
     <%- include('_vitrin-sekme', { aktif: 'teklif' }) %>
     <div class="y-komuta-sag">
       <span class="y-rozet-kaydedilmedi" data-izle-durum hidden>Kaydedilmedi</span>
-      <button class="btn btn-2" type="reset" data-izle-geri data-izle-goster>Geri al</button>
-      <button class="btn btn-1 y-kaydet" type="submit" data-izle-goster>Kaydet<span class="y-kaydet-uzun">&nbsp;ve yayınla</span></button>
+      <button class="btn btn-2" type="reset" data-izle-geri<%- gizlenir %>>Geri al</button>
+      <button class="btn btn-1 y-kaydet" type="submit"<%- gizlenir %>>Kaydet<span class="y-kaydet-uzun">&nbsp;ve yayınla</span></button>
     </div>
   </div>
 

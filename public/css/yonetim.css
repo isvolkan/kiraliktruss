@@ -80,7 +80,7 @@ html:not(.js) [data-bildirim-kapat], html:not(.js) [data-izle-geri], html:not(.j
 
 /* ---------- Üst yön şeridi (48 px, --koyu) ---------- */
 .y-serit {
-  position: sticky; top: 0; z-index: 50; display: flex; align-items: stretch; height: var(--y-serit-h);
+  position: sticky; top: 0; z-index: 95; display: flex; align-items: stretch; height: var(--y-serit-h);
   background: var(--koyu); color: var(--gri-acik);
 }
 .y-serit :focus-visible { outline-color: var(--beyaz); outline-offset: -3px; }
@@ -176,7 +176,7 @@ html.js .yonetim-govde .tema-dugme { position: static; transform: none; margin: 
 .y-komuta-yol { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .y-komuta-yol a { font: 800 20px/24px var(--baslik); letter-spacing: .04em; text-transform: uppercase; color: var(--gri); text-decoration: none; }
 .y-komuta-yol a:hover { color: var(--yazi); text-decoration: underline; }
-.y-komuta-yol .y-bolu { color: var(--cizgi); font: 800 20px/24px var(--baslik); }
+.y-komuta-yol .y-bolu { color: var(--gri); font: 800 20px/24px var(--baslik); }
 /* KAYDEDİLMEDİ: --mavi 800 metin, kutusuz; görünürken 160 ms opaklıkla gelir */
 .y-rozet-kaydedilmedi {
   font: 800 13px/16px var(--baslik); letter-spacing: .08em; text-transform: uppercase; color: var(--mavi-yazi); white-space: nowrap;
@@ -196,7 +196,8 @@ html.js form[data-degisti="evet"] [data-izle-goster] { transition: opacity 160ms
 .y-panel-bas a, .y-metin-bag { font-weight: 600; font-size: 13px; color: var(--yazi); text-decoration: underline; text-underline-offset: 3px; }
 .y-panel-bas a:hover, .y-metin-bag:hover { text-decoration-thickness: 2px; }
 .y-panel-govde { flex: 1 1 auto; min-height: 0; }
-.y-kayar { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--cizgi) transparent; }
+/* position: içindeki mutlak konumlu .gizli yazılar bölmeyle birlikte kaysın ve kırpılsın; yoksa sayfayı uzatır */
+.y-kayar { position: relative; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--cizgi) transparent; }
 
 /* Kaydedildi / silindi bildirimi: sol altta sabit, akışı itmez */
 .y-bildirim {
@@ -282,7 +283,7 @@ html.js form[data-degisti="evet"] [data-izle-goster] { transition: opacity 160ms
 /* ---------- Tablo: çizgili, satırın tamamı tıklanır ---------- */
 .y-tablo { width: 100%; border-collapse: collapse; }
 .y-tablo thead th {
-  position: sticky; top: 0; z-index: 1; height: 32px; padding: 0 12px; text-align: left; vertical-align: middle; background: var(--yuzey);
+  position: sticky; top: 0; z-index: 2; height: 32px; padding: 0 12px; text-align: left; vertical-align: middle; background: var(--yuzey);
   font: 700 13px/16px var(--baslik); letter-spacing: .08em; text-transform: uppercase; color: var(--gri);
   border-bottom: 1px solid var(--cizgi); white-space: nowrap;
 }
@@ -316,6 +317,18 @@ html.js form[data-degisti="evet"] [data-izle-goster] { transition: opacity 160ms
 .y-lk-ana a:hover { text-decoration: underline; }
 .y-lk-alt { font: 500 12px/16px var(--govde); color: var(--gri); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .y-lk-alt .y-rozet-plan { font-size: 12px; line-height: 16px; }
+/* Etiketler sağda sabit yerde hep görünür; üç noktayla kısalan yalnız künye yazısıdır. pointer-events: tıklama satır bağlantısına geçsin */
+.y-lk-alt { position: relative; pointer-events: none; }
+.y-lk-alt .y-rozet-plan, .y-lk-alt .y-okunmadi-etiket { position: absolute; top: 0; right: 0; }
+.y-lk-alt:has(.y-okunmadi-etiket) { padding-right: 62px; }
+.y-lk-alt:has(.y-rozet-plan) { padding-right: 64px; }
+.y-lk-alt:has(.y-rozet-plan):has(.y-okunmadi-etiket) { padding-right: 126px; }
+.y-lk-alt:has(.y-okunmadi-etiket) .y-rozet-plan { right: 62px; }
+/* En dar masaüstü listesi: künye için yer kalmaz; etiketler alt satıra iner */
+@media (min-width: 1024px) and (max-width: 1199.98px) {
+  .y-liste-kart .y-lk-ana .y-lk-alt { padding-right: 0; white-space: normal; }
+  .y-liste-kart .y-lk-alt .y-rozet-plan, .y-liste-kart .y-lk-alt .y-okunmadi-etiket { position: static; }
+}
 .y-lk-tarih { font-size: 13px; color: var(--gri); }
 .y-lk-eylem { position: relative; z-index: 1; }
 .y-okunmadi-etiket { color: var(--mavi-yazi); font-weight: 600; }
@@ -380,9 +393,17 @@ html.js form[data-degisti="evet"] [data-izle-goster] { transition: opacity 160ms
 /* Birincil kaydet: --yazi dolgu; değişiklik yokken pasif görünüm */
 .y-kaydet { gap: 0; }
 .y-kaydet:disabled { background: var(--cizgi); border-color: var(--cizgi); color: var(--gri); cursor: default; }
+.yonetim-govde .btn[data-izle-geri]:disabled { background: transparent; border-color: var(--cizgi); color: var(--gri); cursor: default; }
 @media (max-width: 1023.98px) {
   .yonetim-govde .btn, .y-kucuk-dugme { min-height: 44px; font-size: 15px; }
   .y-metin-dugme { min-height: 44px; font-size: 15px; }
+}
+
+/* Sitenin telefondaki alt çubuk payı (site.css) panelde boş alan bırakır: panelde o çubuk yok.
+   Aşağıdaki eylem çubuğu kendi payını ayrıca ekler (bu kurallar ondan önce durmalı). */
+@media (max-width: 767.98px) {
+  body.yonetim-govde { padding-bottom: 0; }
+  html:where(:has(.yonetim-govde)) { scroll-padding-bottom: 0; }
 }
 
 /* ---------- Eylem çubuğu: masaüstünde akışta, telefonda alta yapışık (en çok 3 öğe) ---------- */
@@ -458,7 +479,7 @@ html.js form[data-degisti="evet"] [data-izle-goster] { transition: opacity 160ms
 .yonetim-govde .hata-ozet a { min-height: 28px; font-size: 14px; }
 
 /* ---------- Sayfalama (liste altbilgisi) ---------- */
-.yonetim-govde .sayfalama { justify-content: space-between; gap: 8px; margin: 0; padding: 8px 12px; font: 600 13px/1 var(--govde); border-top: 1px solid var(--cizgi); }
+.yonetim-govde .sayfalama { flex-wrap: nowrap; white-space: nowrap; justify-content: space-between; gap: 8px; margin: 0; padding: 8px 12px; font: 600 13px/1 var(--govde); border-top: 1px solid var(--cizgi); }
 .yonetim-govde .sayfalama a, .yonetim-govde .sayfalama .pasif { min-height: 28px; padding: 0 12px; border-radius: 2px; border-width: 1px; }
 @media (max-width: 1023.98px) { .yonetim-govde .sayfalama a, .yonetim-govde .sayfalama .pasif { min-height: 44px; } }
 

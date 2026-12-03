@@ -83,15 +83,18 @@ arsiv/, docs/       Eski tasarım sürümleri ve ekran görüntüleri
 
 ## Kurulum ve çalıştırma
 
-Önkoşullar: **Node.js 22.x** ve **PostgreSQL** (yerelde PostgreSQL 18 ile geliştirildi).
+Önkoşullar: **Node.js 22.x** (önerilen; daha yeni sürümde `npm ci` `EBADENGINE` uyarısı verir ama çalışır) ve **PostgreSQL** (yerelde PostgreSQL 18 ile geliştirildi).
 
 1. Bağımlılıkları kurun: `npm ci`
-2. `.env.example` dosyasını `.env` olarak kopyalayıp doldurun: `DATABASE_URL`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`. Yerelde `DATABASE_SSL=false` ve `NODE_ENV=development` kullanın.
+2. `.env.example` dosyasını `.env` olarak kopyalayıp doldurun: `DATABASE_URL`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`. `NODE_ENV=development` kalsın.
+   - `DATABASE_URL=postgres://postgres:SIFRENIZ@localhost:5432/kiraliktruss` (şifrede özel karakter varsa URL kodlayın: `@` → `%40`, `#` → `%23`, `:` → `%3A`, `/` → `%2F`)
+   - **Yerelde `DATABASE_SSL=false` yapın** (örnek dosyada `true` gelir; değiştirilmezse `npm run seed` hata verir)
    `ADMIN_PASSWORD` en az 10 karakter, en fazla 72 bayt olmalı; değilse yönetici hesabı açılmaz (komut yine başarılı biter).
-3. Veritabanını oluşturun: `createdb -U postgres kiraliktruss` (ya da `psql` içinde `CREATE DATABASE kiraliktruss;`)
+3. Veritabanını oluşturun: `createdb -U postgres kiraliktruss` (ya da `psql` / pgAdmin sorgu penceresinde `CREATE DATABASE kiraliktruss;`).
+   Windows'ta `createdb` tanınmazsa (PowerShell): `& "C:\Program Files\PostgreSQL\18\bin\createdb.exe" -U postgres kiraliktruss` (`18` yerine kurulu sürüm)
 4. `npm run seed`: tabloları ve göçleri uygular, yönetici hesabını (yoksa) açar, proje tablosu boşsa 96 projeyi yükler
 5. `npm start` (geliştirmede `npm run dev`) → http://localhost:3000, yönetim: http://localhost:3000/yonetim
-6. `npm test`
+6. `npm test` sunucuya ihtiyaç duymaz; `npm start` açıksa **ikinci bir terminalde** çalıştırın. `TEST_DATABASE_URL` boşsa testler ana veritabanında çalışır; kendi ekledikleri kayıtları siler, projeleriniz kalır. Ayrı tutmak için önce `npm run test:db`.
 
 İsteğe bağlı: `npm run test:db` testler için ayrı veritabanı kurar (çıktıdaki yönergeyle `.env`'e `TEST_DATABASE_URL` ekleyin).
 `npm run gorseller -- --kuru` fotoğraf küçültme raporu verir, `npm run gorseller` uygular. Diğer ayarların açıklamaları `.env.example` dosyasındadır.

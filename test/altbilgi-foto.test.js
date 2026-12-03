@@ -193,7 +193,7 @@ test('sekmenin tek formu: POST /vitrin/imza mod + yuvaları birlikte kaydeder; g
     assert.strictEqual(await imza.oku(), 'tek');
     assert.deepStrictEqual(await satir('h6'), { proje_id: p.B, odak: 0.7 });
     const kotu = await oturum.ajan.post('/yonetim/vitrin/imza').type('form').send({ _csrf: oturum.jeton, imza_mod: 'harf', foto_h6: '999999999', odak_h7: '0.1' });
-    assert.strictEqual(kotu.status, 400);
+    assert.strictEqual(kotu.status, 422);
     assert.strictEqual(await imza.oku(), 'tek', 'mod değişmedi');
     assert.deepStrictEqual(await satir('h6'), { proje_id: p.B, odak: 0.7 }, 'yuva değişmedi');
     assert.strictEqual(await satir('h7'), undefined, 'yarım kayıt yok');

@@ -45,6 +45,7 @@ router.get('/', async (req, res) => {
        LIMIT 8`),
     pool.query(
       `SELECT count(*) FILTER (WHERE durum = 'yeni' OR NOT okundu)::int AS bekleyen,
+              count(*) FILTER (WHERE durum IN ('arandi', 'teklif_verildi'))::int AS takipte,
               max(olusturma) AS son_olusturma,
               count(*) FILTER (WHERE (olusturma AT TIME ZONE 'Europe/Istanbul')::date > ${BUGUN_SQL} - 7)::int AS hafta
        FROM teklifler`),
@@ -75,7 +76,8 @@ router.get('/', async (req, res) => {
     bekleyenToplam: teklifOzet.bekleyen,
     sonTeklif: teklifOzet.son_olusturma ? { olusturma: teklifOzet.son_olusturma } : null,
     haftaTeklif: teklifOzet.hafta,
-    takipte: takipteSorgu.rows,
+    takipte: takipteSorgu.rows, // en çok 8 satır
+    takipteToplam: teklifOzet.takipte,
     acilisKareleri: vitrinHero || [], // yalnız dolu açılış yuvaları (en çok 5)
     planlayici,
     olayOzeti,

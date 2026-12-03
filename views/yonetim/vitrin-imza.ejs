@@ -1,6 +1,10 @@
 <%- include('_ust') %>
 <%# Vitrin · Alt bilgi imzası: liste değil site ayarı. Aynı komuta şeridi (VİTRİN + sekmeler, KAYDEDİLMEDİ, Geri al, Kaydet ve yayınla)
     ve ayar sütunu dili; tek bölüm: footer'daki dev "kiralık truss" yazısının fotoğraf modu. Kayıt anında siteye yansır. -%>
+<%
+  const h = locals.hatalar || {};
+  const gizlenir = Object.keys(h).length ? '' : ' data-izle-goster'; // hatalı dönüşte Kaydet görünür kalır
+%>
 <form class="y-studyo y-vt y-vt-imza" method="post" action="/yonetim/vitrin/imza" data-izle>
   <input type="hidden" name="_csrf" value="<%= csrf %>">
 
@@ -9,13 +13,14 @@
     <%- include('_vitrin-sekme', { aktif: 'imza' }) %>
     <div class="y-komuta-sag">
       <span class="y-rozet-kaydedilmedi" data-izle-durum hidden>Kaydedilmedi</span>
-      <button class="btn btn-2" type="reset" data-izle-geri data-izle-goster>Geri al</button>
-      <button class="btn btn-1 y-kaydet" type="submit" data-izle-goster>Kaydet<span class="y-kaydet-uzun">&nbsp;ve yayınla</span></button>
+      <button class="btn btn-2" type="reset" data-izle-geri<%- gizlenir %>>Geri al</button>
+      <button class="btn btn-1 y-kaydet" type="submit"<%- gizlenir %>>Kaydet<span class="y-kaydet-uzun">&nbsp;ve yayınla</span></button>
     </div>
   </div>
 
   <div class="y-alan y-studyo-alan y-vt-imza-alan">
     <div class="y-studyo-ayar y-vt-ayar y-kayar">
+      <%- include('_hata-ozet', { hatalar: h }) %>
       <p class="y-vt-nerede"><b>Tüm sayfalar · <%= imzaBaslik %></b> Sayfaların en altındaki büyük “kiralık truss” yazısının, üstüne gelince çalışma fotoğraflarıyla dolması. Ziyaretçiler bu seçimi değiştiremez; herkes aynısını görür.</p>
 
       <fieldset class="y-studyo-bolum">
@@ -54,7 +59,7 @@
     <legend class="y-etiket"><%= grup.ad %></legend>
     <ul class="y-ab-yuvalar<%= grup.liste[0] && grup.liste[0].tek ? ' y-ab-tek' : '' %>">
       <% for (const y of grup.liste) { const g = y.secili || y.varsayilan; %>
-      <li class="y-ab-yuva" data-yuva="<%= y.yuva %>" data-varsayilan-odak="<%= y.varsayilanOdak %>"<% if (y.varsayilan) { %> data-varsayilan-id="<%= y.varsayilan.id %>" data-varsayilan-v="<%= y.varsayilan.v %>" data-varsayilan-ad="<%= y.varsayilan.musteri %>"<% } %>>
+      <li class="y-ab-yuva" id="foto_<%= y.yuva %>" data-yuva="<%= y.yuva %>" data-varsayilan-odak="<%= y.varsayilanOdak %>"<% if (y.varsayilan) { %> data-varsayilan-id="<%= y.varsayilan.id %>" data-varsayilan-v="<%= y.varsayilan.v %>" data-varsayilan-ad="<%= y.varsayilan.musteri %>"<% } %>>
         <span class="y-ab-etiket"><%= y.etiket %></span>
         <span class="y-ab-kare">
           <% if (g) { %><img src="<%= gorselUrl(g, true) %>" alt="" width="96" height="<%= y.tek ? 48 : 96 %>" loading="lazy" style="object-position: 50% <%= (y.odak * 100).toFixed(1) %>%"><% } else { %><span class="y-ab-bos">Fotoğraf yok</span><% } %>
@@ -68,6 +73,7 @@
           <button type="button" class="y-kucuk-dugme" data-sec aria-expanded="false">Fotoğraf seç<span class="gizli">: <%= y.etiket %></span></button>
           <button type="button" class="y-ab-bag" data-sifirla<%= y.secili || Math.abs(y.odak - y.varsayilanOdak) > 0.0005 ? '' : ' hidden' %>>Varsayılana dön<span class="gizli">: <%= y.etiket %></span></button>
         </span>
+        <% if (h['foto_' + y.yuva]) { %><p class="alan-hata" id="foto_<%= y.yuva %>-hata" style="grid-column: 1 / -1"><%= h['foto_' + y.yuva] %></p><% } %>
       </li>
       <% } %>
     </ul>

@@ -17,8 +17,8 @@
 .y-cal-no { color: var(--gri); }
 .y-cal-bos { padding: 24px 16px; color: var(--gri); }
 .y-cal-bos p { margin-bottom: 8px; }
-.y-cal-alt { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 16px; border-top: 1px solid var(--cizgi); }
-.y-cal-alt .sayfalama { padding: 0; border: 0; justify-content: flex-end; flex: 1; }
+.y-cal-alt { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 16px; border-top: 1px solid var(--cizgi); }
+.y-cal-alt .sayfalama { padding: 0; border: 0; justify-content: flex-end; flex: 1 0 auto; }
 @media (min-width: 1024px) { .y-cal { overflow: hidden; } }
 @media (max-width: 1023.98px) {
   .y-cal-sekme { order: 3; width: 100%; }
@@ -70,12 +70,29 @@
 .y-tur-tablo .y-tur-sira, .y-tur-yeni .y-tur-sira { width: 96px; }
 .y-tur-tablo code, .y-tur-yeni code { font-size: 13px; color: var(--gri); }
 .y-tur-tablo .hatali input { border-color: var(--hata); }
-.y-tur-islem { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+/* Düzen sarmalayıcıda: hücre tablo hücresi kalır (satır çizgisi kaymaz), sarılan satır sola yaslı başlar */
+.y-tur-dugmeler { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .y-tur-islem form { margin: 0; }
 .y-tur-not { font-size: 13px; color: var(--gri); }
 .y-tur-hata { margin-bottom: 16px; }
 .y-tur-yeni .y-form { max-width: 420px; }
 @media (max-width: 1023.98px) { .y-tur { grid-template-columns: minmax(0, 1fr); } }
+/* Satır yazıları 36 px'lik girdilerle aynı hizada */
+@media (min-width: 720px) {
+  .y-tur-tablo td[data-etiket="Adres"], .y-tur-tablo td[data-etiket="Çalışma"] { padding-top: 14px; }
+}
+@media (min-width: 1024px) {
+  .y-tur-islem .btn { min-height: 36px; }
+  /* F10: panel boyu ekranla sınırlı; uzun tablo kendi içinde kayar */
+  .y-tur { grid-template-rows: minmax(0, 1fr); }
+  .y-tur > .y-panel { max-height: 100%; }
+}
+/* Telefon: bütün satırlarda değer ikinci sütunda soldan başlar (hata metni de) */
+@media (max-width: 719.98px) {
+  .y-tur-tablo td[data-etiket] { align-items: center; }
+  .y-tur-tablo td.y-sag { text-align: left; }
+  .y-tur-tablo td[data-etiket] .alan-hata { grid-column: 2; }
+}
 
 /* Galeri (çalışma formu): çoklu yükleme alanı ve mevcut fotoğraflar (kapak + galeri; Kapak yap / Sil). Yeni renk yok. */
 .y-cal-galeri-alan { margin: 12px 0 0; }

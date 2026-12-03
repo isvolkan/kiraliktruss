@@ -4,6 +4,7 @@
     başarısız denemeler; e-posta maskeli). Ekrana sığar, yalnız bölmeler kayar. -%>
 <%
   const h = hatalar;
+  const { saklama_gun: saklamaHatasi, ...sifreHatalari } = h; // her bölme kendi hatasını gösterir
   const hataSatiri = (ad) => (h[ad] ? `<p class="alan-hata" id="${ad}-hata">${kac(h[ad])}</p>` : '');
   const aria = (ad, yardim) => {
     const ids = [yardim, h[ad] ? ad + '-hata' : ''].filter(Boolean).join(' ');
@@ -19,7 +20,7 @@
   <section class="y-panel" aria-labelledby="sifre-baslik">
     <div class="y-panel-bas"><h2 id="sifre-baslik">Şifre değiştir</h2></div>
     <div class="y-panel-govde y-kayar y-hesap-govde">
-      <%- include('_hata-ozet', { hatalar }) %>
+      <%- include('_hata-ozet', { hatalar: sifreHatalari }) %>
       <form class="y-form" method="post" action="/yonetim/hesap/sifre" novalidate>
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <%# Tarayıcının şifre yöneticisi için gizli kullanıcı adı alanı %>
@@ -76,11 +77,13 @@
         </div>
       <% } %>
 
+      <%- include('_hata-ozet', { hatalar: saklamaHatasi ? { saklama_gun: saklamaHatasi } : {} }) %>
       <form class="y-hesap-saklama-form" method="post" action="/yonetim/hesap/saklama">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <div class="alan">
+        <div class="alan<%= saklamaHatasi ? ' hatali' : '' %>">
           <label for="saklama_gun">Saklama süresi (gün, <%= SAKLAMA[0] %>–<%= SAKLAMA[1] %>)</label>
-          <input id="saklama_gun" type="number" name="saklama_gun" value="<%= saklamaOnay ? saklamaOnay.gun : saklama %>" min="<%= SAKLAMA[0] %>" max="<%= SAKLAMA[1] %>" inputmode="numeric" required>
+          <input id="saklama_gun" type="number" name="saklama_gun" value="<%= saklamaOnay ? saklamaOnay.gun : saklama %>" min="<%= SAKLAMA[0] %>" max="<%= SAKLAMA[1] %>" inputmode="numeric" required<%- aria('saklama_gun') %>>
+          <%- hataSatiri('saklama_gun') %>
         </div>
         <button class="btn btn-2" type="submit">Kaydet</button>
       </form>
