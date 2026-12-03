@@ -1,4 +1,4 @@
-// Sunucu / güvenlik / performans düzeltmeleri: CF başlığına güven, oturumsuz CSRF ve dönüş adresi, e-posta giriş sınırı, form uçlarında
+// Sunucu, güvenlik ve performans testleri: CF başlığına güven, oturumsuz CSRF ve dönüş adresi, e-posta giriş sınırı, form uçlarında
 // aynı kaynak ve genel POST sınırı, SITE_URL zorunluluğu, sıkıştırma, içerik özetli varlık adresleri, DATE ayrıştırıcısı, planlayıcı
 // ayar doğrulaması, fiyat aralığı.
 require('dotenv').config();
@@ -30,7 +30,7 @@ const oturumCerezi = (r) => (r.headers['set-cookie'] || []).some((c) => /^connec
 
 after(() => pool.end());
 
-// ---------- Madde 2: oturumsuz CSRF, dönüş adresi ----------
+// ---------- Oturumsuz CSRF, dönüş adresi ----------
 
 test('oturumsuz GET /yonetim/* oturum çerezi (ve oturum satırı) yaratmaz; giriş formu imzalı çift gönderim jetonu alır', async () => {
   for (let i = 0; i < 20; i++) {
@@ -82,7 +82,7 @@ test('girişten önce istenen yönetim sayfası çerezde saklanır (oturum açı
   await pool.query(`DELETE FROM oturumlar WHERE sid = $1`, [decodeURIComponent(r.headers['set-cookie'].find((c) => c.startsWith('connect.sid=')).split(';')[0].slice(12)).replace(/^s:/, '').split('.')[0]]);
 });
 
-// ---------- Madde 1 + 4: e-posta sınırı, giriş sınırı Türkçe ----------
+// ---------- E-posta sınırı, giriş sınırı Türkçe ----------
 
 test('e-posta sınırı IP\'den bağımsız: farklı adreslerden aynı hesaba gelen başarısız denemeler sayılır, sonra Türkçe 429', async () => {
   const geri = envGecici('HESAP_GENEL_SINIRI', '2');
@@ -102,7 +102,7 @@ test('e-posta sınırı IP\'den bağımsız: farklı adreslerden aynı hesaba ge
   } finally { geri(); }
 });
 
-// ---------- Madde 5: aynı kaynak, genel POST sınırı ----------
+// ---------- Aynı kaynak, genel POST sınırı ----------
 
 test('POST /teklif ve /planla/kaydet: başka siteden gelen gönderi 403 (Türkçe); başlıksız ve aynı kaynak geçer', async () => {
   const capraz = await request(app).post('/teklif').set('CF-Connecting-IP', yeniIp()).set('Sec-Fetch-Site', 'cross-site').type('form').send({ ad_soyad: 'x' });
@@ -141,7 +141,7 @@ test('genel POST sınırı doğrulamadan önce çalışır; POST /teklif iki yö
   } finally { geri(); }
 });
 
-// ---------- Madde 6: SITE_URL ----------
+// ---------- SITE_URL ----------
 
 test('canlıda SITE_URL yoksa ya da bozuksa uygulama açılışta anlaşılır hatayla durur; geliştirmede gerekmez', () => {
   const calistir = (env) => spawnSync(process.execPath, ['-e', "require('./app')"], {
@@ -158,7 +158,7 @@ test('canlıda SITE_URL yoksa ya da bozuksa uygulama açılışta anlaşılır h
   assert.strictEqual(calistir({ NODE_ENV: 'development' }).status, 0);
 });
 
-// ---------- Madde 12: sıkıştırma, varlık adresleri ----------
+// ---------- Sıkıştırma, varlık adresleri ----------
 
 test('kodlamaSec: br önce, q=0 kapatır, * joker, kodlama yoksa null', () => {
   assert.strictEqual(kodlamaSec('gzip, deflate, br'), 'br');
@@ -264,7 +264,7 @@ test('ziyaretçi sayfalarındaki her yerel CSS / JS bağlantısı özetli; oneri
   }
 });
 
-// ---------- Madde 10: DATE ----------
+// ---------- DATE ----------
 
 test('pg DATE ham "YYYY-AA-GG" dizesi döner; yönetim görünüm yardımcıları dizeyle doğru gün yazar', async () => {
   const { rows } = await pool.query(`SELECT '2026-03-05'::date AS g`);
@@ -274,7 +274,7 @@ test('pg DATE ham "YYYY-AA-GG" dizesi döner; yönetim görünüm yardımcılar�
   assert.strictEqual(yt.kisa('2026-12-31'), '31 Ara');
 });
 
-// ---------- Madde 7: planlayıcı ayar doğrulaması ----------
+// ---------- Planlayıcı ayar doğrulaması ----------
 
 test('ayarDogrula: nokta yalnız tam binlik biçiminde ayırıcı; boylar en az 0,1 m', () => {
   const d = (g) => P.ayarDogrula({ boylar: '3', ...g });

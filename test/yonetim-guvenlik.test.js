@@ -1,6 +1,6 @@
-// Yönetim paneli güvenlik denetimi bulgularının regresyon testleri (A–F; her testin başındaki harf bulgu harfidir).
+// Yönetim paneli güvenlik testleri.
 // Seed testleri db/seed.js'yi sahte bir veritabanıyla çalıştırır: gerçek veritabanına ve yönetici şifresine dokunmaz.
-// Çalıştırma: node --test test/denetim-yonetim.test.js
+// Çalıştırma: node --test test/yonetim-guvenlik.test.js
 require('dotenv').config();
 process.env.CF_IP_GUVEN = 'true'; // testler istemciyi CF-Connecting-IP ile ayırır
 const { test, before, after } = require('node:test');
@@ -89,11 +89,11 @@ async function projeEkle() {
 }
 const projeOku = async (id) => (await pool.query('SELECT musteri, etkinlik, sehir, yil, aciklama FROM projeler WHERE id = $1', [id])).rows[0];
 
-// ---------- A: giriş hız sınırları ----------
+// ---------- Giriş hız sınırları ----------
 
 const SINIRLAR = { HESAP_GIRIS_SINIRI: '10', GIRIS_IP_SINIRI: '30', HESAP_GENEL_SINIRI: '100', HESAP_GECIKME_ESIGI: '100000' };
 
-test('A: 4 adresten 100 başarısız deneme gerçek yöneticiyi kilitlemez (adres sınırına takılan istek e-posta sayacına yazılmaz)', async () => {
+test('4 adresten 100 başarısız deneme gerçek yöneticiyi kilitlemez (adres sınırına takılan istek e-posta sayacına yazılmaz)', async () => {
   const geri = envGecici(SINIRLAR);
   try {
     const eposta = await kullaniciEkle('kilit');
@@ -109,7 +109,7 @@ test('A: 4 adresten 100 başarısız deneme gerçek yöneticiyi kilitlemez (adre
   } finally { geri(); }
 });
 
-test('A: e-posta genel sınırının 429\'u adres sayacına yazılmaz', async () => {
+test('e-posta genel sınırının 429\'u adres sayacına yazılmaz', async () => {
   const geri = envGecici({ ...SINIRLAR, HESAP_GIRIS_SINIRI: '2', HESAP_GENEL_SINIRI: '1' });
   try {
     const eposta = await kullaniciEkle('genel');
@@ -122,7 +122,7 @@ test('A: e-posta genel sınırının 429\'u adres sayacına yazılmaz', async ()
   } finally { geri(); }
 });
 
-test('A: dolu giriş kapısının 503 yanıtı adres sayacına da yazılmaz', async () => {
+test('dolu giriş kapısının 503 yanıtı adres sayacına da yazılmaz', async () => {
   const geri = envGecici({ ...SINIRLAR, HESAP_GIRIS_SINIRI: '2', BCRYPT_ESZAMANLI: '1' });
   const asil = bcrypt.compare;
   let birak, girdi;
@@ -145,9 +145,9 @@ test('A: dolu giriş kapısının 503 yanıtı adres sayacına da yazılmaz', as
   } finally { birak(); bcrypt.compare = asil; geri(); }
 });
 
-// ---------- B: dizi / nesne gelen metin alanları ----------
+// ---------- Dizi / nesne gelen metin alanları ----------
 
-test('B: teklifte tekrarlanan durum / yonetici_notu 422 alır, kayıt değişmez', async () => {
+test('teklifte tekrarlanan durum / yonetici_notu 422 alır, kayıt değişmez', async () => {
   const id = await teklifEkle('dizi');
   const once = await teklifOku(id);
   const uzun = 'x'.repeat(2000);
@@ -167,7 +167,7 @@ test('B: teklifte tekrarlanan durum / yonetici_notu 422 alır, kayıt değişmez
   assert.deepStrictEqual(await teklifOku(id), once);
 });
 
-test('B: çalışmada tekrarlanan metin alanları 422 alır, kayıt değişmez', async () => {
+test('çalışmada tekrarlanan metin alanları 422 alır, kayıt değişmez', async () => {
   const id = await projeEkle();
   const once = await projeOku(id);
   const tur = (await turOku()).anahtar;
@@ -190,7 +190,7 @@ test('B: çalışmada tekrarlanan metin alanları 422 alır, kayıt değişmez',
   assert.deepStrictEqual(await projeOku(id), once);
 });
 
-test('B: 422 sonrası yeniden çizilen formda geçerli yıl korunur', async () => {
+test('422 sonrası yeniden çizilen formda geçerli yıl korunur', async () => {
   const id = await projeEkle();
   const once = await projeOku(id);
   const r = await formGonder('/yonetim/projeler/' + id, [['musteri', 'a'], ['tur', (await turOku()).anahtar], ['yil', '2024']]);
@@ -200,12 +200,12 @@ test('B: 422 sonrası yeniden çizilen formda geçerli yıl korunur', async () =
   assert.deepStrictEqual(await projeOku(id), once);
 });
 
-// ---------- C: gövdesiz / form olmayan POST ----------
+// ---------- Gövdesiz / form olmayan POST ----------
 
 const GOVDELER = [['gövdesiz', null], ['text/plain', 'merhaba'], ['application/json', '{"a":1}']];
 const govdeEkle = (istek, tip, govde) => (govde === null ? istek : istek.set('Content-Type', tip).send(govde));
 
-test('C: girişsiz POST /yonetim/giris gövdesiz / text / JSON gelince 500 vermez; CSRF yine zorunlu', async () => {
+test('girişsiz POST /yonetim/giris gövdesiz / text / JSON gelince 500 vermez; CSRF yine zorunlu', async () => {
   for (const [tip, govde] of GOVDELER) {
     const form = await girisFormu();
     const istek = request(app).post('/yonetim/giris').set('Cookie', form.cerez).set('CF-Connecting-IP', yeniIp()).set('x-csrf-token', form.jeton);
@@ -215,7 +215,7 @@ test('C: girişsiz POST /yonetim/giris gövdesiz / text / JSON gelince 500 verme
   }
 });
 
-test('C: girişli POST uçları gövdesiz / text / JSON gelince 500 vermez; CSRF ve kaynak denetimi sürer', async () => {
+test('girişli POST uçları gövdesiz / text / JSON gelince 500 vermez; CSRF ve kaynak denetimi sürer', async () => {
   // Saklama ucu boş gönderide 400 döner (ayrı testi aşağıda)
   // Ayarı boş gövdeyle de kaydeden uçlar (vitrin listeleri, planlayıcı) burada çağrılmaz: ortak veritabanındaki ayarlar değişmesin
   const uclar = [`/yonetim/teklifler/${YOK_ID}`, '/yonetim/projeler', `/yonetim/projeler/${YOK_ID}`, '/yonetim/turler', '/yonetim/turler/olmayan-tur',
@@ -239,7 +239,7 @@ const eksikGonder = (url, ciftler) => (ciftler === null
 const gunlukSayisi = async (tur) => (await pool.query(
   'SELECT count(*)::int AS n FROM islem_kayitlari WHERE tur = $1 AND kullanici_id = $2', [tur, kullanicilar[0].id])).rows[0].n;
 
-test('C: imza_mod gelmeyen POST /yonetim/vitrin/imza 400 döner, ayara dokunmaz', async () => {
+test('imza_mod gelmeyen POST /yonetim/vitrin/imza 400 döner, ayara dokunmaz', async () => {
   const oku = async () => (await pool.query(`SELECT deger, guncelleme FROM vitrin_ayarlari WHERE anahtar = 'imza_mod'`)).rows[0];
   const once = await oku();
   for (const ciftler of [null, [], [['imza_mod', '']], [['baska', 'tek']]]) {
@@ -251,7 +251,7 @@ test('C: imza_mod gelmeyen POST /yonetim/vitrin/imza 400 döner, ayara dokunmaz'
   assert.strictEqual(await gunlukSayisi('vitrin_guncellendi'), 0);
 });
 
-test('C: saklama_gun gelmeyen POST /yonetim/hesap/saklama 400 döner; süre yazılmaz, kayıt silinmez', async () => {
+test('saklama_gun gelmeyen POST /yonetim/hesap/saklama 400 döner; süre yazılmaz, kayıt silinmez', async () => {
   const yol = `/denetim-yonetim-${DAMGA}-eski`;
   await pool.query(`INSERT INTO olay_kayitlari (tur, yol, cihaz, olusturuldu) VALUES ('arama', $1, 'mobil', now() - interval '120 days')`, [yol]);
   const oku = async () => (await pool.query(`SELECT deger FROM olay_ayarlari WHERE anahtar = 'saklama_gun'`)).rows;
@@ -266,14 +266,14 @@ test('C: saklama_gun gelmeyen POST /yonetim/hesap/saklama 400 döner; süre yaz�
   assert.strictEqual(await gunlukSayisi('olay_ayari'), 0);
 });
 
-// ---------- D: boş bayt (%00) ----------
+// ---------- Boş bayt (%00) ----------
 
-test('D: giriş e-postasındaki %00 500 vermez', async () => {
+test('giriş e-postasındaki %00 500 vermez', async () => {
   const form = await girisFormu();
   assert.strictEqual((await girisDene(form, `bos\0bayt-${DAMGA}@${ALAN}`, yeniIp())).status, 401);
 });
 
-test('D: yönetim sorgu parametrelerindeki %00 500 vermez', async () => {
+test('yönetim sorgu parametrelerindeki %00 500 vermez', async () => {
   const hatali = [];
   for (const url of ['/yonetim/teklifler?q=%00', '/yonetim/teklifler.csv?q=a%00', '/yonetim/projeler?q=%00a', '/yonetim/gunluk?yol=a%00',
     '/yonetim/gunluk.csv?yol=a%00', '/yonetim/islemler?tur=%00', '/yonetim/vitrin/ara?q=a%00']) {
@@ -283,7 +283,7 @@ test('D: yönetim sorgu parametrelerindeki %00 500 vermez', async () => {
   assert.deepStrictEqual(hatali, []);
 });
 
-test('D: yönetim form alanlarındaki %00 temizlenir (teklif notu, çalışma — urlencoded ve çok parçalı —, tür adı)', async () => {
+test('yönetim form alanlarındaki %00 temizlenir (teklif notu, çalışma — urlencoded ve çok parçalı —, tür adı)', async () => {
   const teklif = await teklifEkle('bos-bayt');
   const r = await formGonder('/yonetim/teklifler/' + teklif, [['durum', 'arandi'], ['yonetici_notu', 'ab\0cd']]);
   assert.strictEqual(r.status, 302, 'teklif notu');
@@ -305,9 +305,9 @@ test('D: yönetim form alanlarındaki %00 temizlenir (teklif notu, çalışma �
   assert.match(t.text, /türü zaten var/);
 });
 
-// ---------- E: CSV ----------
+// ---------- CSV ----------
 
-test('E: CSV hücresi baştaki boşluk / satır sonu / sekme ardındaki formülü de etkisizleştirir', () => {
+test('CSV hücresi baştaki boşluk / satır sonu / sekme ardındaki formülü de etkisizleştirir', () => {
   const icerik = (s) => csvHucre(s).replace(/^"/, '');
   for (const kotu of ['=1+1', '+1', '-1', '@x', '\t=1', '\r=1', '\n=1', '\r\n@x', ' =1', '   +1', ' \t\n-1', ' =1', '\nmetin']) {
     assert.ok(icerik(kotu).startsWith("'"), JSON.stringify(kotu));
@@ -315,7 +315,7 @@ test('E: CSV hücresi baştaki boşluk / satır sonu / sekme ardındaki formül�
   for (const iyi of ['metin', '  metin', 'a=1', 'İzmir - Konya', '0532 123 45 67']) assert.strictEqual(csvHucre(iyi), iyi);
 });
 
-test('E: günlük CSV tarihi tek haneli günde de GG.AA.YYYY (İstanbul saati)', async () => {
+test('günlük CSV tarihi tek haneli günde de GG.AA.YYYY (İstanbul saati)', async () => {
     // Geçen ayın 4'ü 22:30 UTC = İstanbul'da 5'i 01:30
     const simdi = new Date();
     const an = new Date(Date.UTC(simdi.getUTCFullYear(), simdi.getUTCMonth() - 1, 4, 22, 30, 0));
@@ -326,7 +326,7 @@ test('E: günlük CSV tarihi tek haneli günde de GG.AA.YYYY (İstanbul saati)',
     assert.strictEqual(r.text.trim().split('\r\n')[1].split(';')[0], `05.${ay}.${an.getUTCFullYear()} 01:30:00`);
   });
 
-// ---------- F: seed yönetici şifresi kuralı ----------
+// ---------- Seed yönetici şifresi kuralı ----------
 
 // db/seed.js'yi sahte veritabanıyla çalıştırır. Dönüş: { kod: çıkış kodu, eklenen: açılan hesaplar, cikti }
 async function seedSahte(env, mevcut = []) {
@@ -367,7 +367,7 @@ const YONETICI = 'yonetici@' + ALAN;
 const KURAL_DISI = [['kısa', 'kisa-9chr'], ['72 bayttan uzun', 'ş'.repeat(37)]];
 const HESAP_YOK_HATASI = /10 karakter.*72 bayt.*yönetici hesabı oluşturulmadı/;
 
-test('F: ADMIN_SIFRE_SIFIRLA=true ve kural dışı şifrede uyarılır, hesap açılmaz', async () => {
+test('ADMIN_SIFRE_SIFIRLA=true ve kural dışı şifrede uyarılır, hesap açılmaz', async () => {
   for (const [ad, sifre] of KURAL_DISI) {
     const s = await seedSahte({ ADMIN_EMAIL: YONETICI, ADMIN_PASSWORD: sifre, ADMIN_SIFRE_SIFIRLA: 'true' });
     assert.deepStrictEqual(s.eklenen, [], ad);
@@ -381,7 +381,7 @@ test('F: ADMIN_SIFRE_SIFIRLA=true ve kural dışı şifrede uyarılır, hesap a�
   }
 });
 
-test('F: ilk oluşturmada kural dışı şifreyle hesap açılmaz; açık hata yazılır, seed sürer (çıkış 0)', async () => {
+test('ilk oluşturmada kural dışı şifreyle hesap açılmaz; açık hata yazılır, seed sürer (çıkış 0)', async () => {
   for (const [ad, sifre] of KURAL_DISI) {
     const s = await seedSahte({ ADMIN_EMAIL: YONETICI, ADMIN_PASSWORD: sifre });
     assert.deepStrictEqual(s.eklenen, [], ad);
@@ -392,7 +392,7 @@ test('F: ilk oluşturmada kural dışı şifreyle hesap açılmaz; açık hata y
   }
 });
 
-test('F: sınır değerleri (10 karakter, 72 bayt) hesap açar; var olan hesapta eski kısa değişken açılışı durdurmaz', async () => {
+test('sınır değerleri (10 karakter, 72 bayt) hesap açar; var olan hesapta eski kısa değişken açılışı durdurmaz', async () => {
   for (const sifre of ['a'.repeat(10), 'a'.repeat(72)]) {
     const s = await seedSahte({ ADMIN_EMAIL: YONETICI, ADMIN_PASSWORD: sifre });
     assert.deepStrictEqual([s.kod, s.eklenen], [0, [YONETICI]], sifre.length + ' karakter');

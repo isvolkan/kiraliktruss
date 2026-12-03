@@ -1,5 +1,5 @@
 // Duman testleri: yönergedeki zorunlu akışlar (sayfalar, form doğrulama, giriş koruması).
-// Teklif ve çalışma CRUD testleri P0'da test/yonetim-teklif.test.js ve test/yonetim-calisma.test.js'e taşındı.
+// Teklif ve çalışma CRUD testleri test/yonetim-teklif.test.js ve test/yonetim-calisma.test.js'e taşındı.
 // Çalıştırma: npm test   (yerel veritabanı çalışıyor ve npm run seed yapılmış olmalı)
 require('dotenv').config();
 const { test, before, after } = require('node:test');

@@ -1,4 +1,4 @@
-/* [coklu-foto] Toplu içe aktar (/yonetim/iceaktar): solda yükleme + kılavuz, sağda önizleme tablosu. Telefonda alt alta. Yeni renk yok. */
+/* Toplu içe aktar (/yonetim/iceaktar): solda yükleme + kılavuz, sağda önizleme tablosu. Telefonda alt alta. Yeni renk yok. */
 .y-iceaktar { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr); gap: 16px; padding: 16px; align-items: start; }
 .y-iceaktar .y-panel-govde { padding: 16px; }
 .y-iceaktar .y-form { max-width: 480px; }

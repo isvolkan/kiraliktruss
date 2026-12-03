@@ -1,5 +1,4 @@
-// Son kontrol (docs/yonetim-tasarim/son-kontrol: GUVENLIK.md, DOGRULUK.md) bulgularının regresyon testleri.
-// Her testin başındaki kod rapordaki bulgudur: G = güvenlik, D = doğruluk.
+// Güvenlik ve doğruluk testleri.
 // Genel tavanları küçülttüğü, saklama süresi temizliğini çalıştırdığı ve vitrin ayarına dokunduğu için diğer dosyalarla
 // aynı anda koşmaz (scripts/test.js SERI). Tarayıcı betiklerinin testleri: test/istemci-js.test.js.
 require('dotenv').config();
@@ -16,7 +15,7 @@ const sharp = require('sharp');
 
 require('../lib/test-koruma').zorunlu(); // satır silen testler: yalnız yerel / test veritabanı
 
-// D10: küçük boy üretimi "kayıt yok" (null) dönebilsin diye, site yönlendiricisi yüklenmeden önce sarılır
+// Küçük boy üretimi "kayıt yok" (null) dönebilsin diye, site yönlendiricisi yüklenmeden önce sarılır
 const uretMod = require('../lib/gorsel-uret');
 const asilKucukUret = uretMod.kucukUret;
 let uretNullDonsun = false;
@@ -101,7 +100,7 @@ async function sorgulariTopla(is) {
   return sorgular;
 }
 
-// ---------- G1: plan görüntüsü ve girişsiz plan deposu ----------
+// ---------- Plan görüntüsü ve girişsiz plan deposu ----------
 
 const veriAdresi = (b) => 'data:image/png;base64,' + b.toString('base64');
 const duzPng = (en = 480, boy = 320) => sharp({ create: { width: en, height: boy, channels: 4, background: { r: 20, g: 60, b: 200, alpha: 0.5 } } }).png().toBuffer();
@@ -113,7 +112,7 @@ async function planGonder(govde, ip = yeniIp()) {
 const gorselAl = (id) => request(app).get(`/planla/plan/${id}.png`).buffer(true)
   .parse((res, cb) => { const c = []; res.on('data', (d) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); });
 
-test('G1 PNG başlıklı rastgele veri saklanmaz (yalnız imza ve boyuta güvenilmez)', async () => {
+test('PNG başlıklı rastgele veri saklanmaz (yalnız imza ve boyuta güvenilmez)', async () => {
   const b = crypto.randomBytes(150 * 1024);
   Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex').copy(b, 0);
   b.writeUInt32BE(480, 16); b.writeUInt32BE(320, 20);
@@ -122,7 +121,7 @@ test('G1 PNG başlıklı rastgele veri saklanmaz (yalnız imza ve boyuta güveni
   assert.strictEqual((await gorselAl(k.body.id)).status, 404);
 });
 
-test('G1 geçerli görüntü yeniden kodlanır: sona eklenen veri atılır, boyut küçük, ölçü korunur', async () => {
+test('geçerli görüntü yeniden kodlanır: sona eklenen veri atılır, boyut küçük, ölçü korunur', async () => {
   const cop = Buffer.from('GIZLI-YUK-' + 'x'.repeat(50 * 1024));
   const k = await planGonder({ gorsel: veriAdresi(Buffer.concat([await duzPng(), cop])) });
   const r = await gorselAl(k.body.id);
@@ -134,7 +133,7 @@ test('G1 geçerli görüntü yeniden kodlanır: sona eklenen veri atılır, boyu
   assert.deepStrictEqual([m.format, m.width, m.height], ['png', 480, 320]);
 });
 
-test('G1 sıkıştırılamayan büyük görüntü ve sınır üstü gövde saklanmaz', async () => {
+test('sıkıştırılamayan büyük görüntü ve sınır üstü gövde saklanmaz', async () => {
   const gurultu = await sharp(crypto.randomBytes(480 * 320), { raw: { width: 480, height: 320, channels: 1 } }).toColourspace('b-w').png().toBuffer();
   assert.ok(gurultu.length < 200 * 1024, 'giriş sınırı içinde');
   assert.strictEqual(await P.gorselHazirla(veriAdresi(gurultu)), null, 'yeniden kodlanınca da büyük: görüntüsüz');
@@ -143,7 +142,7 @@ test('G1 sıkıştırılamayan büyük görüntü ve sınır üstü gövde sakla
   assert.ok(buyuk.body.hata, 'JSON hata');
 });
 
-test('G1 kayıt sınırı: istemci başına 15 dakikada 10; sonrası 429 (JSON)', async () => {
+test('kayıt sınırı: istemci başına 15 dakikada 10; sonrası 429 (JSON)', async () => {
   const ip = yeniIp();
   for (let i = 0; i < 10; i++) assert.strictEqual((await planGonder({}, ip)).status, 201, 'kayıt ' + (i + 1));
   const r = await planGonder({}, ip);
@@ -153,7 +152,7 @@ test('G1 kayıt sınırı: istemci başına 15 dakikada 10; sonrası 429 (JSON)'
   assert.strictEqual((await planGonder({})).status, 201, 'başka istemci serbest');
 });
 
-test('G1 süre ve genel tavan: eski bağlanmamış planlar silinir, adet / görüntü bütçesi uygulanır, teklife bağlı plana dokunulmaz', async () => {
+test('süre ve genel tavan: eski bağlanmamış planlar silinir, adet / görüntü bütçesi uygulanır, teklife bağlı plana dokunulmaz', async () => {
   const png = await P.gorselHazirla(veriAdresi(await duzPng()));
   const ekle = async (id, yas, teklif = null) => {
     planlar.push(id);
@@ -187,9 +186,9 @@ test('G1 süre ve genel tavan: eski bağlanmamış planlar silinir, adet / gör�
   } finally { Object.assign(P.SINIRLAR, asil); }
 });
 
-// ---------- G2: three.js yerel ----------
+// ---------- three.js yerel ----------
 
-test('G2 three.js yerelden gelir: dış betik kaynağı yok, dosyalar sunulur, kopyalar özgün dosyayla aynı', async () => {
+test('three.js yerelden gelir: dış betik kaynağı yok, dosyalar sunulur, kopyalar özgün dosyayla aynı', async () => {
   const s = await request(app).get('/planla');
   assert.doesNotMatch(s.headers['content-security-policy'] + s.text, /jsdelivr|unpkg|cdnjs/);
   const harita = JSON.parse(s.text.match(/<script type="importmap" nonce="[^"]+">([\s\S]*?)<\/script>/)[1]).imports;
@@ -208,9 +207,9 @@ test('G2 three.js yerelden gelir: dış betik kaynağı yok, dosyalar sunulur, k
   assert.match(oku('public', 'vendor', 'three-0.160.0', 'LICENSE'), /MIT License/);
 });
 
-// ---------- G4: KVKK saklama süresi ----------
+// ---------- KVKK saklama süresi ----------
 
-test('G4 saklama süresi: 2 yılı geçen teklif planı ve günlük satırlarıyla silinir, yenisi kalır; metinle tutarlı', async () => {
+test('saklama süresi: 2 yılı geçen teklif planı ve günlük satırlarıyla silinir, yenisi kalır; metinle tutarlı', async () => {
   assert.strictEqual(temizlik.TEKLIF_SAKLAMA_YIL, 2);
   assert.match((await request(app).get('/kvkk')).text, new RegExp(`en fazla ${temizlik.TEKLIF_SAKLAMA_YIL} yıl`));
   const eski = await teklifEkle(' KVKK eski', { yas: '2 years 1 day' });
@@ -235,7 +234,7 @@ test('G4 saklama süresi: 2 yılı geçen teklif planı ve günlük satırlarıy
   assert.ok(ozet && !ozet.includes(ETIKET), 'adsız tek özet satırı');
 });
 
-test('G4 zamanlama: sunucu açılışında ve günde bir', async () => {
+test('zamanlama: sunucu açılışında ve günde bir', async () => {
   const asil = global.setInterval;
   let sure = null;
   global.setInterval = (fn, ms) => { sure = ms; return { unref() {} }; };
@@ -251,7 +250,7 @@ test('G4 zamanlama: sunucu açılışında ve günde bir', async () => {
   } finally { s.kill(); }
 });
 
-// ---------- G5: ziyaretçi olayları ----------
+// ---------- Ziyaretçi olayları ----------
 
 const olayGonder = ({ tur = 'arama', yol = '/iletisim', ip = yeniIp(), basliklar = { 'Sec-Fetch-Site': 'same-origin' } } = {}) => {
   let i = request(app).post('/olay').set('CF-Connecting-IP', ip).set('User-Agent', MOBIL);
@@ -261,7 +260,7 @@ const olayGonder = ({ tur = 'arama', yol = '/iletisim', ip = yeniIp(), basliklar
 const olaySayisi = async () => (await pool.query('SELECT count(*)::int AS n FROM olay_kayitlari WHERE id > $1', [ilkOlay])).rows[0].n;
 async function yazilan(is) { const once = await olaySayisi(); await is(); await bekle(350); return (await olaySayisi()) - once; }
 
-test('G5 kendi sayfamızdan geldiği belli olmayan istek sayılmaz; tarayıcının gönderdiği başlıklar sayılır', async () => {
+test('kendi sayfamızdan geldiği belli olmayan istek sayılmaz; tarayıcının gönderdiği başlıklar sayılır', async () => {
   assert.strictEqual(await yazilan(() => olayGonder({ basliklar: {} })), 0, 'Origin ve Sec-Fetch-Site yok');
   assert.strictEqual(await yazilan(() => olayGonder({ basliklar: { Origin: 'null' } })), 0);
   assert.strictEqual(await yazilan(() => olayGonder({ basliklar: { 'Sec-Fetch-Site': 'cross-site', Origin: 'http://x.test', Host: 'x.test' } })), 0);
@@ -269,13 +268,13 @@ test('G5 kendi sayfamızdan geldiği belli olmayan istek sayılmaz; tarayıcın�
   assert.strictEqual(await yazilan(() => olayGonder({ basliklar: { Origin: 'http://x.test', Host: 'x.test' } })), 1);
 });
 
-test('G5 olmayan çalışma sayfası ve türüne uymayan yol yazılmaz', async () => {
+test('olmayan çalışma sayfası ve türüne uymayan yol yazılmaz', async () => {
   assert.strictEqual(await yazilan(() => olayGonder({ yol: '/calismalar/999999999' })), 0);
   assert.strictEqual(await yazilan(() => olayGonder({ tur: 'plan_teklif', yol: '/iletisim' })), 0);
   assert.strictEqual(await yazilan(() => olayGonder({ tur: 'plan_teklif', yol: '/teklif' })), 1);
 });
 
-test('G5 istemci başına saatlik pay ve günlük genel tavan', async () => {
+test('istemci başına saatlik pay ve günlük genel tavan', async () => {
   const ip = yeniIp();
   const idler = (await pool.query('SELECT id FROM projeler ORDER BY id LIMIT 25')).rows.map((r) => r.id);
   assert.strictEqual(await yazilan(async () => { for (const id of idler) await olayGonder({ ip, yol: '/calismalar/' + id }); }), Math.min(20, idler.length));
@@ -293,7 +292,7 @@ test('G5 istemci başına saatlik pay ve günlük genel tavan', async () => {
   } finally { Object.assign(olay.TAVAN, asil); }
 });
 
-test('G6 CF-Connecting-IP yalnız CF_IP_GUVEN=true iken anahtar olur; varsayılan (tanımsız) ve false/başka değer req.ip', () => {
+test('CF-Connecting-IP yalnız CF_IP_GUVEN=true iken anahtar olur; varsayılan (tanımsız) ve false/başka değer req.ip', () => {
   const istek = { headers: { 'cf-connecting-ip': '203.0.113.9' }, ip: '198.51.100.7' };
   const once = process.env.CF_IP_GUVEN;
   try {
@@ -310,11 +309,11 @@ test('G6 CF-Connecting-IP yalnız CF_IP_GUVEN=true iken anahtar olur; varsayıla
   } finally { if (once === undefined) delete process.env.CF_IP_GUVEN; else process.env.CF_IP_GUVEN = once; }
 });
 
-// ---------- D1: genel hata yakalayıcı ----------
+// ---------- Genel hata yakalayıcı ----------
 
 const yiginYok = (metin) => assert.doesNotMatch(metin, /node_modules|SyntaxError|PayloadTooLarge|\n\s+at |<pre>/);
 
-test('D1 gövde ayrıştırıcı hataları: 400 / 413 korunur; sayfaya Türkçe hata sayfası, betiğe JSON', async () => {
+test('gövde ayrıştırıcı hataları: 400 / 413 korunur; sayfaya Türkçe hata sayfası, betiğe JSON', async () => {
   const j = await request(app).post('/planla/kaydet').set('CF-Connecting-IP', yeniIp()).set('Content-Type', 'application/json').send('{bozuk');
   assert.strictEqual(j.status, 400);
   assert.ok(j.body.hata);
@@ -326,7 +325,7 @@ test('D1 gövde ayrıştırıcı hataları: 400 / 413 korunur; sayfaya Türkçe 
   yiginYok(b.text);
 });
 
-test('D1 yönetim ve planlayıcı hataları da hata.ejs ile döner (yığın izi yok)', async (t) => {
+test('yönetim ve planlayıcı hataları da hata.ejs ile döner (yığın izi yok)', async (t) => {
   const asilOku = vitrin.oku, asilGosteri = vitrin.hakkimizda, asilBenzer = P.benzerCalismalar, asilHata = console.error;
   console.error = () => {};
   t.after(() => { vitrin.oku = asilOku; vitrin.hakkimizda = asilGosteri; P.benzerCalismalar = asilBenzer; console.error = asilHata; });
@@ -340,7 +339,7 @@ test('D1 yönetim ve planlayıcı hataları da hata.ejs ile döner (yığın izi
   }
 });
 
-test('D1 ortak değişkenler atanmadan gelen hata (oturum deposu) da hata sayfasını çizer', async (t) => {
+test('ortak değişkenler atanmadan gelen hata (oturum deposu) da hata sayfasını çizer', async (t) => {
   const asil = pool.query, asilHata = console.error;
   console.error = () => {};
   t.after(() => { pool.query = asil; console.error = asilHata; });
@@ -358,9 +357,9 @@ test('D1 ortak değişkenler atanmadan gelen hata (oturum deposu) da hata sayfas
   yiginYok(s.text);
 });
 
-// ---------- D2: 10.000 ve üzeri değerler ----------
+// ---------- 10.000 ve üzeri değerler ----------
 
-test('D2 stok, metretül fiyatı ve kurulum ücreti 10.000 ve üzerini kabul eder; üst sınır durur', () => {
+test('stok, metretül fiyatı ve kurulum ücreti 10.000 ve üzerini kabul eder; üst sınır durur', () => {
   assert.strictEqual(H.sayiOku('15000'), 15000);
   const ok = P.ayarDogrula({ acik: 'on', boylar: '3; 2', stok: '12000', metretul_fiyat: '10000', kurulum_ucreti: '15.000' });
   assert.deepStrictEqual(ok.hatalar, {});
@@ -374,7 +373,7 @@ test('D2 stok, metretül fiyatı ve kurulum ücreti 10.000 ve üzerini kabul ede
   assert.deepStrictEqual(H.boylariDuzenle(['15000', 3]), [3]);
 });
 
-test('D2 yönetim: 5 basamaklı değerler kaydedilir; ayar değişikliği işlem günlüğüne yazılır', async () => {
+test('yönetim: 5 basamaklı değerler kaydedilir; ayar değişikliği işlem günlüğüne yazılır', async () => {
   const r = await oturum.ajan.post('/yonetim/planlayici').type('form').send({
     _csrf: oturum.jeton, acik: 'on', boylar: '3; 2', stok: '12000', metretul_fiyat: '10.000', kurulum_ucreti: '15.000', profil_ad: ['30x30'], profil_kesit: ['30'],
   });
@@ -385,15 +384,15 @@ test('D2 yönetim: 5 basamaklı değerler kaydedilir; ayar değişikliği işlem
   assert.match(k.rows[0].mesaj, /Sitede açık; metretül fiyatı 10\.000, kurulum 15\.000/);
 });
 
-// ---------- D3: takvim günü ----------
+// ---------- Takvim günü ----------
 
-test('D3 takvim günü: olmayan gün, eksik ya da saatli değer geçersiz; "bugün" İstanbul takvimi', () => {
+test('takvim günü: olmayan gün, eksik ya da saatli değer geçersiz; "bugün" İstanbul takvimi', () => {
   for (const s of ['2027-02-30', '2027-13-01', '2027-05', '2027-05-10T23:59:59Z', '20270510', '0000-01-01', '', null, 5]) assert.strictEqual(gecerliIsoGun(s), false, String(s));
   assert.strictEqual(gecerliIsoGun('2028-02-29'), true);
   assert.strictEqual(bugunIstanbul(new Date('2026-11-25T22:30:00Z')), '2026-11-26');
 });
 
-test('D3 teklif formu: geçersiz tarih 500 değil 422; dün reddedilir, bugün kabul edilir', async () => {
+test('teklif formu: geçersiz tarih 500 değil 422; dün reddedilir, bugün kabul edilir', async () => {
   const form = (tarih, ad = ' tarih') => ({ ad_soyad: ETIKET + ad, telefon: '05321234567', eposta: 'a@b.com', etkinlik_turu: 'Diğer', sehir: 'İzmir', tarih, kvkk: 'on' });
   for (const t of ['2027-02-30', '2027-05', '2027-05-10T23:59:59Z', gunEkle(-1)]) {
     const r = await request(app).post('/teklif').set('CF-Connecting-IP', yeniIp()).type('form').send(form(t));
@@ -404,7 +403,7 @@ test('D3 teklif formu: geçersiz tarih 500 değil 422; dün reddedilir, bugün k
   assert.match((await request(app).get('/teklif')).text, new RegExp(`name="tarih"[^>]*min="${bugunIstanbul()}"`));
 });
 
-test('D3 hareketler süzgeci: olmayan gün 500 vermez, süzgeç sayılmaz', async () => {
+test('hareketler süzgeci: olmayan gün 500 vermez, süzgeç sayılmaz', async () => {
   for (const yol of ['/yonetim/gunluk?bas=2026-02-31', '/yonetim/gunluk?bit=0000-01-01', '/yonetim/gunluk.csv?bas=2026-02-31&bit=2026-04-31', '/yonetim/gunluk?bit=9999-12-31']) {
     assert.strictEqual((await oturum.ajan.get(yol)).status, 200, yol);
   }
@@ -413,9 +412,9 @@ test('D3 hareketler süzgeci: olmayan gün 500 vermez, süzgeç sayılmaz', asyn
   assert.match(csv.headers['content-disposition'], new RegExp(`olay-gunlugu-${bugunIstanbul()}\\.csv`));
 });
 
-// ---------- D4: prototip anahtarları ----------
+// ---------- Prototip anahtarları ----------
 
-test('D4 "toString" / "constructor" anahtarları geçerli sayılmaz (500 yok)', async () => {
+test('"toString" / "constructor" anahtarları geçerli sayılmaz (500 yok)', async () => {
   const { ajan, jeton } = oturum;
   for (const ad of ['toString', 'constructor', '__proto__', 'valueOf']) {
     assert.strictEqual((await ajan.get('/yonetim/vitrin?liste=' + ad)).status, 200, ad);
@@ -431,11 +430,11 @@ test('D4 "toString" / "constructor" anahtarları geçerli sayılmaz (500 yok)', 
   assert.strictEqual((await vitrin.oku()).serit.mod, vitrin.LISTELER.serit.varsayilan.mod);
 });
 
-// ---------- D5: süreç dayanıklılığı ----------
+// ---------- Süreç dayanıklılığı ----------
 
 const altSurec = (kod) => spawnSync(process.execPath, ['-e', kod], { cwd: KOK, env: process.env, encoding: 'utf8', timeout: 30000 });
 
-test('D5 boştaki veritabanı bağlantısı koparsa süreç çökmez, sonraki sorgu çalışır', () => {
+test('boştaki veritabanı bağlantısı koparsa süreç çökmez, sonraki sorgu çalışır', () => {
   const s = altSurec(`
     require('dotenv').config();
     const pool = require('./db/pool'); const { Client } = require('pg');
@@ -451,7 +450,7 @@ test('D5 boştaki veritabanı bağlantısı koparsa süreç çökmez, sonraki so
   assert.match(s.stderr, /Veritabanı havuz hatası/);
 });
 
-test('D5 yakalanmamış söz reddi yalnız kaydedilir; SIGTERM sunucuyu ve havuzu sırayla kapatır', () => {
+test('yakalanmamış söz reddi yalnız kaydedilir; SIGTERM sunucuyu ve havuzu sırayla kapatır', () => {
   const s = altSurec(`
     require('./lib/surec').hazirla(
       { close: (cb) => { console.log('sunucu kapandı'); cb(); } },
@@ -465,9 +464,9 @@ test('D5 yakalanmamış söz reddi yalnız kaydedilir; SIGTERM sunucuyu ve havuz
   assert.match(oku('server.js'), /surec\.hazirla\(sunucu, pool\)/);
 });
 
-// ---------- D6 – D12 ----------
+// ---------- Diğer doğruluk kontrolleri ----------
 
-test('D6 panodaki "tümü" bağlantısı sayılan bekleyenlerin hepsini içeren listeye gider', async () => {
+test('panodaki "tümü" bağlantısı sayılan bekleyenlerin hepsini içeren listeye gider', async () => {
   await teklifEkle(' pano yeni');
   const okunmadi = await teklifEkle(' pano arandı', { durum: 'arandi', okundu: false });
   const pano = (await oturum.ajan.get('/yonetim')).text;
@@ -476,14 +475,14 @@ test('D6 panodaki "tümü" bağlantısı sayılan bekleyenlerin hepsini içeren 
   assert.match((await oturum.ajan.get(adres)).text, new RegExp(`/yonetim/teklifler/${okunmadi}\\b`));
 });
 
-test('D7 ortak ayarı değiştiren testler sırayla koşar', () => {
+test('ortak ayarı değiştiren testler sırayla koşar', () => {
   const desen = new RegExp(oku('scripts', 'test.js').match(/const SERI = \/(.+)\/;/)[1]);
   for (const d of fs.readdirSync(__dirname).filter((x) => x.endsWith('.test.js'))) {
     if (/ayarKaydet\(|vitrin\.kaydet\(|SINIRLAR\.|TAVAN\./.test(oku('test', d))) assert.ok(desen.test('test/' + d), d + ' seri listede değil');
   }
 });
 
-test('D8 hata sonrası (422) sayfalar [Sitedeki] için kayıtlı değerleri verir', async () => {
+test('hata sonrası (422) sayfalar [Sitedeki] için kayıtlı değerleri verir', async () => {
   const kacisCoz = (s) => s.replace(/&#34;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const veri = (html) => JSON.parse(kacisCoz(html.match(/data-kayitli="([^"]*)"/)[1]));
   const p = (await pool.query('SELECT id, musteri, tur FROM projeler ORDER BY id LIMIT 1')).rows[0];
@@ -497,7 +496,7 @@ test('D8 hata sonrası (422) sayfalar [Sitedeki] için kayıtlı değerleri veri
   assert.strictEqual(veri(h.text).ayar.stok, kayitli.stok);
 });
 
-test('D9 çalışmalar: taşan sayfa son sayfaya çekilir; % ve _ joker sayılmaz', async () => {
+test('çalışmalar: taşan sayfa son sayfaya çekilir; % ve _ joker sayılmaz', async () => {
   const r = await request(app).get('/calismalar?sayfa=999');
   // Sayfalama ← 01 02 … 04 →: geçerli sayfa aria-current="page", son numara son sayfa
   const m = r.text.match(/aria-current="page" aria-label="Sayfa (\d+)"/);
@@ -511,7 +510,7 @@ test('D9 çalışmalar: taşan sayfa son sayfaya çekilir; % ve _ joker sayılma
   }
 });
 
-test('D10 küçük boy: yalnız küçük üretilir; üretim "kayıt yok" derse 500 değil yer tutucu', async (t) => {
+test('küçük boy: yalnız küçük üretilir; üretim "kayıt yok" derse 500 değil yer tutucu', async (t) => {
   const p = (await pool.query('SELECT id, gorsel, gorsel_kucuk FROM projeler WHERE gorsel IS NOT NULL ORDER BY id DESC LIMIT 1')).rows[0];
   t.after(async () => {
     uretNullDonsun = false;
@@ -531,7 +530,7 @@ test('D10 küçük boy: yalnız küçük üretilir; üretim "kayıt yok" derse 5
   assert.doesNotMatch(oku('lib', 'gorsel-uret.js'), /hazirla\(tam\)\)\.kucuk/);
 });
 
-test('D11 bildirim araya giren arama / görsel / önizleme isteğiyle kaybolmaz, bir kez gösterilir', async () => {
+test('bildirim araya giren arama / görsel / önizleme isteğiyle kaybolmaz, bir kez gösterilir', async () => {
   const { ajan, jeton } = oturum;
   await ajan.get('/yonetim'); // önceki testlerden kalan bildirim tüketilsin
   assert.strictEqual((await ajan.post('/yonetim/vitrin/serit').type('form').send({ _csrf: jeton, mod: 'yeni', sinir: '6' })).status, 302);
@@ -543,7 +542,7 @@ test('D11 bildirim araya giren arama / görsel / önizleme isteğiyle kaybolmaz,
   assert.doesNotMatch((await ajan.get('/yonetim/vitrin')).text, /class="y-bildirim"/);
 });
 
-test('D12 yinelenen sorgular kaldırıldı; menü sayımı yalnız menü çizilen yanıtlarda', async () => {
+test('yinelenen sorgular kaldırıldı; menü sayımı yalnız menü çizilen yanıtlarda', async () => {
   const id = await teklifEkle(' sorgu', { okundu: true });
   let s = await sorgulariTopla(() => oturum.ajan.get('/yonetim/teklifler/' + id).expect(200));
   assert.strictEqual(s.filter((q) => /FROM planlayici_planlar WHERE teklif_id = \$1/.test(q)).length, 1);
@@ -562,20 +561,20 @@ test('D12 yinelenen sorgular kaldırıldı; menü sayımı yalnız menü çizile
   assert.strictEqual((await oturum.ajan.get('/yonetim/onizleme/yok')).status, 404);
 });
 
-test('D12 plan kaydı kaydettiği planı yeniden okumaz', async () => {
+test('plan kaydı kaydettiği planı yeniden okumaz', async () => {
   const s = await sorgulariTopla(async () => { assert.strictEqual((await planGonder({})).status, 201); });
   assert.ok(!s.some((q) => /^SELECT id, veri, gorsel IS NOT NULL/.test(q)));
 });
 
-// ---------- D13, D14 ----------
+// ---------- Ek kontroller ----------
 
-test('D13 kullanılmayan hesaplayıcı ve simge artıkları kaldırıldı', () => {
+test('kullanılmayan hesaplayıcı ve simge artıkları kaldırıldı', () => {
   assert.ok(!fs.existsSync(path.join(KOK, 'views', 'parca', 'hesaplayici.ejs')));
   assert.doesNotMatch(oku('public', 'js', 'site.js') + oku('public', 'css', 'site.css'), /hesap-js|\.bicimler|sonuc-birim|dev-rakam/);
   assert.doesNotMatch(oku('lib', 'kayit.js') + oku('lib', 'olay.js') + oku('public', 'css', 'yonetim.css'), /simge:|_simge|_olay-akis/);
 });
 
-test('D14 planlayıcı sekmeleri ve duyuru alanı; yeni sekmede açılan her bağlantı bunu söyler', async () => {
+test('planlayıcı sekmeleri ve duyuru alanı; yeni sekmede açılan her bağlantı bunu söyler', async () => {
   const s = (await request(app).get('/planla')).text;
   assert.match(s, /id="pl-tab-kalip" aria-selected="true" aria-controls="pl-panel-kalip"/);
   for (const ad of ['olcu', 'liste']) assert.match(s, new RegExp(`id="pl-tab-${ad}" aria-selected="false" tabindex="-1"`));
@@ -594,9 +593,9 @@ test('D14 planlayıcı sekmeleri ve duyuru alanı; yeni sekmede açılan her ba�
   assert.ok(n >= 8, 'taranan bağlantı: ' + n);
 });
 
-// ---------- Küçük (Düşük) düzeltmeler ----------
+// ---------- Küçük düzeltmeler ----------
 
-test('Düşük: piksel sınırı, şifre bayt sınırı, kişisel veri logu, boş tarih, olmayan teklif, site haritası', async () => {
+test('piksel sınırı, şifre bayt sınırı, kişisel veri logu, boş tarih, olmayan teklif, site haritası', async () => {
   const { hazirla } = require('../lib/gorsel');
   const dev = await sharp({ create: { width: 9000, height: 9000, channels: 3, background: '#000' } }).png().toBuffer(); // 81 MP
   await assert.rejects(() => hazirla(dev), /pixel limit/);

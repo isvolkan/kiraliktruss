@@ -1,4 +1,4 @@
-// Grup B eksik otomatik testler: CSRF, üretim/yerel çerezler, giriş ve form hız sınırları,
+// CSRF, üretim/yerel çerezler, giriş ve form hız sınırları,
 // hata sayfaları (500/404), genelPost tekil sayım, /footer-foto.json şeması ve eski *.html 301 yönlendirmeleri.
 require('dotenv').config();
 process.env.CF_IP_GUVEN = 'true'; // her senaryo ayrı istemci IP'siyle izole edilir
@@ -357,7 +357,7 @@ test('4a: lib/hata.js — 500 HTML ve JSON yanıtında yığın izi/iç hata ile
     assert.match(html500.headers['content-type'] || '', /text\/html/);
     assert.match(html500.text, /Bir sorun oluştu/);
     assert.strictEqual(html500.text.includes(gizliMesaj), false, '500 HTML hata iletisini sızdırmamalı');
-    assert.doesNotMatch(html500.text, /eksik-b\.test\.js|at\s+\S+\s+\(/, '500 HTML yığın izi sızdırmamalı');
+    assert.doesNotMatch(html500.text, /csrf-cerez-hiz-siniri\.test\.js|at\s+\S+\s+\(/, '500 HTML yığın izi sızdırmamalı');
 
     const json500 = await request(hataApp).get('/patla').set('Accept', 'application/json');
     assert.strictEqual(json500.status, 500);

@@ -1,6 +1,6 @@
-// Yönetim iskeleti (P0): giriş koruması, CSRF, şifre değiştirme, tüm sayfaların açılması, menü (sıra, adlar, etkin sayfa,
+// Yönetim iskeleti: giriş koruması, CSRF, şifre değiştirme, tüm sayfaların açılması, menü (sıra, adlar, etkin sayfa,
 // JS'siz çekmece), ortak stil sözleşmesi (sabit renk yok, sınıf sözlüğü), ortak davranışların işaretleri, 403/404 metinleri,
-// görsel adresi. yonetim.test.js'in teklif ve çalışma dışında kalan testleri buraya taşındı (iddialar aynı; menü yazıları hariç).
+// görsel adresi.
 // Çalıştırma: npm test   (yerel veritabanı çalışıyor, npm run seed yapılmış ve göçler uygulanmış olmalı)
 require('dotenv').config();
 const { test, before, after } = require('node:test');
@@ -45,7 +45,7 @@ async function teklifEkle(ek = '') {
   return rows[0].id;
 }
 
-// ---- yonetim.test.js'ten taşınanlar ----
+// ---- Genel yönetim testleri ----
 
 test('yönetim: girişsiz erişim giriş sayfasına yönlenir, girişten sonra istenen sayfaya dönülür', async () => {
   for (const yol of ['/yonetim', '/yonetim/projeler', '/yonetim/teklifler', '/yonetim/teklifler.csv', '/yonetim/islemler', '/yonetim/hesap']) {
@@ -131,7 +131,7 @@ test('yönetim: tüm sayfalar açılıyor, tek h1, çıkış ana siteye döner',
   await ajan.get('/yonetim').expect(302);
 });
 
-test('D7 yönetim menüsü: bulunulan sayfanın bağlantısı aria-current="page" taşır', async () => {
+test('yönetim menüsü: bulunulan sayfanın bağlantısı aria-current="page" taşır', async () => {
   const { ajan } = await yonetici();
   const etkinler = (html) => [...new Set([...html.matchAll(/<a href="([^"]+)" aria-current="page">/g)].map((m) => m[1]))];
   assert.deepStrictEqual(etkinler((await ajan.get('/yonetim/projeler')).text), ['/yonetim/projeler']);
@@ -141,14 +141,14 @@ test('D7 yönetim menüsü: bulunulan sayfanın bağlantısı aria-current="page
   assert.deepStrictEqual(etkinler((await ajan.get('/yonetim/teklifler/' + id)).text), ['/yonetim/teklifler']);
 });
 
-test('D9 yönetim 403 sayfası: "İçeriğe geç" bağlantısı var', async () => {
+test('yönetim 403 sayfası: "İçeriğe geç" bağlantısı var', async () => {
   const r = await request(app).post('/yonetim/giris').type('form').send({ eposta: 'a@b.c', sifre: 'x' }); // jetonsuz → 403
   assert.strictEqual(r.status, 403);
   assert.match(r.text, /<a class="atla" href="#icerik">İçeriğe geç<\/a>/);
   assert.match(r.text, /id="icerik"/);
 });
 
-// ---- P0: yeni iskelet ----
+// ---- İskelet ----
 
 // Menüden kalemlerin yazısını sırayla çıkarır (yalnız ana ve alt listeler)
 function menuYazilari(html) {
@@ -158,7 +158,7 @@ function menuYazilari(html) {
   return { ana: liste('y-menu-ana'), alt: liste('y-menu-alt') };
 }
 
-test('P0 menü: sıra ve adlar; Hareketler iki adreste de etkin; adresler değişmedi', async () => {
+test('menü: sıra ve adlar; Hareketler iki adreste de etkin; adresler değişmedi', async () => {
   const { ajan } = await yonetici();
   const pano = (await ajan.get('/yonetim')).text;
   assert.deepStrictEqual(menuYazilari(pano), {
@@ -193,11 +193,11 @@ test('A menü: telefonda üst şeritte "Menü" (köşede okunmamış sayısı) v
   assert.match(css, /\.y-serit\s*\{[^}]*background:\s*var\(--koyu\)/, 'üst şerit ve çekmece --koyu');
 });
 
-test('P0 stil: yonetim.css\'te # ile yazılmış renk yok; sınıf sözlüğündeki ortak sınıfların hepsi tanımlı', () => {
+test('stil: yonetim.css\'te # ile yazılmış renk yok; sınıf sözlüğündeki ortak sınıfların hepsi tanımlı', () => {
   const css = oku('public/css/yonetim.css');
   const kurallar = css.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(kurallar, /#[0-9a-fA-F]{3,8}\b/, 'sabit renk');
-  // P0'ın geçici y-gecis.css'i kalktı; diğer y-*.css'lerde de sabit renk yok
+  // y-*.css dosyalarında de sabit renk yok
   assert.ok(!fs.existsSync(path.join(KOK, 'public/css/y-gecis.css')), 'y-gecis.css silindi');
   assert.doesNotMatch(oku('views/yonetim/_bas.ejs'), /y-gecis/, '_bas.ejs bağlantısı kalktı');
   for (const d of fs.readdirSync(path.join(KOK, 'public/css')).filter((x) => /^y-.*\.css$/.test(x))) {
@@ -213,12 +213,12 @@ test('P0 stil: yonetim.css\'te # ile yazılmış renk yok; sınıf sözlüğünd
   }
 });
 
-test('P0 durum rozeti: _durum.ejs .y-rozet-<durum> sınıfını basar', async () => {
+test('durum rozeti: _durum.ejs .y-rozet-<durum> sınıfını basar', async () => {
   const html = await ejs.renderFile(path.join(KOK, 'views/yonetim/_durum.ejs'), { durum: 'teklif_verildi', DURUMLAR: { teklif_verildi: 'Teklif verildi' } });
   assert.strictEqual(html.trim(), '<span class="y-durum y-rozet-teklif_verildi">Teklif verildi</span>');
 });
 
-test('P0 davranışlar: onay penceresi, terk uyarısı, kopyala, şifre göster, bildirim kapatma işaretleri yerinde', async () => {
+test('davranışlar: onay penceresi, terk uyarısı, kopyala, şifre göster, bildirim kapatma işaretleri yerinde', async () => {
   const js = oku('public/js/yonetim.js');
   for (const isaret of ['form[data-onay]', 'form[data-izle]', '[data-izle-durum]', '[data-izle-geri]', '[data-kopyala]',
     '[data-sifre-goster]', '[data-bildirim-kapat]', 'showModal', 'beforeunload']) {
@@ -237,7 +237,7 @@ test('P0 davranışlar: onay penceresi, terk uyarısı, kopyala, şifre göster,
   assert.match(sonra, /<div class="y-bildirim" role="status"><p>Teklif okunmamış olarak işaretlendi\.<\/p><button class="y-bildirim-kapat" type="button" data-bildirim-kapat/);
 });
 
-test('P0 giriş: şifre göster ve tema düğmesi; tıklanamayan dev ok yok', async () => {
+test('giriş: şifre göster ve tema düğmesi; tıklanamayan dev ok yok', async () => {
   const r = await request(app).get('/yonetim/giris');
   assert.strictEqual(r.status, 200);
   assert.match(r.text, /<input id="sifre" type="password"[^>]*>\s*<button class="y-sifre-goster" type="button" data-sifre-goster="sifre" aria-pressed="false">Göster<\/button>/);
@@ -248,7 +248,7 @@ test('P0 giriş: şifre göster ve tema düğmesi; tıklanamayan dev ok yok', as
   assert.ok(css.indexOf('.y-giris-form { display: flex') < css.indexOf('@media (max-width: 899.98px)'), 'giriş formu taban kuralı önce');
 });
 
-test('P0 403 / 404: sade Türkçe metin (hata kodu ve "jeton" sözcüğü yok)', async () => {
+test('403 / 404: sade Türkçe metin (hata kodu ve "jeton" sözcüğü yok)', async () => {
   const y = await request(app).post('/yonetim/giris').type('form').send({ eposta: 'a@b.c', sifre: 'x' });
   assert.strictEqual(y.status, 403);
   assert.doesNotMatch(y.text, /Hata 403|jeton/i);
@@ -261,7 +261,7 @@ test('P0 403 / 404: sade Türkçe metin (hata kodu ve "jeton" sözcüğü yok)',
   assert.match(b.text, /href="\/yonetim\/projeler">Çalışmalar</);
 });
 
-test('P0 yönlendiriciler: routes/yonetim.js yalnız ortak katmanları ve alt yönlendiricileri tutar', () => {
+test('yönlendiriciler: routes/yonetim.js yalnız ortak katmanları ve alt yönlendiricileri tutar', () => {
   const ana = oku('routes/yonetim.js');
   for (const alt of ['yonetim-pano', 'yonetim-teklif', 'yonetim-calisma', 'yonetim-vitrin', 'yonetim-hareket', 'yonetim-hesap', 'yonetim-onizleme', 'yonetim-planlayici']) {
     assert.match(ana, new RegExp(`require\\('\\./${alt}'\\)`), alt);
@@ -269,7 +269,7 @@ test('P0 yönlendiriciler: routes/yonetim.js yalnız ortak katmanları ve alt y�
   assert.doesNotMatch(ana, /router\.(get|post)\('\/(teklifler|projeler|vitrin|gunluk|islemler|hesap)/, 'sayfa rotası ana dosyada kalmadı');
 });
 
-test('P0 ekCss: sayfaya özel stil dosyası _bas.ejs ile yüklenir, geçersiz ad yok sayılır', async () => {
+test('ekCss: sayfaya özel stil dosyası _bas.ejs ile yüklenir, geçersiz ad yok sayılır', async () => {
   // varlik: app.locals'taki içerik özetli adres yardımcısı (lib/varlik.js); doğrudan çizimde elle verilir
   const { varlik } = require('../lib/varlik');
   const html = await ejs.renderFile(path.join(KOK, 'views/yonetim/_bas.ejs'), { baslik: 'X', varlik, ekCss: ['y-pano', '../kotu', 'y-teklif'] });
@@ -279,7 +279,7 @@ test('P0 ekCss: sayfaya özel stil dosyası _bas.ejs ile yüklenir, geçersiz ad
   assert.doesNotMatch(yalin, /\/css\/y-(pano|teklif)/);
 });
 
-test('P0 görsel adresi: lib/gorsel-url.js sitenin biçimini kullanır; numarasız çalışmada yer tutucu', () => {
+test('görsel adresi: lib/gorsel-url.js sitenin biçimini kullanır; numarasız çalışmada yer tutucu', () => {
   assert.strictEqual(gorselUrl({ id: 5 }), '/gorsel/5');
   assert.strictEqual(gorselUrl({ id: 5 }, true), '/gorsel/5?boy=kucuk');
   assert.strictEqual(gorselUrl({ id: 5, v: 9 }), '/gorsel/5?v=9');

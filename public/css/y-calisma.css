@@ -77,7 +77,7 @@
 .y-tur-yeni .y-form { max-width: 420px; }
 @media (max-width: 1023.98px) { .y-tur { grid-template-columns: minmax(0, 1fr); } }
 
-/* [coklu-foto] Galeri (çalışma formu): çoklu yükleme alanı ve mevcut fotoğraflar (kapak + galeri; Kapak yap / Sil). Yeni renk yok. */
+/* Galeri (çalışma formu): çoklu yükleme alanı ve mevcut fotoğraflar (kapak + galeri; Kapak yap / Sil). Yeni renk yok. */
 .y-cal-galeri-alan { margin: 12px 0 0; }
 .y-cal-galeri-alan input[type="file"] { width: 100%; padding: 6px; font-size: 13px; }
 .y-cal-galeri { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }

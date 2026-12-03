@@ -1,4 +1,4 @@
-// Ön yüz düzeltmeleri testleri (H1, H4, H5, H8, H9, H10, H11):
+// Ön yüz testleri:
 // KVKK, görsel srcset/lazy, sayfaya özel SEO + JSON-LD, mobil eylem, koyu tema kontrastı, erişilebilirlik.
 require('dotenv').config();
 const fs = require('node:fs');
@@ -30,11 +30,11 @@ function kontrast(hexA, hexB) {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
-test('H1: /kvkk 200 döner, teklif formu ve alt bilgi /kvkk bağlantısı içerir', async () => {
+test('/kvkk 200 döner, teklif formu ve alt bilgi /kvkk bağlantısı içerir', async () => {
   const k = await request(app).get('/kvkk');
   assert.strictEqual(k.status, 200, '/kvkk 200');
   assert.strictEqual((k.text.match(/<h1[\s>]/g) || []).length, 1, '/kvkk tek h1');
-  assert.match(k.text, /<!-- Bu metin müşteri tarafından gözden geçirilmelidir -->/);
+  assert.doesNotMatch(k.text, /Bu metin müşteri tarafından gözden geçirilmelidir/, 'iç not sayfa çıktısında görünmez');
   assert.match(k.text, /6698 sayılı/);
   assert.ok(k.text.includes(firma.eposta), 'veri sorumlusu e-posta');
 
@@ -47,7 +47,7 @@ test('H1: /kvkk 200 döner, teklif formu ve alt bilgi /kvkk bağlantısı içeri
   assert.match(footer, /href="\/kvkk"/, 'alt bilgide KVKK bağlantısı');
 });
 
-test('H5: her sayfanın meta description değeri birbirinden farklı, süzgeç yansır', async () => {
+test('her sayfanın meta description değeri birbirinden farklı, süzgeç yansır', async () => {
   const p = await birProje();
   const yollar = ['/', '/calismalar', '/calismalar?tur=fuar', '/calismalar/' + p.id, '/hakkimizda', '/iletisim', '/teklif', '/kvkk'];
   const aciklamalar = new Map();
@@ -63,7 +63,7 @@ test('H5: her sayfanın meta description değeri birbirinden farklı, süzgeç y
   assert.ok(aciklamalar.get('/calismalar/' + p.id).includes(p.musteri), 'çalışma detayı projeye özel');
 });
 
-test('H5: Open Graph, Twitter Card ve siteUrl varsa canonical / og:url basılır', async () => {
+test('Open Graph, Twitter Card ve siteUrl varsa canonical / og:url basılır', async () => {
   const p = await birProje();
   const ana = await request(app).get('/');
   assert.match(ana.text, /<meta property="og:title" content="[^"]+">/);
@@ -80,7 +80,7 @@ test('H5: Open Graph, Twitter Card ve siteUrl varsa canonical / og:url basılır
   assert.match(detay.text, new RegExp(`<meta property="og:image" content="[^"]*/gorsel/${p.id}\\?v=\\d+">`));
 });
 
-test('H5: ana sayfada ve iletişimde geçerli LocalBusiness JSON-LD var', async () => {
+test('ana sayfada ve iletişimde geçerli LocalBusiness JSON-LD var', async () => {
   for (const yol of ['/', '/iletisim']) {
     const r = await request(app).get(yol);
     const m = r.text.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
@@ -97,7 +97,7 @@ test('H5: ana sayfada ve iletişimde geçerli LocalBusiness JSON-LD var', async 
   assert.doesNotMatch(t.text, /application\/ld\+json/, 'teklif sayfasında LocalBusiness JSON-LD gerekmez');
 });
 
-test('H10: teklif formunda legend içinde h2 yok', async () => {
+test('teklif formunda legend içinde h2 yok', async () => {
   const r = await request(app).get('/teklif');
   assert.strictEqual(r.status, 200);
   const legendler = [...r.text.matchAll(/<legend>([\s\S]*?)<\/legend>/g)];
@@ -105,7 +105,7 @@ test('H10: teklif formunda legend içinde h2 yok', async () => {
   for (const l of legendler) assert.doesNotMatch(l[1], /<h[1-6][\s>]/i, 'legend içinde başlık etiketi yok');
 });
 
-test('H11: hakkımızda otomatik slaytta aria-live yok ve görünür Durdur düğmesi var (WCAG 2.2.2)', async () => {
+test('hakkımızda otomatik slaytta aria-live yok ve görünür Durdur düğmesi var (WCAG 2.2.2)', async () => {
   const r = await request(app).get('/hakkimizda');
   assert.strictEqual(r.status, 200);
   const fig = r.text.match(/<figure class="hakkinda-foto gosteri"[\s\S]*?<\/figure>/)[0];
@@ -113,7 +113,7 @@ test('H11: hakkımızda otomatik slaytta aria-live yok ve görünür Durdur dü�
   assert.match(fig, /<button class="gosteri-durdur" type="button" data-duraklat aria-label="Gösteriyi durdur">Durdur<\/button>/, 'durdurma düğmesi (yazısı Durdur / Oynat arasında değişir)');
 });
 
-test('H4: kartlarda küçük boy + srcset + sizes, şerit görselleri lazy + decoding=async, detay tam boy ve yer ayrılmış', async () => {
+test('kartlarda küçük boy + srcset + sizes, şerit görselleri lazy + decoding=async, detay tam boy ve yer ayrılmış', async () => {
   const ana = await request(app).get('/');
   const serit = ana.text.match(/<ul class="serit-ray">[\s\S]*?<\/ul>/)[0];
   const imgler = [...serit.matchAll(/<img [^>]+>/g)].map(m => m[0]);
@@ -144,7 +144,7 @@ test('H4: kartlarda küçük boy + srcset + sizes, şerit görselleri lazy + dec
   assert.doesNotMatch(buyuk, /object-fit:\s*cover/, '3:2 olmayan fotoğraf kırpılmaz');
 });
 
-test('H9: koyu temada --hata ve --basari zemin ve yüzey üstünde WCAG AA (>=4.5:1) sağlar', () => {
+test('koyu temada --hata ve --basari zemin ve yüzey üstünde WCAG AA (>=4.5:1) sağlar', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'site.css'), 'utf8');
   const koyu = css.match(/html\[data-tema="koyu"\]\s*\{([\s\S]*?)\}/);
   assert.ok(koyu, 'koyu tema bloğu var');

@@ -371,7 +371,7 @@ test('site: hero fotoğrafı doğal renkte (renk katmanı ve perde yok), nötr g
   assert.match(js, /cubuk-acik/, 'mobil çubuk hero çağrısı ekrandan çıkınca açılır');
 });
 
-// ---------- Kullanıcı testi düzeltmeleri (K1–K6) ----------
+// ---------- Teklif formu hız sınırı, doğrulama ve teşekkür sayfası ----------
 
 function gecerliForm(ad, uzat = {}) {
   return {
@@ -381,7 +381,7 @@ function gecerliForm(ad, uzat = {}) {
 }
 const gonder = (xff, form) => request(app).post('/teklif').set('X-Forwarded-For', xff).type('form').send(form);
 
-test('K1 hız sınırı: doğrulama hataları (422) sayaca girmez; 6. başarılı gönderim 429 ve mesajda dakika + telefon var', async () => {
+test('hız sınırı: doğrulama hataları (422) sayaca girmez; 6. başarılı gönderim 429 ve mesajda dakika + telefon var', async () => {
   const ip = '203.0.113.11';
   for (let i = 0; i < 5; i++) assert.strictEqual((await gonder(ip, { sehir: 'İzmir' })).status, 422, 'hatalı gönderim ' + i);
   for (let i = 0; i < 5; i++) assert.strictEqual((await gonder(ip, gecerliForm('K1-' + i))).status, 302, 'başarılı gönderim ' + i);
@@ -401,7 +401,7 @@ const gonderCf = (cf, xff, form) => {
   return (xff ? r.set('X-Forwarded-For', xff) : r).type('form').send(form);
 };
 
-test('R1 sayaç anahtarı: farklı CF-Connecting-IP ayrı sayaçta; aynı CF-Connecting-IP sahte X-Forwarded-For ile bölünmez', async () => {
+test('sayaç anahtarı: farklı CF-Connecting-IP ayrı sayaçta; aynı CF-Connecting-IP sahte X-Forwarded-For ile bölünmez', async () => {
   const a = '203.0.113.21', b = '203.0.113.22';
   // Zincir: istemci → Cloudflare (CF-Connecting-IP'yi yazar) → Render (xff'ye Cloudflare uç adresini ekler; her istekte değişir)
   for (let i = 0; i < 5; i++) assert.strictEqual((await gonderCf(a, `10.0.${i}.1, 172.69.${i}.9`, gecerliForm('R1a-' + i))).status, 302);
@@ -413,7 +413,7 @@ test('R1 sayaç anahtarı: farklı CF-Connecting-IP ayrı sayaçta; aynı CF-Con
   assert.strictEqual((await gonderCf('bu-bir-ip-degil', '203.0.113.23', gecerliForm('R1c'))).status, 302);
 });
 
-test('K3 doğrulama hatasında girdiler olduğu gibi geri basılır (telefon sadeleştirilmez)', async () => {
+test('doğrulama hatasında girdiler olduğu gibi geri basılır (telefon sadeleştirilmez)', async () => {
   const r = await gonder('203.0.113.31', gecerliForm('K3', { telefon: '0500 000 00 05', eposta: 'Büyük@Örnek', ad_soyad: '  Ali Veli  ' }));
   assert.strictEqual(r.status, 422);
   assert.match(r.text, /id="telefon" type="tel" name="telefon" value="0500 000 00 05"/);
@@ -434,7 +434,7 @@ test('K3 doğrulama hatasında girdiler olduğu gibi geri basılır (telefon sad
   assert.strictEqual(rows[0].telefon, '05000000005');
 });
 
-test('K4 telefon alanında pattern + title, sunucu kuralıyla aynı karar; Kaç gün? sayısal klavye; son alan "send"', async () => {
+test('telefon alanında pattern + title, sunucu kuralıyla aynı karar; Kaç gün? sayısal klavye; son alan "send"', async () => {
   const r = await request(app).get('/teklif');
   const tel = r.text.match(/<input id="telefon"[^>]*>/)[0];
   assert.match(tel, /pattern="[^"]+"/);
@@ -454,7 +454,7 @@ test('K4 telefon alanında pattern + title, sunucu kuralıyla aynı karar; Kaç 
   }
 });
 
-test('K5 ?ref ile etkinlik türü ve şehir projeden ön seçilir; adreste verilen değer önceliklidir', async () => {
+test('?ref ile etkinlik türü ve şehir projeden ön seçilir; adreste verilen değer önceliklidir', async () => {
   const p = (await pool.query(`SELECT id, sehir FROM projeler WHERE tur = 'fuar' AND sehir IS NOT NULL AND sehir <> '' ORDER BY id LIMIT 1`)).rows[0];
   assert.ok(p, 'şehri olan fuar projesi var');
   const r = await request(app).get('/teklif?ref=' + p.id);
@@ -469,7 +469,7 @@ test('K5 ?ref ile etkinlik türü ve şehir projeden ön seçilir; adreste veril
   if (e) assert.doesNotMatch((await request(app).get('/teklif?ref=' + e.id)).text, /name="etkinlik_turu" value="[^"]+" checked/);
 });
 
-test('K6 teşekkür sayfası: dönüş süresi, talep özeti (oturumdan, bir kez), acil telefon; başlık görünür; adreste kişisel veri yok', async () => {
+test('teşekkür sayfası: dönüş süresi, talep özeti (oturumdan, bir kez), acil telefon; başlık görünür; adreste kişisel veri yok', async () => {
   const ajan = request.agent(app);
   const form = gecerliForm('K6', { sehir: 'Eskişehir' });
   const r = await ajan.post('/teklif').set('X-Forwarded-For', '203.0.113.61').type('form').send(form);
@@ -495,7 +495,7 @@ test('K6 teşekkür sayfası: dönüş süresi, talep özeti (oturumdan, bir kez
   assert.ok(!/\.tesekkur-baslik[^{]*\{[^}]*opacity: 0/.test(css), 'başlık opaklıkla gizlenmez');
 });
 
-// ---------- İnceleme sonrası düzeltmeleri ----------
+// ---------- Görsel boyu ve erişilebilirlik ----------
 
 // Tarayıcının sizes + srcset seçimini taklit eder (ölçüt: kaynak yoğunluğu >= ekran yoğunluğu olan en küçük kaynak; yoksa en büyüğü)
 function kaynakSec(srcset, sizes, genislik, dpr) {
@@ -641,9 +641,9 @@ test('Hakkımızda kapanışı: önce gövde boyunda kısa bilgi, sonra ayrı ve
   }
 });
 
-// ---------- Güvenlik: T1 (günlük toplam tavan, e-posta saatlik tavanı) ----------
+// ---------- Güvenlik: günlük toplam tavan ve e-posta saatlik tavanı ----------
 
-test('O1 genel günlük tavan teklifi REDDETMEZ: kayıt alınır, yalnız yönetici e-postası durur (tavan altında e-posta gider)', async () => {
+test('genel günlük tavan teklifi REDDETMEZ: kayıt alınır, yalnız yönetici e-postası durur (tavan altında e-posta gider)', async () => {
   const bildirim = require('../lib/bildirim');
   const eski = process.env.TEKLIF_GUNLUK_TAVAN, eskiBlok = process.env.TEKLIF_BLOK_TAVAN, asilYeni = bildirim.yeniTeklif;
   const say = async () => (await pool.query(`SELECT count(*)::int AS n FROM teklifler WHERE olusturma > now() - interval '24 hours'`)).rows[0].n;
@@ -675,7 +675,7 @@ test('O1 genel günlük tavan teklifi REDDETMEZ: kayıt alınır, yalnız yönet
   }
 });
 
-test('O1 IP bloğu payı: aynı /24 (IPv4) ve /56 (IPv6) bloğundan günde en çok N teklif; dolunca 429 + telefon, kayıt yok; başka blok etkilenmez', async () => {
+test('IP bloğu payı: aynı /24 (IPv4) ve /56 (IPv6) bloğundan günde en çok N teklif; dolunca 429 + telefon, kayıt yok; başka blok etkilenmez', async () => {
   const eskiBlok = process.env.TEKLIF_BLOK_TAVAN;
   process.env.TEKLIF_BLOK_TAVAN = '2';
   istemciIp.blokPaylariniSifirla();
@@ -704,7 +704,7 @@ test('O1 IP bloğu payı: aynı /24 (IPv4) ve /56 (IPv6) bloğundan günde en ç
   }
 });
 
-test('T1 e-posta tavanı: saatlik tavandan sonrası gönderilmez (false) ve günlüğe tek satır yazılır; süre dolunca yeniden gider', async () => {
+test('e-posta tavanı: saatlik tavandan sonrası gönderilmez (false) ve günlüğe tek satır yazılır; süre dolunca yeniden gider', async () => {
   const bildirim = require('../lib/bildirim');
   const nodemailer = require('nodemailer');
   const kayitEnv = {};
@@ -754,7 +754,7 @@ test('şeffaf üst çubuk: yalnız tam ekran herolu ana sayfada (body.ust-seffaf
   assert.match(css, /html\.js\.kaydi body\.ust-seffaf \.ust::before \{ opacity: 0; \}/);
   assert.match(css, /html\.js:not\(\.kaydi\) body\.ust-seffaf \.ust \{[^}]*--yazi: var\(--beyaz\);[^}]*--b1-zemin: transparent; --b1-yazi: var\(--beyaz\);/, 'logo/menü/telefon/tema beyaz, Teklif iste zeminsiz');
   assert.match(css, /background-color var\(--sure-hover\) var\(--egri-arayuz\)/, 'dolu hâle .4 sn geçiş');
-  // Eşik: şeffaf barlı sayfada 40 px (Taslak C), ötekilerde eski 8 px
+  // Eşik: şeffaf barlı sayfada 40 px, ötekilerde eski 8 px
   assert.match(js, /classList\.contains\('ust-seffaf'\) \? 40 : 8/);
   assert.match(js, /const v = scrollY > esik;/);
   // Footer ve diğer tam ekran düzenler --ust-h'ye bağlı kalır (bar yüksekliği değişirse birlikte)

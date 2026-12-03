@@ -1,4 +1,4 @@
-/* Öneri haritasından seçilen sayfa düzeltmeleri (u2). site.css'ten sonra yüklenir. Hareket prefers-reduced-motion'a saygılı, hover yalnız @media (hover: hover). */
+/* Sayfa düzeyi ince ayarlar. site.css'ten sonra yüklenir. Hareket prefers-reduced-motion'a saygılı, hover yalnız @media (hover: hover). */
 
 /* ---------- Bölüm başlığı: kelimeler maskeden yükselir (ana sayfa "Son kurulumlardan") ---------- */
 .son-kurulum .bolum-bas { border-bottom: 1px solid var(--cizgi); padding-bottom: 14px; }

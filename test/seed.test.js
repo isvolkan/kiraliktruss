@@ -1,5 +1,5 @@
-// Seed ve açılış testleri: yönetici şifresi korunur (D1), eski şemalı veritabanında seed + göç çalışır (D2).
-// Çalıştırma: npm test   (yerel PostgreSQL gerekir; D2 testi geçici bir veritabanı kurup sonunda siler)
+// Seed ve açılış testleri: yönetici şifresi korunur, eski şemalı veritabanında seed + göç çalışır.
+// Çalıştırma: npm test   (yerel PostgreSQL gerekir; açılış testi geçici bir veritabanı kurup sonunda siler)
 require('dotenv').config();
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
@@ -32,7 +32,7 @@ function seedCalistir(env) {
   return s.stdout;
 }
 
-test('D1 seed: panelden değiştirilen yönetici şifresi ikinci seed çalışmasında korunur', async () => {
+test('seed: panelden değiştirilen yönetici şifresi ikinci seed çalışmasında korunur', async () => {
   const env = { ADMIN_EMAIL: EPOSTA, ADMIN_PASSWORD: 'ilk-sifre-123' };
   seedCalistir(env);
   const ilk = (await pool.query('SELECT sifre_hash FROM kullanicilar WHERE eposta = $1', [EPOSTA])).rows[0];
@@ -47,7 +47,7 @@ test('D1 seed: panelden değiştirilen yönetici şifresi ikinci seed çalışma
   assert.strictEqual(son.sifre_hash, yeni, 'seed şifreyi .env değerine geri yazmamalı');
 });
 
-test('D3 seed: ADMIN_SIFRE_SIFIRLA=true şifreyi günceller, oturumları siler; kısa şifrede ve bayraksız sıfırlamaz', async () => {
+test('seed: ADMIN_SIFRE_SIFIRLA=true şifreyi günceller, oturumları siler; kısa şifrede ve bayraksız sıfırlamaz', async () => {
   const eposta = `test-sifirla-${Date.now()}@ornek.invalid`;
   try {
     seedCalistir({ ADMIN_EMAIL: eposta, ADMIN_PASSWORD: 'eski-sifre-1234' });
@@ -88,7 +88,7 @@ test('D3 seed: ADMIN_SIFRE_SIFIRLA=true şifreyi günceller, oturumları siler; 
   }
 });
 
-test('G3 seed: ADMIN_SIFRE_SIFIRLA açık unutulursa ikinci açılışta uygulanmaz; oturumlar düşmez', async () => {
+test('seed: ADMIN_SIFRE_SIFIRLA açık unutulursa ikinci açılışta uygulanmaz; oturumlar düşmez', async () => {
   const eposta = `test-birkez-${Date.now()}@ornek.invalid`;
   const yabanci = 'yok-' + eposta;
   const env = (sifre, ek = {}) => ({ ADMIN_EMAIL: eposta, ADMIN_PASSWORD: sifre, ADMIN_SIFRE_SIFIRLA: 'true', ...ek });
@@ -141,7 +141,7 @@ test('G3 seed: ADMIN_SIFRE_SIFIRLA açık unutulursa ikinci açılışta uygulan
   }
 });
 
-test('D2 açılış: eski şemalı veritabanında seed + göç + yeniden seed başarılı (indeks/sütun çökmesi yok)', async () => {
+test('açılış: eski şemalı veritabanında seed + göç + yeniden seed başarılı (indeks/sütun çökmesi yok)', async () => {
   const adres = new URL(process.env.DATABASE_URL);
   if (!['localhost', '127.0.0.1', '::1', '[::1]'].includes(adres.hostname)) return; // yalnız yerel sunucuda geçici veritabanı kurulur
   const ad = 'kiraliktruss_eski_' + Date.now();

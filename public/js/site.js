@@ -39,7 +39,7 @@
     acDugme.addEventListener('click', ac);
     acDugme.addEventListener('touchstart', () => {}, { passive: true }); // iOS Safari :active'i (basınca dolar) ancak böyle uygular
     kapatDugme.addEventListener('click', () => kapat(true));
-    panel.addEventListener('click', (e) => { if (e.target.closest('a')) kapat(false); }); // aynı sayfadaki #hesapla için
+    panel.addEventListener('click', (e) => { if (e.target.closest('a')) kapat(false); }); // bağlantıya tıklanınca panel kapanır
     document.addEventListener('keydown', (e) => {
       if (!panel.classList.contains('acik')) return;
       if (e.key === 'Escape') { kapat(true); return; }
@@ -525,7 +525,7 @@
     kap.addEventListener('focusout', (e) => { odakKart = null; if (!kap.contains(e.relatedTarget)) odakta = false; });
   })();
 
-  // 8) "Kimler için kurduk": masaüstünde adın üstüne gelince imleci izleyen fotoğraf önizlemesi
+  // 8) "Çalıştığımız işlerden" listesi: masaüstünde adın üstüne gelince imleci izleyen fotoğraf önizlemesi
   (function musteriOnizleme() {
     const liste = document.querySelector('.musteriler');
     if (!liste || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
@@ -742,7 +742,7 @@
   })();
 
   // 11) Yapışık üst çubuk: sayfa biraz kayınca altına çizgi/gölge gelir (html.kaydi; rAF ile karede tek okuma).
-  // Şeffaf barlı sayfada (body.ust-seffaf, hero fotoğrafının üstünde) html.kaydi aynı zamanda barın dolu/şeffaf anahtarıdır: eşik 40 px (Taslak C)
+  // Şeffaf barlı sayfada (body.ust-seffaf, hero fotoğrafının üstünde) html.kaydi aynı zamanda barın dolu/şeffaf anahtarıdır: eşik 40 px
   (function ustCubuk() {
     const k = document.documentElement;
     const esik = document.body.classList.contains('ust-seffaf') ? 40 : 8;

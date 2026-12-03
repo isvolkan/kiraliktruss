@@ -1,4 +1,4 @@
-/* Kiralık Truss — Çalışmalar filtresi (views/calismalar.ejs, form.suzgec.kiris). Tasarım özeti: docs/ai/tasarim/calismalar-filtre-OZET.md
+/* Kiralık Truss — Çalışmalar filtresi (views/calismalar.ejs, form.suzgec.kiris).
    Tek fikir: filtre bir truss kirişidir. Tür = poster boyunda dar kalın kelimeler, adet üst simge (çip yığını yok). Yıl = Warren kirişi:
    her yıl bir düğüm, düğümden yükselen çubuğun boyu o yılın gerçek iş sayısı. Blok köşelerinde teknik çizim L işaretleri.
    İl = harita şeridiyle aynı süzgeç (yerel select, yazı gibi giydirilmiş), Ara = alt çizgili tek satır.
@@ -9,7 +9,7 @@
   --ks-ust: 18px;                 /* çubuğun üstündeki adet satırı */
   position: relative; margin: 0; padding: 18px 20px 14px; /* alt pay katlanan gövdede (.ks-ic): kapalıyken yalnız üst satır + 14 px */
 }
-/* Açılıp kapanma (harita ile aynı dil): G-01 perde (clip-path, keskin kenar, atlas eğrisi) + D-18 ızgara katlanması (0fr↔1fr).
+/* Açılıp kapanma (harita ile aynı dil): perde (clip-path, keskin kenar, atlas eğrisi) + ızgara katlanması (0fr↔1fr).
    Değişkenler harita.css'te de kullanılır. */
 .calismalar { --perde-sure: .6s; --perde-egri: cubic-bezier(.77, 0, .18, 1); }
 /* Teknik çizim L işaretleri: sol üst ve sağ alt köşe (kutu çerçevesi yok) */
@@ -21,7 +21,7 @@
 /* 1200+ filtre ilk ekranda: süzgeç bağlantısıyla dönünce sayfa en üstte kalır (harita görünür) */
 @media (min-width: 1200px) { #suzgec.kiris { scroll-margin-top: 100vh; } } /* sayfa.css #suzgec 44 px kuralını yalnız burada aşar */
 /* 900+: tür üstte tam satır; altında solda yıl kirişi, sağda İl ve Ara alt alta (blok haritadan uzun düşmesin). Yıl ve tür ne kadar
-   çoğalırsa çoğalsın yerleşim aynı kalır: iki şerit tek satırda yatay kayar (§12), blok uzamaz. */
+   çoğalırsa çoğalsın yerleşim aynı kalır: iki şerit tek satırda yatay kayar, blok uzamaz. */
 @media (min-width: 900px) {
   .kiris .ks-ic {
     display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(180px, 1fr); column-gap: 32px; align-items: end;

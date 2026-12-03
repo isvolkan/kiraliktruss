@@ -1,5 +1,5 @@
 // Yönetim: pano (/yonetim). routes/yonetim.js içine bağlanır; giriş koruması, CSRF ve menü değişkenleri oradan gelir.
-// A yönü (yonler-son.md §3.2): bekleyen teklif levhası, bu hafta satırı, TAKİPTE tablosu, SON İŞLEMLER, SİTEDE ŞU AN (açılışta
+// Bölümler: bekleyen teklif levhası, bu hafta satırı, TAKİPTE tablosu, SON İŞLEMLER, SİTEDE ŞU AN (açılışta
 // seçilen fotoğraflar), PLANLAYICI durumu, ZİYARET · 7 GÜN çubukları.
 const express = require('express');
 const pool = require('../db/pool');

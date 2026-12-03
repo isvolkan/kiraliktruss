@@ -1,4 +1,4 @@
--- Vitrin yönetimi + olay günlüğü (İşçi Y, taslak 2). Tekrar çalıştırmak güvenli (IF NOT EXISTS).
+-- Vitrin yönetimi + olay günlüğü. Tekrar çalıştırmak güvenli (IF NOT EXISTS).
 
 -- Vitrin listeleri: sitede hangi çalışmaların hangi sırayla görüneceği. Dört liste: hakkimizda, musteriler, hero, serit.
 --   mod:    yeni (en yeniden eskiye) | eski (en eskiden yeniye) | elle (secili sırasıyla) | rastgele

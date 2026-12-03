@@ -39,7 +39,7 @@
 }
 /* Harita kapalı (JS varken varsayılan): harita ve il şeridi gizli, yalnız düğme; başlık satırının sağında durur, filtre altında
    tam genişlik. Böylece ilk fotoğraf sırası 1920×1080'de ilk ekrana girer.
-   Açılıp kapanma: sahne ve il şeridi birlikte; D-18 ızgara katlanması (0fr↔1fr; alttaki fotoğraflar zıplamadan kayar) + G-01 perde
+   Açılıp kapanma: sahne ve il şeridi birlikte; ızgara katlanması (0fr↔1fr; alttaki fotoğraflar zıplamadan kayar) + perde
    (içte clip-path, yukarıdan aşağı inset(0 0 100% 0) ↔ inset(0), keskin kenar). Süre ve eğri calismalar.css'teki .calismalar
    değişkenleri (.6 s, atlas eğrisi). Kapalıyken görünmez + odaklanamaz (visibility geçiş sonunda düşer; harita.js ayrıca inert). */
 .harita-sahne, .harita-serit { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr; }

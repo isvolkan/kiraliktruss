@@ -1,4 +1,4 @@
-// Taslak 2 — İşçi A arayüz düzeltmeleri testleri:
+// Arayüz testleri:
 // 1) Hakkımızda gösterisi sabit denetim sınıfları ve CSS kuralları
 // 2) Ok simgelerinin azaltılması (kartlarda/telefonlarda/ikincil bağlantılarda/footer'da yok; yalnız birincil eylem ve dış bağlantıda)
 // (Çalışmalar kurulum haritası testleri: test/harita.test.js)
@@ -24,7 +24,7 @@ test('arayüz 1: Hakkımızda gösterisinde sabit yerleşim, ok / çerçeveli d�
   assert.match(fig, /class="kart-foto gosteri-sahne"/);
   assert.match(fig, /class="gosteri-alt"/);
   assert.match(fig, /<figcaption class="gosteri-kunye"><b class="gosteri-isim" title="[^"]+"><a href="\/calismalar\/\d+">[^<]+<\/a><\/b><span class="gosteri-ek" title="[^"]*">[^<]*<\/span><\/figcaption>/);
-  // Taslak 3: oklar ve çerçeveli Duraklat kalktı; künye solda, sağda "01 / 12" sayaç + çerçevesiz "Durdur" (WCAG 2.2.2), altında süre çizgisi
+  // Oklar ve çerçeveli Duraklat kalktı; künye solda, sağda "01 / 12" sayaç + çerçevesiz "Durdur" (WCAG 2.2.2), altında süre çizgisi
   assert.match(fig, /<div class="gosteri-denetim">\s*<span class="gosteri-sayac" aria-hidden="true">01 \/ \d{2}<\/span>\s*<button class="gosteri-durdur" type="button" data-duraklat aria-label="Gösteriyi durdur">Durdur<\/button>/);
   assert.doesNotMatch(fig, /kare-dugme|gosteri-yon|gosteri-oklar|data-yon=|ok-svg/, 'gösteride ok ve kare düğme yok');
   assert.match(fig, /<\/div>\s*<span class="gosteri-cizgi" aria-hidden="true">/, 'süre çizgisi denetim satırının altında');
@@ -57,7 +57,7 @@ test('arayüz 2: çalışma kartı şablonunda ok yok; sitede oklar yalnız biri
   // Hero telefon bağlantısında ve çağrı Ara düğmesinde ok yok
   assert.doesNotMatch(anaMain.match(/<p class="hero-ara">[\s\S]*?<\/p>/)[0], /ok-svg/, 'hero telefonda ok yok');
   assert.doesNotMatch(anaMain.match(/<a class="btn btn-2" href="tel:[\s\S]*?<\/a>/)[0], /ok-svg/, 'çağrı telefon düğmesinde ok yok');
-  // Taslak 3: ana çağrılarda (Teklife devam et, Teklif iste) ok yok, şeridin ok düğmeleri yerine ilerleme izi → <main> içinde hiç ok yok
+  // Ana çağrılarda (Teklife devam et, Teklif iste) ok yok, şeridin ok düğmeleri yerine ilerleme izi → <main> içinde hiç ok yok
   assert.strictEqual((anaMain.match(/class="ok-svg"/g) || []).length, 0, 'ana sayfa <main> içinde ok yok');
   assert.doesNotMatch(anaMain, /serit-oklar|data-serit="|kare-dugme/, 'şeritte ok düğmesi yok');
   assert.match(anaMain, /<div class="serit-ilerleme" aria-hidden="true">\s*<span class="serit-iz" data-serit-iz><span class="serit-iz-dolu" style="--oran: [\d.]+"><\/span><\/span>\s*<span class="serit-sayac" data-serit-sayac>01 \/ \d{2}<\/span>/, 'ilerleme izi + 01 / NN sayacı');
@@ -69,7 +69,7 @@ test('arayüz 2: çalışma kartı şablonunda ok yok; sitede oklar yalnız biri
   const izgara = calMain.match(/<ul class="izgara">[\s\S]*?<\/ul>/)[0];
   assert.strictEqual((izgara.match(/class="ok-svg"/g) || []).length, 0, 'çalışmalar kartlarında ok yok');
   // Yön denetimleri: sayfalama (← 01 02 03 →; geçersiz uç da çizilir) = 2 ve süzgeç şeritlerinin (tür, yıl) kaydırma okları = 4
-  // (aria-label'lı düğme; yalnız taşınca görünür, calismalar.css .ks-serit-ok). Çağrı düğmesinde ok yok (taslak 3).
+  // (aria-label'lı düğme; yalnız taşınca görünür, calismalar.css .ks-serit-ok). Çağrı düğmesinde ok yok.
   const seritOklari = calMain.match(/<button class="ks-serit-ok" type="button" data-ks-serit-ok="-?1" aria-label="(?:Önceki|Sonraki) (?:türler|yıllar)"><svg class="ok-svg"/g) || [];
   assert.strictEqual(seritOklari.length, 4, 'süzgeçte 4 şerit oku');
   assert.strictEqual((calMain.match(/class="ok-svg"/g) || []).length, 2 + seritOklari.length, 'çalışmalar <main> içinde başka ok yok');
@@ -82,7 +82,7 @@ test('arayüz 2: çalışma kartı şablonunda ok yok; sitede oklar yalnız biri
   assert.match(iletMain, /target="_blank"[^>]*>Google Maps'te aç[\s\S]*?ok-svg/, 'Google Maps dış bağlantısında ok var');
 });
 
-test('arayüz 3 (taslak 3): tema düğmesi header\'ın son öğesi, içerik kabının dışında; sağ küme ayraçlı, Zeplin plakası tema değişkeninden', async () => {
+test('arayüz 3: tema düğmesi header\'ın son öğesi, içerik kabının dışında; sağ küme ayraçlı, Zeplin plakası tema değişkeninden', async () => {
   const ana = (await request(app).get('/')).text;
   const header = ana.match(/<header class="ust">[\s\S]*?<\/header>/)[0];
   assert.match(header, /<\/div>\s*<button class="tema-dugme"[\s\S]*?<\/svg>\s*<\/button>\s*<\/header>$/, 'tema düğmesi header\'ın son öğesi');
@@ -102,7 +102,7 @@ test('arayüz 3 (taslak 3): tema düğmesi header\'ın son öğesi, içerik kab�
   assert.doesNotMatch(css, /zeplin-logo[^{]*\{[^}]*(filter|mix-blend|invert)/, 'logoya filtre yok');
 });
 
-test('arayüz 4 (taslak 5): açık filtre — tür dev kelime + üst simge adet, yıl kirişi, il ve arama; Filtrele JS varken gizli; sunucu GET mantığı aynı', async () => {
+test('arayüz 4: açık filtre — tür dev kelime + üst simge adet, yıl kirişi, il ve arama; Filtrele JS varken gizli; sunucu GET mantığı aynı', async () => {
   const cal = (await request(app).get('/calismalar?tur=fuar&yil=2018')).text;
   const form = cal.match(/<form class="suzgec kiris"[\s\S]*?<\/form>/)[0];
   assert.match(form, /method="get"/);
@@ -140,7 +140,7 @@ test('arayüz 4 (taslak 5): açık filtre — tür dev kelime + üst simge adet,
   assert.match(js, /addEventListener\('change', gonder\)/, 'şehir / yıl değişince gönderilir (requestSubmit: yerinde güncelleme submit olayını yakalar)');
 });
 
-test('arayüz 5 (taslak 3): ana çağrı düğmesi keskin, büyük harf, alttan süpüren dolgu, ok yok', async () => {
+test('arayüz 5: ana çağrı düğmesi keskin, büyük harf, alttan süpüren dolgu, ok yok', async () => {
   const css = fs.readFileSync(path.join(KOK, 'public', 'css', 'site.css'), 'utf8');
   assert.match(css, /--kose-keskin: 2px;/);
   assert.match(css, /--egri-arayuz: cubic-bezier\(\.19, 1, \.22, 1\);/);
@@ -158,14 +158,14 @@ test('arayüz 5 (taslak 3): ana çağrı düğmesi keskin, büyük harf, alttan 
   }
 });
 
-// ---- Taslak 3 inceleme düzeltmeleri ----
+// ---- Künye, sekme hizası ve şerit ----
 const lumi = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 const oran = (a, b) => { const [x, y] = [lumi(a), lumi(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
-test('inceleme 1: Hakkımızda künyesindeki proje adı çalışma sayfasına bağlantı; figure klavye ipucunu söyler; JS adı ve bağlantıyı birlikte yazar', async () => {
+test('Hakkımızda künyesindeki proje adı çalışma sayfasına bağlantı; figure klavye ipucunu söyler; JS adı ve bağlantıyı birlikte yazar', async () => {
   const fig = (await request(app).get('/hakkimizda')).text.match(/<figure class="hakkinda-foto gosteri"[\s\S]*?<\/figure>/)[0];
   assert.match(fig, /aria-label="Kurulumlarımızdan fotoğraflar, sol ve sağ ok tuşlarıyla geçilir"/);
   const ilk = fig.match(/<a class="gosteri-kare aktif" href="(\/calismalar\/\d+)"/)[1];
@@ -180,7 +180,7 @@ test('inceleme 1: Hakkımızda künyesindeki proje adı çalışma sayfasına ba
   assert.match(css, /\.gosteri-isim a:focus-visible \{ outline: 2px solid/, '2 px odak halkası');
 });
 
-test('inceleme 3-4: sekme çerçevesi / odak halkası kırpılmaz; Adet rengi iki temada ≥4,5:1', () => {
+test('sekme çerçevesi / odak halkası kırpılmaz; Adet rengi iki temada ≥4,5:1', () => {
   const css = fs.readFileSync(path.join(KOK, 'public', 'css', 'site.css'), 'utf8');
   assert.match(css, /\.tur-levhalari \{[^}]*margin: 0 0 16px -12px;/, 'sekme hizası korunur');
   const adet = css.match(/\.tur-adet \{[^}]*\}/)[0];
@@ -194,7 +194,7 @@ test('inceleme 3-4: sekme çerçevesi / odak halkası kırpılmaz; Adet rengi ik
   assert.ok(oran(koyu, koyuYuzey) >= 4.5);
 });
 
-test('inceleme 5, 7, 8, 9: şerit ölçüm korumaları, Ara düğmesi + search olayı, önizleme sayacı, hareket azaltma, tek proje', async () => {
+test('şerit ölçüm korumaları, Ara düğmesi + search olayı, önizleme sayacı, hareket azaltma, tek proje', async () => {
   const js = fs.readFileSync(path.join(KOK, 'public', 'js', 'site.js'), 'utf8');
   assert.match(js, /function kartGit\(d\) \{\s*if \(!adim\) return;/, 'adim 0 iken kartGit çalışmaz');
   assert.match(js, /if \(!r\.width \|\| !adim\) return;/, 'genişliksiz iz tıklaması yok sayılır');
@@ -225,7 +225,7 @@ test('inceleme 5, 7, 8, 9: şerit ölçüm korumaları, Ara düğmesi + search o
   assert.doesNotMatch(pl, /\.pl-gonder:hover/, '.pl-gonder kendi hover rengini vermez');
 });
 
-test('genişlik (taslak 5): taslak C ölçüsü — kap sınırı yok, kenar clamp(20px, 3.4vw, 48px), üst bar tema düğmesine yer ayırır', () => {
+test('genişlik: kap sınırı yok, kenar clamp(20px, 3.4vw, 48px), üst bar tema düğmesine yer ayırır', () => {
   const css = fs.readFileSync(path.join(KOK, 'public', 'css', 'site.css'), 'utf8');
   assert.match(css, /:root \{[\s\S]*?--kap: 100vw;/, '--kap ekran kadar (genişlik sınırı yok)');
   assert.match(css, /\.ic \{ max-width: calc\(var\(--kap\) \+ 2 \* var\(--yan\)\); margin: 0 auto; padding: 0 var\(--yan\); \}/, '.ic kabı --kap + iki yan boşluk');
@@ -254,7 +254,7 @@ test('genişlik (taslak 5): taslak C ölçüsü — kap sınırı yok, kenar cla
   for (let vw = 1024; vw <= 2560; vw += 8) assert.ok(olc(vw).temaArasi >= 16, vw + ': tema düğmesi ile sağ küme arası >= 16 px');
 });
 
-test('genişlik (taslak 3): paragraf ölçüsü, teklif düzeni, büyük ekran boşlukları, görsel sizes', () => {
+test('genişlik: paragraf ölçüsü, teklif düzeni, büyük ekran boşlukları, görsel sizes', () => {
   const oku = (...p) => fs.readFileSync(path.join(KOK, ...p), 'utf8');
   const site = oku('public', 'css', 'site.css'), sayfa = oku('public', 'css', 'sayfa.css'), teklif = oku('public', 'css', 'teklif.css');
   // Barlow ortalama karakter eni ≈ 0,42 em → 29 em ≈ 69 karakter
@@ -299,7 +299,7 @@ test('yerleşim: Hakkımızda başlığı sol sütunda, fotoğraf yükseklikle s
   const siteCss = fs.readFileSync(path.join(KOK, 'public', 'css', 'site.css'), 'utf8');
   const js = fs.readFileSync(path.join(KOK, 'public', 'js', 'sayfa.js'), 'utf8');
   assert.match(sayfaCss, /\.hakkinda-duzen \.hakkinda-foto \{ width: min\(100%, max\(360px, calc\(\(100svh - var\(--ust-h, 76px\) - var\(--sayfa-ust\) - 260px\) \* 4 \/ 3\)\)\); margin-left: auto; \}/, 'fotoğraf + alttaki bilgi satırları ilk ekrana sığar');
-  // taslak5: üç sayfanın başlığı aynı üst boşluk ve aynı boyda (tek yerden)
+  // Üç sayfanın başlığı aynı üst boşluk ve aynı boyda (tek yerden)
   assert.match(sayfaCss, /:is\(\.hakkinda, \.calismalar, \.iletisim-tek\) \{ padding-top: var\(--sayfa-ust\); \}/);
   assert.match(sayfaCss, /:is\(\.hakkinda, \.calismalar, \.iletisim-tek\) h1\.sayfa-baslik \{ font-size: var\(--sayfa-h1\);/);
   assert.match(sayfaCss, /\.iletisim-sol \{[^}]*justify-content: flex-start/, 'iletişim başlığı ortalanmaz, üstten başlar');

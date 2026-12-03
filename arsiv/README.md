@@ -5,6 +5,22 @@ yan yana yayınlandı (ilk sürüm kökte, sonrakiler `/v2` … `/v6` altında) 
 Seçilen sürüm (v6, "yön tabelası") 23 Kasım 2026'da sitenin tek sürümü olarak köke taşındı;
 geri kalanlar sunumda süreci anlatabilmek için burada saklanıyor.
 
+| Sürüm | Ana fikir | Görüntü | Kod |
+|---|---|---|---|
+| v1 | Koyu "gece sahnesi" zemini, tek vurgu logo mavisi | [v1](../docs/surumler/v1.jpg) | [views/kok/](views/kok/) |
+| v2 | Açık ızgaralı "teknik çizim kâğıdı", tek turuncu vurgu | [v2](../docs/surumler/v2.jpg) | [views/v2/](views/v2/) |
+| v3 | v2'nin çizim kimliği + v1'in büyük gerçek fotoğrafı | [v3](../docs/surumler/v3.jpg) | [views/v3/](views/v3/) |
+| v4 | Site bir proje paftası gibi okunur (teknik çizim kâğıdı) | [v4](../docs/surumler/v4.jpg) | [views/v4/](views/v4/) |
+| v5 | "Yön tabelası": düz renk levhalar, dar iri harfler, oklar | [v5](../docs/surumler/v5.jpg) | [views/v5/](views/v5/) |
+| v6 | v5'in devamı, firmanın gerçek logosuyla (**seçilen**) | [v6](../docs/surumler/v6.jpg) | [../views/](../views/), [../public/](../public/) |
+
+**v1'in dosyaları:** görünümler `views/kok/`, stil `public/css/yonetim-eski.css`, betikler `public/js/yonetim-eski.js` ve
+`public/js/yonetim-tema.js`. Adlarında "yönetim" geçer, çünkü son olarak eski yönetim paneli kullanıyordu.
+
+**`routes/v6.js` neden arşivde:** v6 köke taşınınca sayfaları `routes/site.js` sunmaya başladı; `/v6` için yazılmış ek rota dosyası kullanımdan kalktı.
+
+## Klasör haritası
+
 | Klasör | İçerik |
 |---|---|
 | `views/kok/` | İlk tasarımın görünümleri (eski kök site) |

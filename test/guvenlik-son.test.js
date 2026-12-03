@@ -1,10 +1,10 @@
-// Son güvenlik maddeleri ve DB/önbellek doğrulamaları (1–7):
-//  1–2) Kökte ackapa-*.png kalmadı; DB'de sahte "salon"/"düğün" türü yok.
-//  3)   Yönetim → Türler'den eklenen tür önbelleği temizler; proje formunda ve Çalışmalar süzgecinde anında görünür.
-//  4)   GET /yonetim/teklifler/:id teklifi "okundu" yapmaz; CSRF korumalı POST /yonetim/teklifler/:id/okundu yapar (JS otomatik POST + JS'siz form).
-//  5)   Giriş formunda oturumsuz CSRF + çapraz kaynak / alt alan adı (Login CSRF) engeli + üretimde __Host- giriş çerezi.
-//  6)   Üretimde (NODE_ENV=production) oturum çerezi __Host- önekli (Secure, Path=/, Domain yok); yerelde HTTP'de çalışır.
-//  7)   BREACH koruması: CSRF jetonu her yanıtta rastgele maskelenir (çoklu sekme uyumlu) ve yönetim HTML yanıtları sıkıştırılmaz.
+// Güvenlik ve DB/önbellek doğrulamaları:
+//  - Kökte ackapa-*.png kalmadı; DB'de sahte "salon"/"düğün" türü yok.
+//  - Yönetim → Türler'den eklenen tür önbelleği temizler; proje formunda ve Çalışmalar süzgecinde anında görünür.
+//  - GET /yonetim/teklifler/:id teklifi "okundu" yapmaz; CSRF korumalı POST /yonetim/teklifler/:id/okundu yapar (JS otomatik POST + JS'siz form).
+//  - Giriş formunda oturumsuz CSRF + çapraz kaynak / alt alan adı (Login CSRF) engeli + üretimde __Host- giriş çerezi.
+//  - Üretimde (NODE_ENV=production) oturum çerezi __Host- önekli (Secure, Path=/, Domain yok); yerelde HTTP'de çalışır.
+//  - BREACH koruması: CSRF jetonu her yanıtta rastgele maskelenir (çoklu sekme uyumlu) ve yönetim HTML yanıtları sıkıştırılmaz.
 require('dotenv').config();
 process.env.CF_IP_GUVEN = 'true';
 const { test, before, after } = require('node:test');
@@ -60,9 +60,9 @@ async function teklifOlustur(ek = '') {
   return rows[0].id;
 }
 
-// ---------- Madde 1 & 2: Kök dizin ve DB temizliği ----------
+// ---------- Kök dizin ve DB temizliği ----------
 
-test('1–2: proje kökünde ackapa-*.png kalmadı ve veritabanında sahte salon/düğün türü yok', async () => {
+test('proje kökünde ackapa-*.png kalmadı ve veritabanında sahte salon/düğün türü yok', async () => {
   const kokPngler = fs.readdirSync(KOK).filter((ad) => /^ackapa-.*\.png$/i.test(ad));
   assert.deepStrictEqual(kokPngler, [], 'proje kökünde ackapa-*.png olmamalı');
 
@@ -72,9 +72,9 @@ test('1–2: proje kökünde ackapa-*.png kalmadı ve veritabanında sahte salon
   assert.deepStrictEqual(sahteTurler.rows, [], 'veritabanında sahte salon/düğün türü olmamalı');
 });
 
-// ---------- Madde 3: Yönetim → Türler önbellek temizliği ----------
+// ---------- Yönetim → Türler önbellek temizliği ----------
 
-test('3: Yönetim → Türler\'den yeni tür eklenince bellek önbelleği temizlenir; proje formunda ve Çalışmalar filtresinde görünür', async () => {
+test('Yönetim → Türler\'den yeni tür eklenince bellek önbelleği temizlenir; proje formunda ve Çalışmalar filtresinde görünür', async () => {
   const { ajan, jeton } = oturum;
   const ad = `Kurumsal & Özel ${DAMGA}`;
   const anahtar = `kurumsal-ozel-${DAMGA}`;
@@ -128,9 +128,9 @@ test('3: Yönetim → Türler\'den yeni tür eklenince bellek önbelleği temizl
   }
 });
 
-// ---------- Madde 4: Teklif detayı GET okundu yapmaz, CSRF korumalı POST yapar ----------
+// ---------- Teklif detayı GET okundu yapmaz, CSRF korumalı POST yapar ----------
 
-test('4: GET /yonetim/teklifler/:id okundu işaretlemez; okundu yalnız CSRF korumalı POST ile değişir ve liste görünümü korunur', async () => {
+test('GET /yonetim/teklifler/:id okundu işaretlemez; okundu yalnız CSRF korumalı POST ile değişir ve liste görünümü korunur', async () => {
   const { ajan, jeton } = oturum;
   const id = await teklifOlustur(' OkunduPost');
 
@@ -190,7 +190,7 @@ test('4: GET /yonetim/teklifler/:id okundu işaretlemez; okundu yalnız CSRF kor
   assert.strictEqual(satir.okundu, true);
 });
 
-test('4: yonetim.js ayrıntı açılınca CSRF jetonuyla otomatik POST gönderir ve liste/rozet durumunu günceller', async () => {
+test('yonetim.js ayrıntı açılınca CSRF jetonuyla otomatik POST gönderir ve liste/rozet durumunu günceller', async () => {
   const kaynak = fs.readFileSync(path.join(KOK, 'public', 'js', 'yonetim.js'), 'utf8');
   const siniflar = new Set(['y-okunmamis', 'secili']);
   let etiketSilindi = false;
@@ -261,9 +261,9 @@ test('4: yonetim.js ayrıntı açılınca CSRF jetonuyla otomatik POST gönderir
   assert.strictEqual(rozetYazi, '', 'okunmamış 0 olunca rozet kalkmalı');
 });
 
-// ---------- Madde 5: Giriş CSRF / Login CSRF engeli ----------
+// ---------- Giriş CSRF / Login CSRF engeli ----------
 
-test('5: giriş formunda Login CSRF engellenir (eksik/başka istemci jetonu ve çapraz kaynak/alt alan adı 403)', async () => {
+test('giriş formunda Login CSRF engellenir (eksik/başka istemci jetonu ve çapraz kaynak/alt alan adı 403)', async () => {
   const ajan = request.agent(app);
   const sayfa = await ajan.get('/yonetim/giris').expect(200);
   const j = jetonu(sayfa.text);
@@ -302,9 +302,9 @@ test('5: giriş formunda Login CSRF engellenir (eksik/başka istemci jetonu ve �
   assert.strictEqual(basarili.status, 302);
 });
 
-// ---------- Madde 6: Oturum çerezi üretimde __Host- önekli, yerelde HTTP uyumlu ----------
+// ---------- Oturum çerezi üretimde __Host- önekli, yerelde HTTP uyumlu ----------
 
-test('6: oturum ve giriş çerezleri yerelde HTTP uyumlu, NODE_ENV=production iken __Host- önekli (Secure, Path=/, Domain yok)', async () => {
+test('oturum ve giriş çerezleri yerelde HTTP uyumlu, NODE_ENV=production iken __Host- önekli (Secure, Path=/, Domain yok)', async () => {
   // 1) Yerel (HTTP): connect.sid, Secure yok
   const ajan = request.agent(app);
   const g = await ajan.get('/yonetim/giris').expect(200);
@@ -376,9 +376,9 @@ test('6: oturum ve giriş çerezleri yerelde HTTP uyumlu, NODE_ENV=production ik
   assert.strictEqual(uretimSonuc.status, 0, 'üretim alt süreci hatası:\n' + uretimSonuc.stdout + uretimSonuc.stderr);
 });
 
-// ---------- Madde 7: BREACH koruması ----------
+// ---------- BREACH koruması ----------
 
-test('7: BREACH koruması — CSRF jetonu her yanıtta farklı maskelenir (ikisi de geçerli) ve yönetim HTML yanıtları sıkıştırılmaz', async () => {
+test('BREACH koruması — CSRF jetonu her yanıtta farklı maskelenir (ikisi de geçerli) ve yönetim HTML yanıtları sıkıştırılmaz', async () => {
   const { ajan } = oturum;
 
   // 1) Girişli oturumda iki ayrı yanıtta iki farklı maskeli jeton üretilir; ikisi de geçerlidir (çoklu sekme bozulmaz)

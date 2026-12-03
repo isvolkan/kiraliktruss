@@ -8,8 +8,7 @@ const kayit = require('../lib/kayit'); // işlem günlüğü
 
 const router = express.Router();
 
-// Kalıp listesi sitedekiyle aynı kaynaktan: P.kalipListesi (H.KALIPLAR + kayıttaki görünürlük / sıra). Önceden burada sabit
-// "ilk üç" (kale, çerçeve, düz) vardı; sitede 5 kalıp görünürken yönetimde 3'ü görünüyordu.
+// Kalıp listesi sitedekiyle aynı kaynaktan: P.kalipListesi (H.KALIPLAR + kayıttaki görünürlük / sıra).
 // Formdaki kalıp satırları (hata dönüşünde gönderilen hâl korunur)
 function formKaliplari(g) {
   const dizi = (v) => (Array.isArray(v) ? v : v === undefined ? [] : [v]).map((x) => (typeof x === 'string' ? x : ''));

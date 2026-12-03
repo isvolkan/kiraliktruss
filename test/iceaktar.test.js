@@ -1,4 +1,4 @@
-// [coklu-foto] Toplu içe aktarma (/yonetim/iceaktar): CSV okuma (BOM, ';' / ',' ayırıcı, Windows-1254, tırnak), satır denetimi
+// Toplu içe aktarma (/yonetim/iceaktar): CSV okuma (BOM, ';' / ',' ayırıcı, Windows-1254, tırnak), satır denetimi
 // (bilinmeyen tür, eksik fotoğraf, geçersiz yıl), önizleme → onay akışı, tek işlem (yarım ekleme yok), belirteç sahipliği, CSRF.
 // Çalıştırma: node --test test/iceaktar.test.js (yerel veritabanı açık olmalı)
 require('dotenv').config();

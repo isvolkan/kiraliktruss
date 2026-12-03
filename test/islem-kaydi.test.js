@@ -1,5 +1,5 @@
 // İşlem günlüğü testleri: kayıt üretimi (giriş, şifre, çıkış), kişisel veri, kaydet'in hata vermemesi, pano / liste sayfaları.
-// Teklif ve çalışma kayıt testleri P0'da test/yonetim-teklif.test.js ve test/yonetim-calisma.test.js'e taşındı.
+// Teklif ve çalışma kayıt testleri test/yonetim-teklif.test.js ve test/yonetim-calisma.test.js'e taşındı.
 // Çalıştırma: npm test   (yerel veritabanı çalışıyor ve göçler uygulanmış olmalı)
 require('dotenv').config();
 // Testler istemciyi CF-Connecting-IP ile ayırır; başlığa güven varsayılan kapalı (lib/istemci-ip.js), bu dosyada açılır
@@ -161,9 +161,9 @@ test('günlük: şifre değişikliği ve çıkış kaydedilir (şifre yazılmaz)
   assert.strictEqual((await kayitlar('tur = $1 AND kullanici_id = ' + yonId, 'cikis')).length, 1);
 });
 
-// ---------- Güvenlik: T2 (giriş günlüğü tavanı, saklama, e-posta maskesi, hesap sınırı) ----------
+// ---------- Güvenlik: giriş günlüğü tavanı, saklama, e-posta maskesi, hesap sınırı ----------
 
-test('T2 maskele: geçersiz biçim "(geçersiz e-posta)", alan adı [a-z0-9.-] ile sınırlı ve kısaltılır', () => {
+test('maskele: geçersiz biçim "(geçersiz e-posta)", alan adı [a-z0-9.-] ile sınırlı ve kısaltılır', () => {
   assert.strictEqual(kayit.epostaMaskele('x'), '(geçersiz e-posta)');
   assert.strictEqual(kayit.epostaMaskele('x@ Şifreniz sıfırlandı, hemen 0850 arayın'), '(geçersiz e-posta)');
   assert.strictEqual(kayit.epostaMaskele('a@b c'), '(geçersiz e-posta)');
@@ -173,7 +173,7 @@ test('T2 maskele: geçersiz biçim "(geçersiz e-posta)", alan adı [a-z0-9.-] i
   assert.strictEqual(kayit.epostaMaskele('a@' + 'd'.repeat(60) + '.com'), 'a***@' + 'd'.repeat(30) + '…');
 });
 
-test('T2 tavan: başarısız giriş yazımı saatlik tavana bağlı; aşan atlanır, yeni pencerede tek özet satırı yazılır', async () => {
+test('tavan: başarısız giriş yazımı saatlik tavana bağlı; aşan atlanır, yeni pencerede tek özet satırı yazılır', async () => {
   const eskiTavan = process.env.GIRIS_KAYIT_SAATLIK_TAVAN;
   process.env.GIRIS_KAYIT_SAATLIK_TAVAN = '3';
   kayit.basarisizGirisSifirla();
@@ -197,7 +197,7 @@ test('T2 tavan: başarısız giriş yazımı saatlik tavana bağlı; aşan atlan
   }
 });
 
-test('T2 saklama: 90 günden eski giriş kayıtları temizlik işiyle silinir, yenisi ve başka türler kalır', async () => {
+test('saklama: 90 günden eski giriş kayıtları temizlik işiyle silinir, yenisi ve başka türler kalır', async () => {
   const temizlik = require('../lib/temizlik');
   const imza = 'saklama-' + ETIKET;
   const ekle = (tur, yas) => pool.query(

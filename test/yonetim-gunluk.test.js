@@ -18,7 +18,7 @@ const SIFRE = 'gecici-sifre-2468';
 const MOBIL = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1';
 const MASAUSTU = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 let yonId, ilkOlay, ilkIslem, ilkSaklama, ipNo = 0;
-// Sayaç testleri gerçek bir çalışmanın yoluna yazar (sayaç yalnız var olan çalışmayı sayar); bugünkü değer saklanır, sonda geri yazılır [inceleme]
+// Sayaç testleri gerçek bir çalışmanın yoluna yazar (sayaç yalnız var olan çalışmayı sayar); bugünkü değer saklanır, sonda geri yazılır
 let TEST_YOL = null, testYolOnce = 0;
 const BUGUN_SQL = "(now() AT TIME ZONE 'Europe/Istanbul')::date";
 const bugunSayac = async () => (await pool.query(`SELECT coalesce(sum(sayi), 0)::int AS n, count(*)::int AS satir FROM gunluk_sayac WHERE yol = $1 AND gun = ${BUGUN_SQL}`, [TEST_YOL])).rows[0];
@@ -274,7 +274,7 @@ test('günlük: CSV dışa aktarma (BOM, ; ayırıcı, süzgeç) yalnız yöneti
   assert.match(satir[1], /^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}:\d{2};E-postaya dokundu;\/sayfalama-testi;Masaüstü;$/);
 });
 
-test('P2 saklama süresi: Hesap sayfasına taşındı; onaysız istekte kayıt silinmez, onaylı istekte silinir', async () => {
+test('saklama süresi: Hesap sayfasına taşındı; onaysız istekte kayıt silinmez, onaylı istekte silinir', async () => {
   const { ajan, jeton } = await yonetici();
   await pool.query(`INSERT INTO olay_kayitlari (tur, yol, cihaz, olusturuldu) VALUES ('arama', '/saklama-testi', 'mobil', now() - interval '100 days'), ('arama', '/saklama-testi', 'mobil', now() - interval '10 days'), ('arama', '/saklama-testi', 'mobil', now())`);
   // Günlük sayfasında artık saklama formu yok; Hesap sayfasında var
@@ -353,7 +353,7 @@ test('A pano ve hareketler: panoda levha, takipte, sitede şu an, son işlemler,
   assert.ok([200, 404].includes((await ajan.get('/yonetim/planlayici')).status));
 });
 
-test('P2 olay etiketleri: "Telefona dokundu", "E-postaya dokundu", "Haritayı açtı"', () => {
+test('olay etiketleri: "Telefona dokundu", "E-postaya dokundu", "Haritayı açtı"', () => {
   assert.strictEqual(olay.TURLER.arama.etiket, 'Telefona dokundu');
   assert.strictEqual(olay.TURLER.eposta.etiket, 'E-postaya dokundu');
   assert.strictEqual(olay.TURLER.harita.etiket, 'Haritayı açtı');
@@ -390,7 +390,7 @@ test('olay yardımcıları: cihaz türü, bot ayrımı, yol temizliği', () => {
   for (const k of ['/yonetim', '/x', '/calismalar/abc', '', null, undefined, 5, '//a.b', 'iletisim']) assert.strictEqual(olay.yolTemizle(k), null, String(k));
 });
 
-test('[inceleme] sayaç: var olmayan çalışma yolu (/calismalar/<rastgele no>) sayılmaz, tablo şişirilemez', async () => {
+test('sayaç: var olmayan çalışma yolu (/calismalar/<rastgele no>) sayılmaz, tablo şişirilemez', async () => {
   const yol = '/calismalar/987654321';
   await pool.query('DELETE FROM gunluk_sayac WHERE yol = $1', [yol]);
   assert.strictEqual(await olay.sayfaSay(yol), false);

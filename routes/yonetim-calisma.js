@@ -6,7 +6,7 @@ const { matchedData } = require('express-validator');
 const pool = require('../db/pool');
 const { imzaKontrol, hazirla, kucukHazirla } = require('../lib/gorsel');
 const onbellek = require('../lib/gorsel-onbellek');
-const projeFoto = require('../lib/proje-foto'); // [coklu-foto] galeri (kapak dışındaki fotoğraflar)
+const projeFoto = require('../lib/proje-foto'); // galeri (kapak dışındaki fotoğraflar)
 const kayit = require('../lib/kayit'); // işlem günlüğü
 const vitrin = require('../lib/vitrin'); // "Sitede: Açılış · Şerit" rozetleri
 const { metin, sayi, benzer, hataNesnesi, bildir, yalnizMetin, FOTO_EN_COK } = require('../lib/yonetim-yardim');
@@ -14,7 +14,7 @@ const { projeKurallari } = require('../validators');
 const turler = require('../lib/turler'); // türler veritabanından (turler tablosu; yönetim → Türler)
 
 const router = express.Router();
-// [coklu-foto] Formdaki yardım metni için galeri sınırları
+// Formdaki yardım metni için galeri sınırları
 router.use('/projeler', (req, res, next) => { res.locals.fotoEnCok = FOTO_EN_COK; res.locals.projeFotoEnCok = projeFoto.PROJE_EN_COK; next(); });
 
 // Formun ve listenin tür seçenekleri: [{ anahtar, ad }] sıraya göre (lib/turler.js). Yeni çalışmada varsayılan: fuar, yoksa ilk tür.
@@ -52,7 +52,7 @@ async function hataliForm(req, res, hatalar, id, mevcut) {
   });
 }
 
-// [coklu-foto] Galeri dosyaları (fotolar alanı): içerik denetimi + proje başına sınır. Dönüş: { hata } ya da { dosyalar }
+// Galeri dosyaları (fotolar alanı): içerik denetimi + proje başına sınır. Dönüş: { hata } ya da { dosyalar }
 async function galeriDenetle(req, mevcutSayi = 0) {
   const g = await projeFoto.denetle(req.files && req.files.fotolar);
   if (g.hata) return g;
@@ -137,7 +137,7 @@ router.post('/projeler', projeKurallari, async (req, res) => {
   const { hata, alan, dosya } = await dosyayiDenetle(req);
   const galeri = hata ? { dosyalar: [] } : await galeriDenetle(req);
   if (galeri.hata) hatalar.fotolar = galeri.hata;
-  // [coklu-foto] Kapak seçilmediyse galerinin ilk fotoğrafı kapak olur
+  // Kapak seçilmediyse galerinin ilk fotoğrafı kapak olur
   let kapak = dosya;
   let ekler = galeri.dosyalar || [];
   if (!kapak && ekler.length) { kapak = ekler[0].buffer; ekler = ekler.slice(1); }
@@ -191,7 +191,7 @@ router.post('/projeler/:id', projeKurallari, async (req, res, next) => {
   const hatalar = hataNesnesi(req);
   const { hata, alan, dosya } = await dosyayiDenetle(req);
   if (hata) hatalar[alan] = hata;
-  // [coklu-foto] Yeni galeri fotoğrafları sona eklenir. Kapağı olmayan eski çalışmada ilk fotoğraf kapak olur.
+  // Yeni galeri fotoğrafları sona eklenir. Kapağı olmayan eski çalışmada ilk fotoğraf kapak olur.
   const galeri = hata ? { dosyalar: [] } : await galeriDenetle(req, await projeFoto.sayi(id));
   if (galeri.hata) hatalar.fotolar = galeri.hata;
   let kapak = dosya;
@@ -223,7 +223,7 @@ router.post('/projeler/:id', projeKurallari, async (req, res, next) => {
   res.redirect('/yonetim/projeler');
 });
 
-// ---- [coklu-foto] Galeri: fotoğraf sil, kapak yap. İkisi de düzenleme sayfasına döner. ----
+// ---- Galeri: fotoğraf sil, kapak yap. İkisi de düzenleme sayfasına döner. ----
 const duzenleAdresi = (id) => `/yonetim/projeler/${id}/duzenle`;
 
 router.post('/projeler/:id/fotolar/:fotoId/sil', async (req, res) => {

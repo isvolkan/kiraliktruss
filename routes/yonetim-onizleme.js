@@ -1,6 +1,6 @@
 // Yönetim: canlı önizleme uçları (/yonetim/onizleme/...). routes/yonetim.js bu yönlendiriciyi giriş denetiminden ve CSRF'ten
 // sonra bağlar: oturumsuz istek girişe yönlenir, jetonsuz POST 403 alır. Hiçbir uç veritabanına YAZMAZ ve ziyaret saymaz;
-// yanıtlar no-store'dur (routes/yonetim.js). Mimari: docs/yonetim-elestiri/tasarim-yonu-son.md §3.
+// yanıtlar no-store'dur (routes/yonetim.js).
 //
 //   GET  /kabuk/:kesit?genislik=1440|390&tema=acik|koyu   iframe kabuğu: sitenin CSS'i + kesitin ilk çizimi (kayıtlı ayarla).
 //        kesit: hero | serit | musteriler | hakkimizda (vitrin bölümleri), calisma (&id=), plan (&kalip=). Kabukta betik yoktur.

@@ -1,5 +1,5 @@
-// Bağımsız incelemenin bulgularının regresyon testleri: giriş kapısı ve e-posta sayacı, varlık yolu / özet belleği, sıkıştırma
-// belleği ve başlık sırası, aynı kaynak, giriş sayfası jetonu, SITE_URL. Her testin başındaki sayı bulgu numarasıdır.
+// Giriş kapısı ve e-posta sayacı, varlık yolu / özet belleği, sıkıştırma
+// belleği ve başlık sırası, aynı kaynak, giriş sayfası jetonu, SITE_URL.
 require('dotenv').config();
 process.env.CF_IP_GUVEN = 'true'; // testler istemciyi CF-Connecting-IP ile ayırır
 const { test, after } = require('node:test');
@@ -41,7 +41,7 @@ const epostaUret = (ad) => `${ad}-${Date.now()}@inceleme-test.invalid`;
 let ipNo = 0;
 const yeniIp = () => `198.19.0.${++ipNo}`;
 
-// ---------- 1 + 10: giriş kapısı ----------
+// ---------- Giriş kapısı ----------
 
 // Giriş formunun çerezi ve jetonu
 async function girisFormu() {
@@ -73,7 +73,7 @@ async function bcryptYerine(sahte, is) {
   try { await is(); } finally { bcrypt.compare = asil; }
 }
 
-test('1 gecikme beklerken kopan istekler giriş kapısını tüketmez ve bcrypt\'e ulaşmaz', async () => {
+test('gecikme beklerken kopan istekler giriş kapısını tüketmez ve bcrypt\'e ulaşmaz', async () => {
   const geri = envGecici({ HESAP_GECIKME_ESIGI: '1', BCRYPT_ESZAMANLI: '1' });
   let cagri = 0;
   try {
@@ -96,7 +96,7 @@ test('1 gecikme beklerken kopan istekler giriş kapısını tüketmez ve bcrypt\
   } finally { geri(); }
 });
 
-test('1 + 10 dolu kapının 503 yanıtı e-posta sayacına yazılmaz; kapı her yanıtta bir kez bırakılır', async () => {
+test('dolu kapının 503 yanıtı e-posta sayacına yazılmaz; kapı her yanıtta bir kez bırakılır', async () => {
   const geri = envGecici({ HESAP_GENEL_SINIRI: '2', BCRYPT_ESZAMANLI: '1' });
   let birak, girdi;
   const iceride = new Promise((ok) => { girdi = ok; });
@@ -129,9 +129,9 @@ test('1 + 10 dolu kapının 503 yanıtı e-posta sayacına yazılmaz; kapı her 
   } finally { birak(); geri(); }
 });
 
-// ---------- 2 + 11: varlık yolları ve özet belleği ----------
+// ---------- Varlık yolları ve özet belleği ----------
 
-test('2 çoklu "/" tek kayda iner; özet belleği normalize yolla anahtarlanır ve sınırlıdır', () => {
+test('çoklu "/" tek kayda iner; özet belleği normalize yolla anahtarlanır ve sınırlıdır', () => {
   varlik.temizle();
   const asil = varlik.ozet('/css/site.css');
   assert.ok(asil);
@@ -151,7 +151,7 @@ test('2 çoklu "/" tek kayda iner; özet belleği normalize yolla anahtarlanır 
   } finally { varlik.SINIRLAR.kayit = sinir; varlik.temizle(); }
 });
 
-test('11 ters bölü (düz ya da %5c) içeren yol reddedilir', () => {
+test('ters bölü (düz ya da %5c) içeren yol reddedilir', () => {
   for (const y of ['/css\\site.css', '/css%5csite.css', '/css%5Csite.css', '/css/..\\..\\.env', '/\\.env']) {
     assert.strictEqual(varlik.dosyaYolu(y), null, y);
     assert.strictEqual(varlik.ozet(y), null, y);
@@ -159,9 +159,9 @@ test('11 ters bölü (düz ya da %5c) içeren yol reddedilir', () => {
   assert.ok(varlik.dosyaYolu('/css/site.css?x=%5c'), 'sorgudaki işaret yolu etkilemez');
 });
 
-// ---------- 3 + 4: sıkıştırma ----------
+// ---------- Sıkıştırma ----------
 
-test('3 sınırı aşan güncellemede bayat kopya silinir; bayt muhasebesi eksiye düşmez', async () => {
+test('sınırı aşan güncellemede bayat kopya silinir; bayt muhasebesi eksiye düşmez', async () => {
   const klasor = fs.mkdtempSync(path.join(os.tmpdir(), 'sikistir-'));
   const dosya = path.join(klasor, 'a.js');
   const sinir = sikistir.SINIRLAR.bellekBayt;
@@ -188,7 +188,7 @@ test('3 sınırı aşan güncellemede bayat kopya silinir; bayt muhasebesi eksiy
   }
 });
 
-test('4 sıkıştırma hata verirse Content-Encoding yazılmamış olur', async () => {
+test('sıkıştırma hata verirse Content-Encoding yazılmamış olur', async () => {
   const basliklar = {};
   let gonderilen = null;
   let bitti;
@@ -210,9 +210,9 @@ test('4 sıkıştırma hata verirse Content-Encoding yazılmamış olur', async 
   assert.strictEqual(gonderilen, 'x'.repeat(5000));
 });
 
-// ---------- 5, 6, 9 ----------
+// ---------- Aynı kaynak, giriş jetonu ve SITE_URL ----------
 
-test('5 aynı kaynak: büyük harf ve varsayılan port fark yaratmaz', () => {
+test('aynı kaynak: büyük harf ve varsayılan port fark yaratmaz', () => {
   const sonuc = (origin, host) => ayniKaynak({ get: (k) => ({ origin, host })[k.toLowerCase()] });
   assert.strictEqual(sonuc('http://a.test', 'A.Test'), 'ayni');
   assert.strictEqual(sonuc('http://a.test', 'a.test:80'), 'ayni');
@@ -226,12 +226,12 @@ test('5 aynı kaynak: büyük harf ve varsayılan port fark yaratmaz', () => {
   assert.strictEqual(sonuc('http://a.test', undefined), 'baska');
 });
 
-test('6 /yonetim/giris/ (sonda /) de giriş jetonu alır', async () => {
+test('/yonetim/giris/ (sonda /) de giriş jetonu alır', async () => {
   const r = await request(app).get('/yonetim/giris/').expect(200);
   jetonu(r.text);
 });
 
-test('9 SITE_URL yalnız kök adres; siteAdresi origin döner', () => {
+test('SITE_URL yalnız kök adres; siteAdresi origin döner', () => {
   assert.strictEqual(siteUrlDogrula('https://ornek.test'), 'https://ornek.test');
   assert.strictEqual(siteUrlDogrula('https://Ornek.test:443/'), 'https://ornek.test');
   assert.strictEqual(siteUrlDogrula('http://localhost:3000'), 'http://localhost:3000');

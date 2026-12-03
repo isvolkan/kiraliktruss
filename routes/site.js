@@ -1,4 +1,4 @@
-// Ziyaretçiye açık sayfalar: ana sayfa, çalışmalar, hakkımızda, iletişim, teklif formu, proje fotoğrafları.
+// Ziyaretçiye açık sayfalar: ana sayfa, çalışmalar, hakkımızda, iletişim, teklif formu.
 // Her rota kendi sorgusunu yapar ve görünümünü doğrudan çizer (görünümler views/, varlıklar public/).
 const express = require('express');
 const rateLimit = require('express-rate-limit');
@@ -10,7 +10,7 @@ const istemciIp = require('../lib/istemci-ip');
 const vitrin = require('../lib/vitrin');
 const gorselUrl = require('../lib/gorsel-url');
 const olay = require('../lib/olay');
-const { haritaHazirla } = require('../lib/harita'); // [arayuz] çalışmalar il haritası
+const { haritaHazirla } = require('../lib/harita'); // çalışmalar il haritası
 const suzgec = require('../lib/calismalar-suzgec'); // çalışmalar süzgeci: yıl kirişi ve tür kelimeleri (veriden, sabit değil)
 const turler = require('../lib/turler'); // tür adları turler tablosundan (res.locals.turAdlari / turAdi)
 const onizleme = require('../lib/calismalar-onizleme'); // /calismalar?onizleme=1|2: bellekte sahte veri (DB'ye yazmaz)
@@ -61,8 +61,8 @@ router.use(require('./olay'));
 
 // ---------- Sayfalar ----------
 
-// Ana sayfa: hero fotoğrafları, son kurulumlar şeridi, sayılar, müşteri adları listesi, hero'daki satır içi teklif formu.
-// Üç listenin içeriği ve sırası yönetimden belirlenir (/yonetim/vitrin, lib/vitrin.js); boş liste → şablon bölümü basmaz.
+// Ana sayfa: hero fotoğrafları, "Son kurulumlardan" şeridi, sayılar, müşteri adları listesi, hero'daki satır içi teklif formu.
+// Açılış yuvaları ve iki liste yönetimden belirlenir (/yonetim/vitrin, lib/vitrin.js); boş liste → şablon bölümü basmaz.
 router.get('/', async (req, res) => {
   const [sayilar, v] = await Promise.all([
     pool.query(`SELECT count(*)::int AS proje,
@@ -151,8 +151,8 @@ router.get('/calismalar', async (req, res) => {
     pool.query(`SELECT array_agg(DISTINCT sehir) FILTER (WHERE sehir IS NOT NULL) AS sehirler,
                        array_agg(DISTINCT yil) FILTER (WHERE yil IS NOT NULL) AS yillar FROM projeler`),
     turIs, // tür levhalarındaki sayılar
-    pool.query('SELECT sehir, count(*)::int AS n, min(yil) AS ilk, max(yil) AS son FROM projeler WHERE sehir IS NOT NULL GROUP BY sehir'), // [arayuz] harita: şehir sayıları ve yıl aralığı
-    // [arayuz] harita önizlemesi: her şehrin en yeni 12 gerçek çalışması (ad + küçük fotoğraf)
+    pool.query('SELECT sehir, count(*)::int AS n, min(yil) AS ilk, max(yil) AS son FROM projeler WHERE sehir IS NOT NULL GROUP BY sehir'), // harita: şehir sayıları ve yıl aralığı
+    // harita önizlemesi: her şehrin en yeni 12 gerçek çalışması (ad + küçük fotoğraf)
     pool.query(`SELECT id, musteri, etkinlik, sehir, yil, v FROM (
                   SELECT id, musteri, etkinlik, sehir, yil, ${SURUM},
                          row_number() OVER (PARTITION BY sehir ORDER BY yil DESC NULLS LAST, id DESC) AS sira
@@ -162,8 +162,8 @@ router.get('/calismalar', async (req, res) => {
   const s = secenekler.rows[0];
   const turSayilari = { tumu: 0 }; // { tumu, <tür>: sayı } — türler veritabanındaki gerçek değerler
   for (const r of turler.rows) { if (!r.tur) continue; turSayilari[r.tur] = r.n; turSayilari.tumu += r.n; }
-  const sehirBilgi = Object.fromEntries(sehirGruplari.rows.map((r) => [r.sehir, { n: r.n, ilk: r.ilk, son: r.son }])); // [arayuz]
-  const sehirOrnek = {}; // [arayuz] harita önizlemesi
+  const sehirBilgi = Object.fromEntries(sehirGruplari.rows.map((r) => [r.sehir, { n: r.n, ilk: r.ilk, son: r.son }]));
+  const sehirOrnek = {}; // harita önizlemesi
   for (const r of sehirOrnekleri.rows) (sehirOrnek[r.sehir] = sehirOrnek[r.sehir] || []).push(r);
   // Sonuç yoksa gerçek "Son çalışmalar" (en yeni 4 kayıt; sayaç/uydurma yok) gösterilir
   const sonCalismalar = liste.rows.length ? [] : (await pool.query(
@@ -180,7 +180,7 @@ router.get('/calismalar', async (req, res) => {
     yillar: (s.yillar || []).sort((a, b) => b - a),
     turSayilari,
     yilSayilari: Object.fromEntries(yilGruplari.rows.map((r) => [r.yil, r.n])),
-    sehirBilgi, sehirOrnek, haritaHazirla, // [arayuz] il haritası verisi (lib/harita.js)
+    sehirBilgi, sehirOrnek, haritaHazirla, // il haritası verisi (lib/harita.js)
     suzgec, // yıl kirişi ve tür kelimeleri modeli (lib/calismalar-suzgec.js)
   });
 });
@@ -194,7 +194,7 @@ router.get('/calismalar/:id', async (req, res, next) => {
     pool.query(
       `SELECT id, musteri, etkinlik, sehir, yil, tur, ${SURUM} FROM projeler WHERE id <> $1 AND (tur = $2 OR sehir = $3)
        ORDER BY yil DESC NULLS LAST LIMIT 4`, [id, rows[0].tur, rows[0].sehir]),
-    require('../lib/proje-foto').liste(id), // [coklu-foto] kapak dışındaki galeri fotoğrafları (views/parca/calisma-ust.ejs)
+    require('../lib/proje-foto').liste(id), // kapak dışındaki galeri fotoğrafları (views/parca/calisma-ust.ejs)
   ]);
   res.render('calisma', { baslik: rows[0].etkinlik ? `${rows[0].musteri} — ${rows[0].etkinlik}` : rows[0].musteri, p: rows[0], benzer: yakin.rows, fotolar });
 });
@@ -301,7 +301,7 @@ router.get('/teklif', async (req, res) => {
 });
 
 // Hız sınırı: aynı istemciden 15 dakikada en fazla 5 GEÇERLİ teklif. Sayaç anahtarı lib/istemci-ip.js'ten gelir
-// (Cloudflare'in CF-Connecting-IP başlığı; yoksa req.ip). Limiter yalnız doğrulamayı geçen gönderime uygulanır: doğrulama hatası (422)
+// (CF_IP_GUVEN=true ise Cloudflare'in CF-Connecting-IP başlığı; yoksa req.ip). Limiter yalnız doğrulamayı geçen gönderime uygulanır: doğrulama hatası (422)
 // ve bal küpü yanıtı limiter'dan ÖNCE döner, sayaca girmez; hatasını düzeltip yeniden gönderen gerçek kullanıcı cezalandırılmaz.
 // skipFailedRequests KULLANILMAZ: geçerli gönderim, istemci bağlantıyı kessin ya da yanıt hata olsun, her zaman sayılır.
 const SINIR_PENCERE_MS = 15 * 60 * 1000;
@@ -344,7 +344,7 @@ async function teklifiDogrula(req, res, next) {
   next();
 }
 
-// Günlük tavanlar (GUVENLIK.md T1; O1): (1) IP bloğu başına (IPv4 /24, IPv6 /56) günde 20 teklif: kayıt şişmesine karşı, dolunca 429 kutusu +
+// Günlük tavanlar (girişsiz formun kötüye kullanımına karşı): (1) IP bloğu başına (IPv4 /24, IPv6 /56) günde 20 teklif: kayıt şişmesine karşı, dolunca 429 kutusu +
 // telefon; TEKLIF_BLOK_TAVAN ile ayarlanır. (2) Son 24 saatte toplam TEKLIF_GUNLUK_TAVAN (200): teklifi REDDETMEZ, yalnız yönetici e-postasını
 // durdurur (teklif panelde görünür; saatlik e-posta tavanı lib/bildirim.js'te). Çok adresli saldırgan gerçek müşteriyi engelleyemesin.
 // Her ikisi de her istekte okunur.
@@ -374,7 +374,7 @@ router.post('/teklif', genelPost, yalnizAyniKaynak, formuDuzlestir, teklifKurall
      v.gun_sayisi || 1, v.metretul || null, req.body.kurulum === 'on', v.mesaj || null]
   );
   const t = kayit.rows[0];
-  await require('../lib/planlayici').teklifeBagla(t.id, req.body.plan_id).catch((e) => console.error('Plan teklife bağlanamadı:', e.message)); // [planlayici]
+  await require('../lib/planlayici').teklifeBagla(t.id, req.body.plan_id).catch((e) => console.error('Plan teklife bağlanamadı:', e.message));
   // Yöneticiye e-posta: beklenmez (ziyaretçi hemen yönlenir); hata olursa yalnız loglanır
   bildirimGonder(t);
   islemGunlugunaYaz(t);
@@ -438,4 +438,4 @@ router.get('/kvkk', (req, res) => res.render('kvkk', { baslik: 'KVKK Aydınlatma
 router.use((req, res) => res.status(404).render('404', { baslik: 'Sayfa bulunamadı' }));
 
 module.exports = router;
-module.exports.turFotolari = turFotolari; // testler önbelleği boşaltabilsin (turFotolari.temizle)
+module.exports.turFotolari = turFotolari; // testler turFotolari.temizle çağırır (önbellek olmadığı için boş işlev)

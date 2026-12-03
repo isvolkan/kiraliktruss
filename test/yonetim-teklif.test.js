@@ -1,5 +1,4 @@
 // Yönetim: teklif talepleri (listele, ayrıntı, durum + not, okunmadı, sil, CSV) ve teklif işlem günlüğü.
-// P0'da yonetim.test.js, akislar.test.js ve islem-kaydi.test.js'ten taşındı (iddialar aynı). Sahibi: P2.
 // Çalıştırma: npm test   (yerel veritabanı çalışıyor, npm run seed yapılmış ve göçler uygulanmış olmalı)
 require('dotenv').config();
 const { test, before, after } = require('node:test');
@@ -39,7 +38,6 @@ async function teklifEkle(ek = '') {
 
 function yarin() { return new Date(Date.now() + 86400000).toISOString().slice(0, 10); }
 
-// [yonetim.test.js:159'dan]
 test('yönetim: teklif açılınca okundu olur; durum ve not güncellenir; okunmamış rozeti', async () => {
   const { ajan, jeton } = await yonetici();
   const id = await teklifEkle(' Takip');
@@ -78,7 +76,6 @@ test('yönetim: teklif açılınca okundu olur; durum ve not güncellenir; okunm
   assert.strictEqual(s.rowCount, 0);
 });
 
-// [yonetim.test.js:194'ten]
 test('yönetim: teklifler CSV (UTF-8 BOM, ; ayırıcı, Türkçe karakter, tırnak kaçışı)', async () => {
   const { ajan } = await yonetici();
   await teklifEkle(' CSV Şükrü');
@@ -180,7 +177,7 @@ test('kayıt: teklif açılınca bir kez "okundu", durum değişince "eski → y
   assert.strictEqual(silme.length, 1, 'adsız silme kaydı yazılmalı');
 });
 
-test('P2 teklifler: okunmamış sayacı süzgeçle aynı where koşulunu kullanır', async () => {
+test('teklifler: okunmamış sayacı süzgeçle aynı where koşulunu kullanır', async () => {
   const { ajan } = await yonetici();
   const okunmamisId = await teklifEkle(' SuzgecOkunmamis');
   const okunmusId = await teklifEkle(' SuzgecOkunmus');
@@ -208,7 +205,7 @@ test('P2 teklifler: okunmamış sayacı süzgeçle aynı where koşulunu kullan�
   await pool.query('DELETE FROM teklifler WHERE id = ANY($1::int[])', [[okunmamisId, okunmusId]]);
 });
 
-test('P2 teklifler: "3D Planlı" etiketi planlı teklifte görünür, plansız teklifte görünmez', async () => {
+test('teklifler: "3D Planlı" etiketi planlı teklifte görünür, plansız teklifte görünmez', async () => {
   const P = require('../lib/planlayici');
   const { ajan } = await yonetici();
   const planliId = await teklifEkle(' Planli');
@@ -227,7 +224,7 @@ test('P2 teklifler: "3D Planlı" etiketi planlı teklifte görünür, plansız t
   }
 });
 
-test('P2 teklif ayrıntısı: tek formda 4 durum düğmesi notu birlikte kaydeder; wa.me yalnız cep numarasında; mailto gövdesinde No. yazar; sil ayrı bölümde', async () => {
+test('teklif ayrıntısı: tek formda 4 durum düğmesi notu birlikte kaydeder; wa.me yalnız cep numarasında; mailto gövdesinde No. yazar; sil ayrı bölümde', async () => {
   const { ajan, jeton } = await yonetici();
   const cepId = await teklifEkle(' CepDetay');
   const { rows: [sabit] } = await pool.query(

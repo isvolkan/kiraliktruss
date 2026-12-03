@@ -1,8 +1,8 @@
-// [duzeltme-202612] Uçtan uca testte bulunan 4 küçük sorun:
+// Form ve CSV hata davranışları (4 durum):
 //  1) CSV'de başlıktan fazla hücre sessizce atılıyordu  2) hata metni alan düzeltilince kalkmıyordu
 //  3) kapak fotoğrafı etiketi gerçek kuralı söylemiyordu  4) 422 sonrası yenileme "yeniden gönder" soruyordu
 // Veritabanına kayıt YAZMAZ (yalnız GET ve doğrulamada 422 dönen istekler).
-// Çalıştırma: node --test test/duzeltme-202612.test.js (yerel veritabanı açık olmalı)
+// Çalıştırma: node --test test/form-ve-csv-hatalari.test.js (yerel veritabanı açık olmalı)
 require('dotenv').config();
 const { test, after } = require('node:test');
 const assert = require('node:assert');

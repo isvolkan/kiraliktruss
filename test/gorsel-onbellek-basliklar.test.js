@@ -1,6 +1,6 @@
-// Ziyaretçi tarafı güvenlik denetimi regresyon testleri:
-// A) /gorsel/:id farklı/yanlış ?v ile önbelleği ıskalamaz (DB okumaz) ve immutable almaz; gerçek ?v immutable kalır.
-// B) Permissions-Policy başlığı camera=(), microphone=(), geolocation=() olarak döner.
+// Ziyaretçi tarafı güvenlik testleri:
+// - /gorsel/:id farklı/yanlış ?v ile önbelleği ıskalamaz (DB okumaz) ve immutable almaz; gerçek ?v immutable kalır.
+// - Permissions-Policy başlığı camera=(), microphone=(), geolocation=() olarak döner.
 require('dotenv').config();
 const { test, after } = require('node:test');
 const assert = require('node:assert');
@@ -25,7 +25,7 @@ async function fotografliProje() {
   )).rows[0];
 }
 
-test('A: /gorsel/:id farklı v ile ikinci kez DB\'ye gitmez ve yanlış v immutable almaz', async () => {
+test('/gorsel/:id farklı v ile ikinci kez DB\'ye gitmez ve yanlış v immutable almaz', async () => {
   const p = await fotografliProje();
   const taban = `/gorsel/${p.id}?boy=kucuk`;
   onbellek.sil(p.id);
@@ -64,7 +64,7 @@ test('A: /gorsel/:id farklı v ile ikinci kez DB\'ye gitmez ve yanlış v immuta
   assert.strictEqual((await request(app).get(taban).expect(200)).headers['cache-control'], 'no-cache');
 });
 
-test('B: Permissions-Policy başlığı ana sayfa, alt sayfa ve görsel yanıtlarında mevcut', async () => {
+test('Permissions-Policy başlığı ana sayfa, alt sayfa ve görsel yanıtlarında mevcut', async () => {
   const p = await fotografliProje();
   for (const yol of ['/', '/iletisim', `/gorsel/${p.id}?boy=kucuk`]) {
     const r = await request(app).get(yol).expect(200);

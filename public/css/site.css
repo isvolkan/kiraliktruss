@@ -21,7 +21,7 @@
   /* İçerik kabı: --kap içerik alanının en geniş hâli (kenar boşluğu hariç), --yan kenar boşluğu. Telefonda 20 px; ≥768 px'te
      ekranla büyür: 768–1280'de 40 (eskisiyle aynı), 1366'da 57, ≥1440'ta 72. 72 px, üst barda tema düğmesine (8 + 48 + 16) yetecek
      paydır: ≥1440'ta sağ küme içeriğin sağ ucuyla hizalı kalır. 1920 pencerede içerik 1680 px, her yanda ~112 px boşluk.
-     taslak5: tasarim-taslagi-c ölçüsü. Genişlik sınırı yok (--kap ekran kadar), kenar clamp(20px, 3.4vw, 48px): 1920'de her yanda 48 px. */
+     Genişlik sınırı yok (--kap ekran kadar), kenar clamp(20px, 3.4vw, 48px): 1920'de her yanda 48 px. */
   --kap: 100vw;
   --yan: clamp(20px, 3.4vw, 48px);
   --olcu: 29em;           /* paragraf satır boyu: Barlow'da gerçek ~65–75 karakter (ch "0" genişliğidir, 80–94 veriyordu) */
@@ -39,7 +39,7 @@
   --dugme-hover: #2A2E35;
   --imza: #2A2E35;        /* footer dev imza harfleri */
 
-  /* Taslak 3 arayüz sistemi: tek eğri, üç süre (hover / basma / sahne-slayt), keskin köşe */
+  /* Arayüz sistemi: tek eğri, üç süre (hover / basma / sahne-slayt), keskin köşe */
   --egri-arayuz: cubic-bezier(.19, 1, .22, 1);
   --sure-hover: .4s;
   --sure-bas: .12s;
@@ -230,7 +230,7 @@ html[data-tema="koyu"] body:not(.yonetim-govde) .pl-aci-dugmeler button[aria-pre
   border-bottom: 1px solid transparent; transition: border-color 250ms, box-shadow 250ms, background-color 250ms;
 }
 html.kaydi .ust { border-bottom-color: var(--cizgi); box-shadow: 0 6px 24px -18px rgba(0, 0, 0, .5); }
-/* Şeffaf üst çubuk (Taslak C): yalnız tam ekran fotoğraflı hero'su olan sayfalarda (body.ust-seffaf, şimdilik ana sayfa) ve yalnız JS
+/* Şeffaf üst çubuk: yalnız tam ekran fotoğraflı hero'su olan sayfalarda (body.ust-seffaf, şimdilik ana sayfa) ve yalnız JS
    varken (eşiği html.kaydi bildirir; JS yoksa bar eskisi gibi dolu kalır). Sayfanın en başında bar zemini yok, hero fotoğrafı ekranın
    en üstünden başlar (bar negatif alt boşlukla hero'nun üstüne biner, yer kaplamaz); yazılar beyaz, arkada yalnız renksiz koyu gradyan.
    40 px kayınca (site.js ustCubuk) bugünkü dolu hâline .4 sn'de geçer, başa dönünce yeniden şeffaflaşır. Yükseklik --ust-h + 1 px (kenarlık):
@@ -393,7 +393,7 @@ html.tema-anlik, html.tema-anlik * { transition: none !important; }
   .ust-zeplin:hover .zeplin-logo { border-color: var(--yazi); }
 }
 @media (min-width: 1200px) { .ust-tel { display: inline-flex; } }
-/* taslak5: "Planla" sağ kümede, telefonun solunda. Sol menüyle aynı yazı ve alt çizgi (.ust-menu a kuralları); arasında 1 px ayraç */
+/* "Planla" sağ kümede, telefonun solunda. Sol menüyle aynı yazı ve alt çizgi (.ust-menu a kuralları); arasında 1 px ayraç */
 .ust-planla { display: none; position: relative; margin-left: 0; }
 .ust-planla::before { content: attr(data-t); display: block; height: 0; overflow: hidden; visibility: hidden; padding: 0 12px; font-weight: 700; white-space: nowrap; }
 @media (min-width: 1024px) {
@@ -555,7 +555,7 @@ html[data-tema="koyu"] .alan input:focus, html[data-tema="koyu"] .alan select:fo
 .alan-onay .alan-hata { flex-basis: 100%; }
 
 /* ---------- Ana sayfa: hero ---------- */
-/* Taslak C "gece kurulumu": ekranı dolduran (yapışık üst çubuk hariç) doğal renkli kurulum fotoğrafı; üstünde yalnız renksiz koyu
+/* "Gece kurulumu" hero: ekranı dolduran (yapışık üst çubuk hariç) doğal renkli kurulum fotoğrafı; üstünde yalnız renksiz koyu
    gölge (--golge, kırmızı = yeşil = mavi). Renk katmanı, tonlama ve perde geçişi yoktur. İki temada aynı görünür. İçerik alta yaslı;
    sığmayan kısa ekranda min-height sayesinde hero uzar, içerik kesilmez. Fotoğraf değişimi yumuşak saydamlık geçişi (js: heroSecici). */
 .hero {
@@ -606,7 +606,7 @@ html:not(.js) .hero-secici { display: none; }
 .hero-ara { margin: 0; color: var(--beyaz); }
 .hero-ara a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; white-space: nowrap; color: var(--beyaz); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; text-decoration-color: rgba(255, 255, 255, .55); transition: text-decoration-color 150ms; }
 .hero-ara a:hover { text-decoration-color: var(--beyaz); }
-/* Hero "Teklif iste" → tek satırlık 3 soruluk form (docs/ai/gorevler/t4e-secim.md: G-04 düğmeden büyüyen panel + K-43 sıralı belirme).
+/* Hero "Teklif iste" → tek satırlık 3 soruluk form (düğmeden büyüyen panel + sıralı belirme).
    Kap (.hero-teklif) düğmenin genişliğinden forma kadar sağa uzar (width .6 sn, kapanış .42 sn); düğme söner, koyu buzlu cam şerit ve
    alanlar sırayla belirir (.2 sn + sıra × 45 ms). Genişlik / yükseklik hedefleri JS'ten (--kw kapalı düğme, --fw açık genişlik, --fh açık yükseklik).
    ≤768 px: sağa değil aşağı açılır (yükseklik geçişi), alanlar alt alta. JS yoksa form gizli, düğme düz /teklif bağlantısı kalır. */
@@ -656,7 +656,7 @@ html.js .hero-teklif.acik .hero-teklif-ac { opacity: 0; visibility: hidden; poin
 .htf-kapat svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 /* Odak halkası kabın içinde kalır (kap taşanı kırpar) */
 html.js body .hero-teklif .hero-teklif-form :focus-visible { outline: 2px solid var(--beyaz); outline-offset: -5px; box-shadow: none; }
-/* Sıralı belirme (K-43): kapanırken alanlar hemen solar, açılırken kap uzamaya başladıktan sonra sırayla gelir */
+/* Sıralı belirme: kapanırken alanlar hemen solar, açılırken kap uzamaya başladıktan sonra sırayla gelir */
 .htf-alan, .htf-devam, .htf-kapat { opacity: 0; translate: 24px 0; transition: opacity .15s ease, translate 0s .15s; }
 .hero-teklif.acik .htf-alan, .hero-teklif.acik .htf-kapat {
   opacity: 1; translate: 0 0;
@@ -689,7 +689,7 @@ html.js .hero-teklif.acik .htf-devam {
   .hero-eylem.satir-acik .hero-ara { animation: none; }
   .htf-alan, .htf-devam, .htf-kapat { translate: 0 0 !important; }
 }
-/* [planlayici] Hero'da ikincil "Kurulumunu planla" bağlantısı: ana çağrının altında, küçük ve sakin */
+/* Hero'da ikincil "Kurulumunu planla" bağlantısı: ana çağrının altında, küçük ve sakin */
 .hero-planla { margin: 6px 0 0; color: rgba(255, 255, 255, .8); font-size: 15px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
 .hero-planla a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 17px; color: var(--beyaz); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: rgba(255, 255, 255, .55); }
 .hero-planla a:hover { text-decoration-color: var(--beyaz); }
@@ -745,7 +745,7 @@ html.js .hero-teklif.acik .htf-devam {
 
 /* ---------- Son kurulumlar şeridi (sonsuz) ---------- */
 /* JS yokken elle yatay kaydırılan sıradan liste. JS varken ray transform ile kayar, sona gelince fark edilmeden başa sarar
-   (motor: v6.js "serit"). Kart genişliği --kart-g; fotoğraf kutusu sabit yükseklikte (durağan hâlde 4:3). */
+   (motor: site.js "serit"). Kart genişliği --kart-g; fotoğraf kutusu sabit yükseklikte (durağan hâlde 4:3). */
 /* Kart 1600'e kadar 380 px; daha geniş ekranda pencereyle büyür (1920'de ~403 px: 4 kart + yarım kart), en çok 520 px */
 .serit { --kart-g: min(78vw, clamp(380px, 21vw, 520px)); --serit-bosluk: 24px; overflow-x: auto; }
 html.js .serit { overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
@@ -831,8 +831,8 @@ html:not(.js) .serit-ilerleme { display: none; }
   .belge-isim { font-size: clamp(30px, 11vw, 48px); }
 }
 
-/* ---------- Kimler için kurduk ---------- */
-/* Kurulum yaptığımız işlerden: çizgili sade ızgara; ad solda, yıl sağda. Üstüne gelince satır maviye boyanır. */
+/* ---------- Çalıştığımız işlerden (müşteri listesi) ---------- */
+/* Çalıştığımız işlerden: çizgili sade ızgara; ad solda, yıl sağda. Üstüne gelince satır maviye boyanır. */
 .musteriler { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--cizgi); }
 @media (min-width: 640px) { .musteriler { grid-template-columns: repeat(2, 1fr); column-gap: 32px; } }
 @media (min-width: 1024px) { .musteriler { grid-template-columns: repeat(3, 1fr); } }

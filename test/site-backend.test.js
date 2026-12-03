@@ -258,9 +258,9 @@ test('lib/gorsel: hazirla — WebP, tam ≤1600, küçük ≤600, büyütme yok'
   assert.strictEqual((await sharp((await hazirla(ufak)).tam).metadata()).width, 200);
 });
 
-// ---------- Düzeltme turu testleri (D3–D6, D10, D11) ----------
+// ---------- Görsel sürüm, önbellek ve hata sayfaları ----------
 
-test('D3 görsel: gerçek ?v= bir yıl immutable, uyuşmayan v 60 sn, yoksa / geçersizse no-cache; 304 çalışır', async () => {
+test('görsel: gerçek ?v= bir yıl immutable, uyuşmayan v 60 sn, yoksa / geçersizse no-cache; 304 çalışır', async () => {
   const p = await fotografliProje();
   const g = await gercekSurum(p.id);
   const IMMUTABLE = 'public, max-age=31536000, immutable', KISA = 'public, max-age=60';
@@ -278,7 +278,7 @@ test('D3 görsel: gerçek ?v= bir yıl immutable, uyuşmayan v 60 sn, yoksa / ge
   }
 });
 
-test('D3 görsel: ziyaretçi sayfalarındaki her /gorsel/ adresi ?v= taşır; fotoğraf değişince adres de değişir', async () => {
+test('görsel: ziyaretçi sayfalarındaki her /gorsel/ adresi ?v= taşır; fotoğraf değişince adres de değişir', async () => {
   const p = await fotografliProje();
   const gorselAdresleri = (html) => [...html.matchAll(/\/gorsel\/\d+[^"\s,]*/g)].map((m) => m[0]);
   for (const yol of ['/', '/calismalar', '/calismalar/' + p.id, '/hakkimizda']) {
@@ -296,14 +296,14 @@ test('D3 görsel: ziyaretçi sayfalarındaki her /gorsel/ adresi ?v= taşır; fo
   }
 });
 
-test('D4 teklif POST: form dışı gövde (text/plain) 500 vermez, doğrulama hatası döner', async () => {
+test('teklif POST: form dışı gövde (text/plain) 500 vermez, doğrulama hatası döner', async () => {
   const r = await request(app).post('/teklif').set('X-Forwarded-For', '10.7.6.' + (Date.now() % 250))
     .set('Content-Type', 'text/plain').send('merhaba');
   assert.strictEqual(r.status, 422);
   assert.match(r.text, /Teklif iste/);
 });
 
-test('D5 pool: DATABASE_SSL_GEVSEK adresteki sslmode=require varken de etkili, varsayılan davranış değişmez', () => {
+test('pool: DATABASE_SSL_GEVSEK adresteki sslmode=require varken de etkili, varsayılan davranış değişmez', () => {
   const { spawnSync } = require('child_process');
   const oku = (env) => {
     const s = spawnSync(process.execPath, ['-e', "const p=require('./db/pool');console.log(JSON.stringify({a:p.options.connectionString,s:p.options.ssl}));process.exit(0)"],
@@ -322,7 +322,7 @@ test('D5 pool: DATABASE_SSL_GEVSEK adresteki sslmode=require varken de etkili, v
   assert.strictEqual(oku({ DATABASE_URL: adres }).s, false);
 });
 
-test('D6 bildirim: SITE_URL de olmadan e-posta ayarı tamam sayılmaz', () => {
+test('bildirim: SITE_URL de olmadan e-posta ayarı tamam sayılmaz', () => {
   const kaydet = { ...process.env };
   Object.assign(process.env, { SMTP_HOST: 'h', SMTP_PORT: '587', SMTP_USER: 'u', SMTP_PASS: 'p', BILDIRIM_EPOSTA: 'a@b.c', SITE_URL: 'https://ornek.test' });
   try {
@@ -336,7 +336,7 @@ test('D6 bildirim: SITE_URL de olmadan e-posta ayarı tamam sayılmaz', () => {
   }
 });
 
-test('D10 hata sayfaları: canonical / og:url yok, her zaman noindex', async () => {
+test('hata sayfaları: canonical / og:url yok, her zaman noindex', async () => {
   const kaydet = process.env.SITE_URL;
   process.env.SITE_URL = 'https://ornek.test'; // canonical üretilebilecek durum
   try {
@@ -357,7 +357,7 @@ test('D10 hata sayfaları: canonical / og:url yok, her zaman noindex', async () 
   }
 });
 
-test('D11 hakkımızda gösterisi: küçük boy + srcset (sürümlü), gosteri.js srcset yükler', async () => {
+test('hakkımızda gösterisi: küçük boy + srcset (sürümlü), gosteri.js srcset yükler', async () => {
   const r = await request(app).get('/hakkimizda');
   const imgler = [...r.text.matchAll(/<img [^>]*>/g)].map((m) => m[0]).filter((s) => s.includes('width="520"'));
   assert.strictEqual(imgler.length, 12);

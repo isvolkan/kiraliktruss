@@ -12,8 +12,8 @@
   - Harita ve il şeridi JS varken kapalı açılır (fotoğraflar ilk ekrana girsin); yalnız düğme görünür (başlık satırının sağında).
     Düğme ikisini birlikte açar/kapar ve seçimi hatırlar (html.harita-acik; erken.js çizimden önce uygular). Kapalıyken il süzgeci
     filtredeki "İl" seçiminden yapılır. JS yoksa düğme yok, harita ve şerit açık.
-  - Açılıp kapanma: sahne (.harita-sahne) ve şerit (.harita-serit) aynı anda ızgara katlanması 0fr↔1fr (D-18), içlerinde
-    (.harita-ic / .harita-serit-ic) perde clip-path (G-01); kapalıyken inert + visibility: hidden (harita.css, harita.js).
+  - Açılıp kapanma: sahne (.harita-sahne) ve şerit (.harita-serit) aynı anda ızgara katlanması 0fr↔1fr, içlerinde
+    (.harita-ic / .harita-serit-ic) perde clip-path; kapalıyken inert + visibility: hidden (harita.css, harita.js).
 %>
 <% if (hr && hr.veri.length) {
   const sirali = hr.veri.slice().sort((a, b) => b.n - a.n || a.ad.localeCompare(b.ad, 'tr'));

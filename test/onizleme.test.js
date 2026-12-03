@@ -1,5 +1,5 @@
 // Yönetim canlı önizlemesi (routes/yonetim-onizleme.js): yetki, CSRF, veritabanına yazmama, kesitin vitrin.sec / açılış yuvalarıyla aynı
-// çalışmaları göstermesi, betiksiz kabuk, yer tutucu fotoğraf. Mimari: docs/yonetim-elestiri/tasarim-yonu-son.md §3. Sahibi P1.
+// çalışmaları göstermesi, betiksiz kabuk, yer tutucu fotoğraf.
 // Çalıştırma: npm test   (yerel veritabanı çalışıyor ve göçler uygulanmış olmalı)
 require('dotenv').config();
 const { test, before, after } = require('node:test');

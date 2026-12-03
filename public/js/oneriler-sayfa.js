@@ -1,4 +1,4 @@
-/* Öneri haritasından seçilen sayfa davranışları (u2). Kaydırmada her karede çalışan kod yok (K16): yalnız IntersectionObserver. */
+/* Sayfa düzeyi ek davranışlar. Kaydırmada her karede çalışan kod yok: yalnız IntersectionObserver. */
 (function () {
   'use strict';
 

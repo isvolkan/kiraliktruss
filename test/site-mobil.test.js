@@ -1,4 +1,4 @@
-// Gerçek telefon testi düzeltmeleri (planlayıcı ve teklif dışı): sayfa etiketi, iletişim numarası, yatay ekran,
+// Mobil görünüm testleri (planlayıcı ve teklif dışı): sayfa etiketi, iletişim numarası, yatay ekran,
 // proje fotoğrafı, 404 sırası, tema düğmesi, #harita, alt bilgi dokunma hedefleri.
 require('dotenv').config();
 const fs = require('node:fs');

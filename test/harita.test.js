@@ -122,7 +122,7 @@ test('harita 3: /calismalar çıktısı — çerçevesiz harita, il şeridi (kla
   assert.strictEqual((alan[0].match(/<a class="h-dokun" href="[^"]+" tabindex="-1" data-kod="\d\d" style="--x: [\d.]+%; --y: [\d.]+%"><\/a>/g) || []).length, 6);
   assert.ok(alan[0].lastIndexOf('class="h-dokun"') < alan[0].indexOf('class="h-isaret'), 'görünen noktalar dokunma alanlarının üstünde');
   assert.doesNotMatch(r.text, /şehir yok|il belirtmediği|dışarıda|yalnız kaydında|yeri işli|kaydında/, 'iç/veri eksikliği notu ziyaretçiye gösterilmez');
-  // İl kartı (taslak 5): levhada değil, haritanın üstünde; seçili il yokken kapalı ve boş, önizleme ekran okuyucuya ikinci kez okunmaz
+  // İl kartı: levhada değil, haritanın üstünde; seçili il yokken kapalı ve boş, önizleme ekran okuyucuya ikinci kez okunmaz
   const kart = alan[0].match(/<div class="harita-kart" data-harita-kart>[\s\S]*?<\/div>\s*<\/div>/);
   assert.ok(kart, 'seçili il yokken kart kapalı (acik/sabit yok)');
   assert.match(kart[0], /<div class="hk-govde hk-onizleme" data-hk-onizleme hidden aria-hidden="true"><\/div>/);

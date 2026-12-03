@@ -1,5 +1,4 @@
 // Yönetim: çalışmalar (/yonetim/projeler: ekle, süz, düzenle, sil; fotoğraf işleme ve hataları) ve çalışma işlem günlüğü.
-// P0'da yonetim.test.js, akislar.test.js ve islem-kaydi.test.js'ten taşındı (iddialar aynı). Sahibi: P3.
 // Çalıştırma: npm test   (yerel veritabanı çalışıyor, npm run seed yapılmış ve göçler uygulanmış olmalı)
 require('dotenv').config();
 const { test, before, after } = require('node:test');
@@ -33,7 +32,6 @@ after(async () => {
 let ortak;
 async function yonetici() { if (!ortak) ortak = await girisYap(); return ortak; }
 
-// [yonetim.test.js:100'den]
 test('yönetim: proje ekle (fotoğraf WebP + küçük boy), süz, düzenle, sil', async () => {
   const { ajan, jeton } = await yonetici();
 
@@ -85,7 +83,6 @@ test('yönetim: proje ekle (fotoğraf WebP + küçük boy), süz, düzenle, sil'
   assert.strictEqual(s.rowCount, 0);
 });
 
-// [yonetim.test.js:148'den]
 test('yönetim: içeriği fotoğraf olmayan .jpg reddedilir (dosya imzası)', async () => {
   const { ajan, jeton } = await yonetici();
   const r = await ajan.post('/yonetim/projeler')
@@ -169,7 +166,7 @@ test('kayıt: proje eklenince / güncellenince / silinince kayıt yazılır; pro
   assert.ok(kalan.every((k) => k.proje_id === null), 'silinen projeye bağlantı kalmamalı, kayıt kalmalı');
 });
 
-test('P3 çalışmalar listesi: "Sitede: …" rozeti, satırda Sil formu yok, şehir tekrarı yok, sabit renk yok', async () => {
+test('çalışmalar listesi: "Sitede: …" rozeti, satırda Sil formu yok, şehir tekrarı yok, sabit renk yok', async () => {
   const { ajan, jeton } = await yonetici();
 
   // 1) Sitede görünen bir çalışmayı listede bul ve "Sitede" rozetini doğrula

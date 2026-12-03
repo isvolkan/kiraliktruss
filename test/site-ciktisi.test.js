@@ -1,9 +1,9 @@
 // Sitenin (ziyaretçi tarafı) HTML çıktısı değişmemeli: yönetimdeki canlı önizleme için site şablonları parçalara ayrılırken
-// (P1: views/parca/hero, son-kurulumlar, kimler, gosteri, calisma-ust, plan-ozeti) anasayfa, hakkimizda, calisma ve planla
+// (views/parca/hero, son-kurulumlar, kimler, gosteri, calisma-ust, plan-ozeti) anasayfa, hakkimizda, calisma ve planla
 // şablonlarının çıktısı ayırmadan önceki hâlle BİREBİR aynı kalır.
-// Önceki hâl: test/fixtures/onceki-gorunumler/ (P0'da taslağın o anki şablonlarından kopyalandı). Eski ve yeni şablon aynı sabit
+// Önceki hâl: test/fixtures/onceki-gorunumler/ (o anki şablonlardan kopyalandı). Eski ve yeni şablon aynı sabit
 // yerel değişkenlerle çizilir; iki veri takımı: dolu listeler + planlayıcı açık, boş listeler + planlayıcı kapalı.
-// Veritabanı gerekmez. Kurulum: P0; sahibi P1.
+// Veritabanı gerekmez.
 require('dotenv').config();
 const { test } = require('node:test');
 const assert = require('node:assert');

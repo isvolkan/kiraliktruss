@@ -9,7 +9,7 @@
 <%# a. Hero: tam ekran kurulum fotoğrafı + nötr koyu gölge, "Ne için?" seçici, Teklif iste (JS varken tek satırlık 3 soruluk forma açılır; JS yoksa /teklif) ve telefon %>
 <%- include('parca/hero') -%>
 
-<%# b. Son kurulumlar: kendiliğinden akan sonsuz şerit (JS kartların kopyasını ekler). Vitrindeki açılış listesinin işleri burada yinelenmez.
+<%# b. Son kurulumlar: kendiliğinden akan sonsuz şerit (JS kartların kopyasını ekler). Açılış yuvalarındaki işler otomatik seçimde burada yinelenmez.
      Şerit .ic dışında, ekranın iki kenarına kadar uzanır; JS yoksa elle yatay kaydırılan sıradan liste. %>
 <%- include('parca/son-kurulumlar') -%>
 
@@ -35,7 +35,7 @@
   </div>
 </section>
 
-<%# e. Çalıştığımız işlerden: sade ad listesi (en çok 8 müşteri). Hero ve şeritte görünen işlerden FARKLI müşteriler (routes/site.js).
+<%# e. Çalıştığımız işlerden: sade ad listesi (içerik ve sayı yönetimden, lib/vitrin.js). Otomatik seçimde açılış ve şeritteki müşteriler yinelenmez.
      Masaüstünde adın üstüne gelince fotoğraf önizlemesi. Eşleşen müşteri yoksa bölüm hiç basılmaz (boş başlık kalmasın). %>
 <%- include('parca/kimler') -%>
 

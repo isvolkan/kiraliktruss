@@ -1,7 +1,7 @@
-// Performans bulguları P2, P4, P5 regresyon testleri:
-// - P2: /gorsel/:id, /saglik, /robots.txt, /sitemap.xml oturum sorgusu atmaz.
-// - P4: ana sayfa ve pano yinelenen vitrin/teklif sorgularını paylaşır/birleştirir.
-// - P5: yönetim ve önizleme kabuğu yerel /css/yazi.css kullanır, CSP'de Google Fonts yoktur, /vendor 1 yıl immutable.
+// Performans testleri:
+// - /gorsel/:id, /saglik, /robots.txt, /sitemap.xml oturum sorgusu atmaz.
+// - Ana sayfa ve pano yinelenen vitrin/teklif sorgularını paylaşır/birleştirir.
+// - Yönetim ve önizleme kabuğu yerel /css/yazi.css kullanır, CSP'de Google Fonts yoktur, /vendor 1 yıl immutable.
 require('dotenv').config();
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
@@ -33,7 +33,7 @@ after(async () => {
   await pool.end();
 });
 
-test('P2: /gorsel/:id, /saglik, /robots.txt, /sitemap.xml oturumlu istekte oturumlar tablosuna dokunmaz', async () => {
+test('/gorsel/:id, /saglik, /robots.txt, /sitemap.xml oturumlu istekte oturumlar tablosuna dokunmaz', async () => {
   const { ajan } = oturum;
   const p = (await pool.query('SELECT id FROM projeler WHERE gorsel IS NOT NULL ORDER BY id LIMIT 1')).rows[0];
   await ajan.get(`/gorsel/${p.id}?boy=kucuk`).expect(200); // bellek önbelleğini ısıt
@@ -52,7 +52,7 @@ test('P2: /gorsel/:id, /saglik, /robots.txt, /sitemap.xml oturumlu istekte oturu
   await ajan.get('/gorsel/gecersiz').expect(404);
 });
 
-test('P4: ana sayfada vitrin havuz sorgusu yinelenmez; panoda yalnız hero ve tek teklif özet sorgusu çalışır', async () => {
+test('ana sayfada vitrin havuz sorgusu yinelenmez; panoda yalnız hero ve tek teklif özet sorgusu çalışır', async () => {
   const havuzDeseni = /FROM projeler WHERE gorsel IS NOT NULL AND musteri <> ''/;
   const ana = await sorgulariTopla(() => request(app).get('/').expect(200));
   assert.ok(ana.sorgular.filter((q) => havuzDeseni.test(q)).length <= 1, 'ana sayfada havuz sorgusu en çok 1 kez');
@@ -71,7 +71,7 @@ test('P4: ana sayfada vitrin havuz sorgusu yinelenmez; panoda yalnız hero ve te
   );
 });
 
-test('P5: yönetim ve önizleme kabuğu yerel yazi.css kullanır, CSP Google Fonts içermez, /vendor 1 yıl immutable', async () => {
+test('yönetim ve önizleme kabuğu yerel yazi.css kullanır, CSP Google Fonts içermez, /vendor 1 yıl immutable', async () => {
   const { ajan } = oturum;
   for (const yol of ['/yonetim/giris', '/yonetim', '/yonetim/onizleme/kabuk/hero']) {
     const istemci = yol === '/yonetim/giris' ? request(app) : ajan;
@@ -89,7 +89,7 @@ test('P5: yönetim ve önizleme kabuğu yerel yazi.css kullanır, CSP Google Fon
   assert.match(v.headers['cache-control'] || '', /immutable/);
 });
 
-test('O2: routes/site.js artık /gorsel, /saglik, /robots.txt, /sitemap.xml kopyalarını taşımaz (asıl hâlleri app.js\'te)', () => {
+test('routes/site.js artık /gorsel, /saglik, /robots.txt, /sitemap.xml kopyalarını taşımaz (asıl hâlleri app.js\'te)', () => {
   const yollar = require('../routes/site').stack.filter((k) => k.route).map((k) => k.route.path);
   for (const y of ['/gorsel/:id', '/saglik', '/robots.txt', '/sitemap.xml']) assert.ok(!yollar.includes(y), y + ' site.js\'te kaldı');
 });

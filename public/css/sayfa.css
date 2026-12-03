@@ -1,7 +1,7 @@
 /* Kiralık Truss — sayfa başlıkları (Çalışmalar, Hakkımızda, İletişim) ve iletişim yerleşimi.
    Yalnız renk değişkenleri kullanılır (koyu temada değişkenler yeniden tanımlanır). */
 
-/* ---------- taslak5: ortak sayfa üstü (Çalışmalar, Hakkımızda, İletişim) ----------
+/* ---------- Ortak sayfa üstü (Çalışmalar, Hakkımızda, İletişim) ----------
    Üç sayfada başlık aynı yükseklikte başlar ve aynı boydadır: üst boşluk ve başlık boyu tek yerden.
    Görünür yüksekliğe bağlı: 1080'lik ekranda (~950 px tarayıcı alanı) Hakkımızda'nın tamamı ilk ekrana sığsın. */
 :root {

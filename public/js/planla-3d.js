@@ -1,4 +1,4 @@
-// /planla 3B teknik çizim sahnesi (three.js 0.160.0, dosyalar public/vendor/three/, importmap routes/planla.js'te). Yalnız gerekirse yüklenir:
+// /planla 3B teknik çizim sahnesi (three.js 0.160.0, dosyalar public/vendor/three-0.160.0/, importmap routes/planla.js'te). Yalnız gerekirse yüklenir:
 // WebGL yoksa ya da hareket azaltma açıksa hiç indirilmez, 2B çizim (planla-hesap.js svgCiz) yerinde kalır.
 // 3B beklenirken 2B çizim boyanmaz (html.pl-3d-bekle, planla-kayit.js); açılınca html.pl-3d, açılamazsa sınıf kaldırılır.
 // Truss: kare kesit kafes (InstancedMesh), köşe/T/kayar bloklar ve ayak/ek plakaları (ikinci InstancedMesh),

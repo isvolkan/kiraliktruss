@@ -8,9 +8,9 @@
     ['Hakkımızda', '/hakkimizda', aktifYol === '/hakkimizda'],
     ['İletişim', '/iletisim', aktifYol === '/iletisim'],
   ];
-  // [planlayici] Planlayıcı yönetimden açıksa (routes/planla.js res.locals.planlayiciAcik) masaüstü ve mobil menüde "Planla"
+  // Planlayıcı yönetimden açıksa (routes/planla.js res.locals.planlayiciAcik) masaüstü ve mobil menüde "Planla"
   if (locals.planlayiciAcik) menu.splice(1, 0, ['Planla', '/planla', aktifYol === '/planla']);
-  // taslak5: masaüstünde "Planla" sol menüde değil, sağ kümede telefonun solunda (.ust-planla); mobil panel menüde yerinde kalır
+  // Masaüstünde "Planla" sol menüde değil, sağ kümede telefonun solunda (.ust-planla); mobil panel menüde yerinde kalır
   const ustMenu = menu.filter(([ad]) => ad !== 'Planla');
   const tamBaslik = baslik + ' · Kiralık Truss';
   const metaAciklama = (typeof aciklama !== 'undefined' && aciklama)

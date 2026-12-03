@@ -4,7 +4,7 @@
     : (t) => { const s = String(t || '').replace(/[-_]+/g, ' ').trim(); return s ? s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1) : ''; };
   // Künye satırları: boş olan çizilmez
   const kunye = [['Etkinlik', p.etkinlik !== p.sehir ? p.etkinlik : ''], ['Şehir', p.sehir], ['Yıl', p.yil], ['Tür', p.tur ? turAdiBul(p.tur) : '']].filter(([, v]) => v);
-  // [coklu-foto] Galeri: kapak + proje_fotolar (routes/site.js fotolar: [{ id }]). Yalnız ek fotoğraf varsa çizilir; yoksa
+  // Galeri: kapak + proje_fotolar (routes/site.js fotolar: [{ id }]). Yalnız ek fotoğraf varsa çizilir; yoksa
   // (eski çalışmalar, yönetim önizlemesi) çıktı tek fotoğraflı eski hâliyle birebir aynıdır.
   const galeri = Array.isArray(locals.fotolar) && locals.fotolar.length
     ? [{ tam: gorselUrl(p), kucuk: gorselUrl(p, true) }].concat(locals.fotolar.map((f) => ({ tam: '/gorsel/foto/' + f.id, kucuk: '/gorsel/foto/' + f.id + '?boy=kucuk' })))

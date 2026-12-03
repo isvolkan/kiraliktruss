@@ -1,6 +1,6 @@
 // Çalışmalar yerinde güncelleme (public/js/calismalar-yerinde.js): istemci, sunucunun tam sayfa yanıtından bölgeleri alır.
 // Sunucu tarafı sözleşme: her süzgeçli yanıt aynı iskeleti taşır (bölgeler, öğe sayıları, sıralar), yerinde güncelleme buna güvenir;
-// yapı tutmazsa istemci tam gezinmeye düşer. Tarayıcı davranışı: docs/ai/tasarim/calismalar-yerinde-test.py (Playwright).
+// yapı tutmazsa istemci tam gezinmeye düşer.
 require('dotenv').config();
 const fs = require('node:fs');
 const path = require('node:path');

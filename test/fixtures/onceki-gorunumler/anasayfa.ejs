@@ -5,12 +5,12 @@
   govdeSinif: 'hero-formlu ust-seffaf', // ust-seffaf: üst bar başta şeffaf, hero'nun üstünde (CSS: body.ust-seffaf). mobil Ara/Teklif çubuğu bu sayfada baştan gizli başlar (CSS: html.js body.hero-formlu)
 }) %>
 
-<%# a. Hero. Taslak 4'te baştan tasarlandı; "ayırmadan önceki hâl" kalmadığından burada da parça çağrılır (birebir karşılaştırma hero dışındaki bölümler için) %>
+<%# a. Hero. Baştan tasarlandı; "ayırmadan önceki hâl" kalmadığından burada da parça çağrılır (birebir karşılaştırma hero dışındaki bölümler için) %>
 <%- include('parca/hero') -%>
 
 <%# b. Son kurulumlar: kendiliğinden akan sonsuz şerit (JS kartların kopyasını ekler). Açılışta dönen 6 iş burada yinelenmez.
      Şerit .ic dışında, ekranın iki kenarına kadar uzanır; JS yoksa elle yatay kaydırılan sıradan liste. %>
-<% if (seritProjeler.length) { /* [yonetim-vitrin] liste yönetimden boşaltılırsa bölüm hiç basılmaz */ %>
+<% if (seritProjeler.length) { /* liste yönetimden boşaltılırsa bölüm hiç basılmaz */ %>
 <section class="levha z-alu son-kurulum" aria-labelledby="son-baslik">
   <div class="ic">
     <div class="bolum-bas">

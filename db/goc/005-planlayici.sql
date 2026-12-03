@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS planlayici_ayarlar (
 INSERT INTO planlayici_ayarlar (id, stok_metretul) VALUES (1, 1000) ON CONFLICT (id) DO NOTHING;
 
 -- Planlar: "Bu planla teklif iste" ile kaydedilen kısa ömürlü plan. Adres yalnız plan kimliğini taşır.
--- Teklife bağlanmayan planlar 7 gün sonra silinir (lib/planlayici.js); teklif silinince planı da silinir.
+-- Teklife bağlanmayan planlar 2 gün sonra silinir (lib/planlayici.js); teklif silinince planı da silinir.
 CREATE TABLE IF NOT EXISTS planlayici_planlar (
   id          TEXT PRIMARY KEY,                                   -- 10 karakter, tahmin edilemez
   kalip       TEXT NOT NULL,

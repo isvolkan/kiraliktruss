@@ -1,9 +1,9 @@
 <%- include('_ust') %>
-<%# A/Teklifler (yonler-son.md §3.3): komuta şeridinde durum sekmeleri, arama ve CSV; solda 500 px liste (yalnız liste kayar),
+<%# Teklifler: komuta şeridinde durum sekmeleri, arama ve CSV; solda 500 px liste (yalnız liste kayar),
     sağda seçili teklif: başlık, iletişim eylemleri (Ara · WhatsApp · E-posta · Numarayı kopyala; hazır metinli), künye + mesaj,
     3D plan kartı, en altta tek form (durum + not) ve Teklifi sil (<dialog> onayı).
     /yonetim/teklifler: masaüstünde ilk satır sağda açık (okundu yapılmaz); telefonda yalnız liste.
-    /yonetim/teklifler/:id: telefonda yalnız ayrıntı + alta yapışık [Ara] [WhatsApp] [Durum] çubuğu (A/Mobil-Teklif §3.5). -%>
+    /yonetim/teklifler/:id: telefonda yalnız ayrıntı + alta yapışık [Ara] [WhatsApp] [Durum] çubuğu. -%>
 <%
   // Durum sekmesi adresi: arama korunur
   const sekme = (d, q = suzgec.q) => {

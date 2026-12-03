@@ -498,7 +498,7 @@ test('yönetim /yonetim/planlayici: giriş ister, kaydeder, hatalı girdiyi redd
   assert.match((await request(app).get('/planla')).text, />Standart truss</);
 });
 
-test('P3 yönetim /yonetim/planlayici: boy çipleri, JS kapalıyken metin alanı, profil ekle/kaldır ve canlı önizleme', async () => {
+test('yönetim /yonetim/planlayici: boy çipleri, JS kapalıyken metin alanı, profil ekle/kaldır ve canlı önizleme', async () => {
   await ayarla({ acik: true, profiller: [{ ad: '30×30 kare', kesit: 30 }, { ad: '40×40 kare', kesit: 40 }], boylar: [3, 2.5, 2, 1] });
   const ajan = request.agent(app);
   const jeton = (html) => html.match(/name="_csrf" value="([0-9a-f]{64})"/)[1];
@@ -559,14 +559,14 @@ test('P3 yönetim /yonetim/planlayici: boy çipleri, JS kapalıyken metin alanı
   assert.deepStrictEqual(a.profiller, [{ ad: '30×30 kare', kesit: 30 }]);
 });
 
-// ---- [inceleme] taslak 2 incelemesinde eklenenler ----
+// ---- Bağlantılar, plan görüntüsü ve mobil düzen ----
 
 test('bağlantılar: açıkken üst menü (masaüstü + mobil panel), ana sayfa hero ve Çalışmalar haritasında /planla; kapalıyken hiçbirinde yok', async () => {
   await ayarla({ acik: true });
   const sayfalar = ['/', '/calismalar', '/hakkimizda', '/iletisim', '/teklif'];
   for (const s of sayfalar) {
     const t = (await request(app).get(s)).text;
-    // taslak5: masaüstünde sol menüde değil, sağ kümede telefonun solunda
+    // Masaüstünde sol menüde değil, sağ kümede telefonun solunda
     assert.doesNotMatch(t.match(/<nav class="ust-menu"[\s\S]*?<\/nav>/)[0], /\/planla/, s + ' sol menüde Planla yok');
     assert.match(t, /<div class="ust-eylem">\s*<span class="ust-menu ust-planla" data-t="Planla"><a href="\/planla"[^>]*>Planla<\/a><\/span>\s*<a class="ust-tel"/, s + ' masaüstü: telefonun solunda');
     assert.match(t, /<ul class="panel-menu">[\s\S]*?<a href="\/planla"[^>]*><span>Planla<\/span>/, s + ' mobil menü');

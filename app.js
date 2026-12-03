@@ -37,8 +37,8 @@ app.locals.varlik = varlik.varlik;
 // "trust proxy 1": yalnız en yakın vekile güvenilir (HTTPS'i önden o karşılar; req.protocol ve secure çerez için gerekir).
 // CF_IP_GUVEN kapalıyken hız sınırı anahtarı req.ip'dir (lib/istemci-ip.js), yani bu sayı ÖNEMLİDİR: X-Forwarded-For'un
 // sağdan ilk girdisi alınır; istemcinin soluna yazdığı sahte girdiler sayılmaz. Sayı gerçek vekil sayısından büyükse
-// sahte başlıkla sınır aşılır, küçükse req.ip bir vekil adresi olur. Canlıdaki sayı doğrulanmadı (IP_TESHIS=true ile
-// bakın); ölçmeden artırmayın. TRUST_PROXY ortam değişkeniyle kod değiştirmeden ezilir.
+// sahte başlıkla sınır aşılır, küçükse req.ip bir vekil adresi olur. Canlıda CF_IP_GUVEN=true'dur (render.yaml); sayıyı
+// IP_TESHIS=true ile ölçmeden artırmayın. TRUST_PROXY ortam değişkeniyle kod değiştirmeden ezilir.
 const istemciIp = require('./lib/istemci-ip');
 app.set('trust proxy', istemciIp.vekilSayisi(process.env.TRUST_PROXY));
 // Geçici canlı teşhis: IP_TESHIS=true iken ilk 20 istekte (POST /teklif, /saglik, GET /; iç sağlık kontrolü hariç) adres zincirini loglar (varsayılan kapalı)
@@ -79,7 +79,7 @@ app.use('/fonts', express.static(path.join(__dirname, 'public', 'fonts'), statik
 app.use('/vendor', express.static(path.join(__dirname, 'public', 'vendor'), statikAyar({ maxAge: '365d', immutable: true })));
 app.use(express.static(path.join(__dirname, 'public'), statikAyar({ maxAge: uretim ? '7d' : 0 })));
 
-// Oturum gerektirmeyen uçlar (P2): express-session'dan ÖNCE bağlanır; böylece oturumlu kullanıcıda /gorsel/:id, /saglik,
+// Oturum gerektirmeyen uçlar: express-session'dan ÖNCE bağlanır; böylece oturumlu kullanıcıda /gorsel/:id, /saglik,
 // /robots.txt ve /sitemap.xml istekleri oturumlar tablosuna SELECT/UPDATE atmaz.
 {
   const gorselOnbellek = require('./lib/gorsel-onbellek');
@@ -104,7 +104,7 @@ app.use(express.static(path.join(__dirname, 'public'), statikAyar({ maxAge: uret
     }
   }
 
-  app.use(require('./routes/gorsel-foto')); // [coklu-foto] galeri fotoğrafları: /gorsel/foto/:id
+  app.use(require('./routes/gorsel-foto')); // galeri fotoğrafları: /gorsel/foto/:id
 
   app.get('/gorsel/:id', async (req, res, next) => {
     const id = sayi(req.params.id);
@@ -235,14 +235,14 @@ app.use((req, res, next) => {
     return mesaj;
   };
   res.locals.firma = require('./config/firma');
-  // Ders projesi önizlemesi: arama motorlarına kapalı + sayfada not (Hakan Bey alan adına taşımaya karar verene kadar)
+  // Ders projesi önizlemesi: bütün site arama motorlarına kapalı (Hakan Bey alan adına taşımaya karar verene kadar)
   res.locals.demo = process.env.SITE_DEMO === 'true';
   if (res.locals.demo) res.set('X-Robots-Tag', 'noindex, nofollow');
   next();
 });
 
 // Rotalar. Yönetim önce bağlanır: ziyaretçi router'ı en sonda 404 sayfasını da çizer (routes/site.js).
-app.use(require('./routes/planla')); // [planlayici] /planla, plan kaydı, res.locals.planlayiciAcik (yönetim ve site yönlendiricilerinden önce)
+app.use(require('./routes/planla')); // /planla, plan kaydı, res.locals.planlayiciAcik (yönetim ve site yönlendiricilerinden önce)
 app.use('/yonetim', require('./routes/yonetim'));
 app.use('/', require('./routes/site'));
 

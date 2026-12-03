@@ -1,4 +1,4 @@
-// [coklu-foto] Çalışma galerisi: çoklu yükleme, galeri fotoğrafını silme, kapak seçme, /gorsel/foto/:id ve çalışma sayfasının galerisi.
+// Çalışma galerisi: çoklu yükleme, galeri fotoğrafını silme, kapak seçme, /gorsel/foto/:id ve çalışma sayfasının galerisi.
 // Eski (galerisiz) çalışma sayfası değişmez. Çalıştırma: node --test test/coklu-foto.test.js (yerel veritabanı açık olmalı)
 require('dotenv').config();
 const { test, before, after } = require('node:test');

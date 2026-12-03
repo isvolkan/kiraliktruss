@@ -1,4 +1,4 @@
-// [coklu-foto] Yönetim: toplu içe aktarma (/yonetim/iceaktar). Eski çalışmalar CSV + fotoğraflarla birlikte eklenir.
+// Yönetim: toplu içe aktarma (/yonetim/iceaktar). Eski çalışmalar CSV + fotoğraflarla birlikte eklenir.
 // routes/yonetim.js içine bağlanır: giriş koruması, CSRF ve çok parçalı formun çözülmesi (cokParcaliyiCoz: csv + fotolar) oradan.
 // Akış: 1) GET formu  2) POST /iceaktar → ÖNİZLEME: CSV okunur, satırlar denetlenir (bilinmeyen tür, eksik fotoğraf, geçersiz yıl …).
 // Hiç hata yoksa fotoğraflar WebP'ye çevrilip iceaktar_taslak* tablolarına yazılır (dosya sistemine hiçbir şey yazılmaz; dosya

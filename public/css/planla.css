@@ -672,7 +672,7 @@ html:not(.js) .pl-benzer-cekmece { position: static; border-top: 1px solid var(-
 }
 .pl-hesap [hidden], .planla [hidden] { display: none !important; }
 
-/* ---------- Teklif sayfası sağ kolonu (KORUNDU — TEK/teklif.ejs kullanır) ---------- */
+/* ---------- Teklif sayfası sağ kolonu (views/teklif.ejs kullanır) ---------- */
 .tk-kart { padding: 20px; display: grid; gap: 12px; }
 .tk-kart .h3 { margin: 0; }
 .tk-kart .etiket { margin: 0; color: var(--gri); }

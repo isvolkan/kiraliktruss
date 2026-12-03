@@ -1,4 +1,4 @@
-// Güvenlik denetimi 3 bulgu testi:
+// Vekil, önbellek ve sıkıştırma testleri:
 // 1) TRUST_PROXY doğrulaması (0–5 tam sayı; geçersiz değerde 1'e düşer + tek satır uyarı)
 // 2) vitrin-imza bellek içi kısa TTL önbelleği + eşzamanlı çağrıları tek sorguda birleştirme + kaydet() anında güncelleme
 // 3) Dinamik HTTP sıkıştırmanın asenkron çalışması (senkron zlib çağrılmaz; başlıklar, ETag, Vary, 304, HEAD korunur)

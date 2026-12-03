@@ -4,5 +4,5 @@ public/vendor/** -text
 # Teslim ZIP'ine (git archive) girmeyenler
 .claude/ export-ignore
 .project-map/ export-ignore
-arsiv/ export-ignore
-docs/ export-ignore
+docs/ekran-v6-tur4/ export-ignore
+docs/karsilastirma/ export-ignore

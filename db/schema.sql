@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS projeler (
   yil         INTEGER CHECK (yil BETWEEN 2000 AND 2100),
   tur         TEXT NOT NULL DEFAULT 'fuar',  -- turler.anahtar (yabancı anahtar db/goc/007-turler.sql'de; projesi olan tür silinemez)
   aciklama    TEXT,
-  one_cikan   BOOLEAN NOT NULL DEFAULT false,   -- ana sayfada gösterilsin mi
+  one_cikan   BOOLEAN NOT NULL DEFAULT false,   -- artık kullanılmıyor (sitede görünme: yönetim → Vitrin)
   gorsel      BYTEA,                     -- fotoğraf veritabanında (ücretsiz sunucunun diski kalıcı değil)
   gorsel_tip  TEXT,                      -- ör. image/jpeg (yüklemeler artık image/webp)
   gorsel_kucuk BYTEA,                    -- küçük boy (≤600 px WebP); db/goc/001-gorsel.sql eski tablolara ekler
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS teklifler (
   sehir          TEXT NOT NULL,
   tarih          DATE NOT NULL,
   gun_sayisi     INTEGER NOT NULL DEFAULT 1,
-  metretul       INTEGER,               -- tahmini truss uzunluğu (hesaplayıcıdan gelebilir)
+  metretul       INTEGER,               -- tahmini truss uzunluğu (3D planlayıcıdan gelebilir)
   kurulum        BOOLEAN NOT NULL DEFAULT true,
   mesaj          TEXT,
   kvkk_onay      BOOLEAN NOT NULL,

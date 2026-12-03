@@ -23,18 +23,18 @@ async function main() {
   await require('../db/goc')();
   // Testler işlem günlüğüne kayıt düşer (ör. POST /teklif → teklif_geldi); bitince panoda test artığı kalmasın
   const gunlukIlk = (await pool.query('SELECT coalesce(max(id), 0)::int AS n FROM islem_kayitlari')).rows[0].n;
-  // Aynısı ziyaretçi olay günlüğü için (POST /teklif "Teklif geldi" olayı yazar) [yonetim-gunluk]
+  // Aynısı ziyaretçi olay günlüğü için (POST /teklif "Teklif geldi" olayı yazar)
   const olayIlk = (await pool.query('SELECT coalesce(max(id), 0)::int AS n FROM olay_kayitlari')).rows[0].n;
 
   const klasor = path.join(__dirname, '..', 'test');
   const dosyalar = fs.readdirSync(klasor).filter((d) => d.endsWith('.test.js')).map((d) => path.join('test', d));
-  // Siteyi herkes için değiştiren testler başka dosyalarla AYNI ANDA çalışmaz: önce diğerleri paralel, sonra bunlar tek tek
-  // [yonetim-vitrin]. vitrin ayarları ana sayfayı / Hakkımızda'yı, planlayıcı testi planlayıcı ayarını (açık / kapalı),
+  // Siteyi herkes için değiştiren testler başka dosyalarla AYNI ANDA çalışmaz: önce diğerleri paralel, sonra bunlar tek tek.
+  // Vitrin ayarları ana sayfayı / Hakkımızda'yı, planlayıcı testi planlayıcı ayarını (açık / kapalı),
   // son-kontrol testi genel tavanları ve saklama süresi temizliğini (satır siler), turler testi süzgeçteki türleri (geçici tür) etkiler.
-  // denetim-yonetim testi olay_kayitlari'na yazar; yonetim-gunluk ile paralel çalışırsa çakışır. hero-yonetim testi açılış
+  // yonetim-guvenlik testi olay_kayitlari'na yazar; yonetim-gunluk ile paralel çalışırsa çakışır. hero-yonetim testi açılış
   // yuvalarını ve şerit ayarını değiştirir (ana sayfa). iceaktar (geçici tür), coklu-foto ve yukleme-sinir (geçici çalışmalar) tür / çalışma
-  // sayımına bakan süzgeç testleriyle yarışırdı; eksik-a ve yonetim-gunluk saklama süresi ayarını ve olay / taslak satırlarını değiştirir; guvenlik-son geçici "kurumsal-ozel-*" türü ekler (tür şeridi sayısı); yonetim-esitle planlayıcı kalıplarını kapatıp açar (calismalar-suzgec, calismalar-yerinde: sayılar iki istek arasında değişir).
-  const SERI = /^test[\\/](yonetim-vitrin|hero-yonetim|hero-yuvalari|site\.test|planla\.test|son-kontrol|inceleme-duzeltme|turler\.test|denetim-yonetim|altbilgi-foto|teklif-tur-foto|guvenlik-son|iceaktar|coklu-foto|yukleme-sinir|eksik-a|eksik-b|yonetim-gunluk|yonetim-esitle)/;
+  // sayımına bakan süzgeç testleriyle yarışırdı; veri-aktarma-saklama ve yonetim-gunluk saklama süresi ayarını ve olay / taslak satırlarını değiştirir; guvenlik-son geçici "kurumsal-ozel-*" türü ekler (tür şeridi sayısı); yonetim-esitle planlayıcı kalıplarını kapatıp açar (calismalar-suzgec, calismalar-yerinde: sayılar iki istek arasında değişir).
+  const SERI = /^test[\\/](yonetim-vitrin|hero-yonetim|hero-yuvalari|site\.test|planla\.test|son-kontrol|giris-ve-kaynak-guvenligi|turler\.test|yonetim-guvenlik|altbilgi-foto|teklif-tur-foto|guvenlik-son|iceaktar|coklu-foto|yukleme-sinir|veri-aktarma-saklama|csrf-cerez-hiz-siniri|yonetim-gunluk|yonetim-esitle)/;
   const calistir = (liste) => (liste.length ? spawnSync(process.execPath, ['--test', ...process.argv.slice(2), ...liste],
     { stdio: 'inherit', cwd: path.join(__dirname, '..'), env: { ...process.env, TEST_TOPLU: '1' } }).status : 0);
   const ilk = calistir(dosyalar.filter((d) => !SERI.test(d)));

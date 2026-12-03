@@ -1,4 +1,4 @@
-/* [coklu-foto] Çalışma sayfası galerisi (views/parca/calisma-ust.ejs, public/js/galeri.js). Yalnız ek fotoğrafı olan çalışmada yüklenir.
+/* Çalışma sayfası galerisi (views/parca/calisma-ust.ejs, public/js/galeri.js). Yalnız ek fotoğrafı olan çalışmada yüklenir.
    Kapak büyük kalır; altında küçük resim şeridi (telefonda yatay kayar). Işık kutusu site.css'teki .foto-kutu üstüne kurulu:
    fotoğraflar yatay kaydırmalı bir şeritte (scroll-snap) durur; telefonda parmakla, masaüstünde oklar ve ← → tuşlarıyla geçilir, Esc kapatır. */
 .calisma-medya { display: grid; gap: 12px; min-width: 0; }

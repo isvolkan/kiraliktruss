@@ -1,8 +1,8 @@
-// Eksik otomatik testler (grup A): toplu içe aktarma yetkisi / belirteç sahipliği / süre, CSV formül enjeksiyonu (teklifler.csv,
+// Toplu içe aktarma yetkisi / belirteç sahipliği / süre, CSV formül enjeksiyonu (teklifler.csv,
 // gunluk.csv; içe aktarılan metin DB'de ham kalır), çalışma fotoğrafı IDOR + kapak değişimi, teklif "okundu" POST'u,
 // Hesap > saklama süresi (sınırlar, onay, gerçek silme) ve lib/temizlik.js süre temizlikleri.
 // Veri yazar (saklama ayarını, taslak / olay / teklif satırlarını) → scripts/test.js SERI listesinde tek tek koşar.
-// Çalıştırma: node --test test/eksik-a.test.js (yerel veritabanı açık olmalı)
+// Çalıştırma: node --test test/veri-aktarma-saklama.test.js (yerel veritabanı açık olmalı)
 require('dotenv').config();
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');

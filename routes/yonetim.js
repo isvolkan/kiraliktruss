@@ -151,7 +151,7 @@ router.use((req, res, next) => {
   res.redirect('/yonetim/giris');
 });
 
-// Menüdeki "okunmamış teklif" rozeti (H2: yeni teklif panelde fark edilsin)
+// Menüdeki "okunmamış teklif" rozeti (yeni teklif panelde fark edilsin)
 // Menü çizmeyen yanıtlarda (önizleme kabuğu / JSON, vitrin araması, CSV) sayım yapılmaz. Kabuk adresi bulunamazsa yönetim
 // 404'ü menülü çizildiği için değer her durumda tanımlıdır.
 const MENUSUZ = /^\/(onizleme\/(vitrin|calisma|kabuk\/(hero|serit|musteriler|hakkimizda|calisma|plan))|vitrin\/ara|teklifler\/\d+\/okundu|teklifler\.csv|gunluk\.csv)\/?$/;
@@ -169,19 +169,19 @@ router.post('/cikis', async (req, res) => {
   res.redirect('/');
 });
 
-// ---- Sayfalar (her dosyanın tek sahibi var; bkz. docs/yonetim-elestiri/tasarim-yonu-son.md §4) ----
+// ---- Sayfalar ----
 router.use(require('./yonetim-pano'));                       // /yonetim
 router.use(require('./yonetim-teklif'));                     // /yonetim/teklifler…
 router.use(require('../lib/turler').yerelYaz);               // tür adları (res.locals.turAdlari / turAdi): liste, form, önizleme
 router.use(require('./yonetim-calisma'));                    // /yonetim/projeler… (menüde "Çalışmalar")
 router.use(require('./yonetim-tur'));                        // /yonetim/turler… (Çalışmalar altında)
-router.use(require('./yonetim-iceaktar'));                   // [coklu-foto] /yonetim/iceaktar… toplu içe aktarma (Çalışmalar altında)
+router.use(require('./yonetim-iceaktar'));                   // /yonetim/iceaktar… toplu içe aktarma (Çalışmalar altında)
 router.use(require('./yonetim-altbilgi'));                    // /yonetim/vitrin/altbilgi (alt bilgi fotoğrafları; vitrin sayfasından ÖNCE: Alt bilgi sekmesine yuva verisini ekler)
 router.use(require('./yonetim-vitrin'));                     // /yonetim/vitrin…
 router.use(require('./yonetim-hareket'));                    // /yonetim/gunluk…, /yonetim/islemler
 router.use(require('./yonetim-hesap'));                      // /yonetim/hesap…
 router.use('/onizleme', require('./yonetim-onizleme'));      // canlı önizleme uçları
-router.use('/planlayici', require('./yonetim-planlayici'));  // [planlayici] ayar sayfası
+router.use('/planlayici', require('./yonetim-planlayici'));  // ayar sayfası
 
 // Yönetimde bulunamayan sayfa: yönetim görünümüyle 404
 router.use((req, res) => res.status(404).render('yonetim/bulunamadi', { baslik: 'Sayfa bulunamadı' }));

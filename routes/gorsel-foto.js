@@ -1,4 +1,4 @@
-// [coklu-foto] Galeri fotoğrafı: GET /gorsel/foto/:id (tam boy) ve ?boy=kucuk (≤600 px). Oturumsuz uç: app.js
+// Galeri fotoğrafı: GET /gorsel/foto/:id (tam boy) ve ?boy=kucuk (≤600 px). Oturumsuz uç: app.js
 // express-session'dan ÖNCE bağlar (/gorsel/:id gibi). Galeri satırının baytları hiç değişmez (kapak değişince satır silinip
 // yenisi eklenir); ETag yalnız kimlik + boydan oluşur. Baytlar sunucu belleğinde tutulur (lib/gorsel-onbellek.js: LRU +
 // tek uçuş; anahtar yalnız kimlik + boy, diğer sorgu parametreleri etkisiz). Ama fotoğraf SİLİNEBİLİR: tarayıcı önbelleği

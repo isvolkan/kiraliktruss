@@ -1,5 +1,5 @@
-// Yönetim: canlı önizleme (sitenin gerçek kesiti, kaydetmeden). Kütüphanesiz. Mimari: docs/yonetim-elestiri/tasarim-yonu-son.md §3;
-// görünüm A yönü stüdyosu (yonler-son.md §3.4 + öneri: B'den [Sitedeki | Taslak]).
+// Yönetim: canlı önizleme (sitenin gerçek kesiti, kaydetmeden). Kütüphanesiz.
+// Görünüm: yönetim stüdyosu, [Sitedeki | Taslak] anahtarıyla.
 // Kesit aynı kaynaklı bir iframe'dedir (/yonetim/onizleme/kabuk/:kesit; betiksiz, sandbox="allow-same-origin"). İframe bir kez
 // yüklenir; sonra panel her değişiklikte yalnız kesitin HTML'ini ister ve iframe içindeki [data-kesit] öğesine yazar.
 //

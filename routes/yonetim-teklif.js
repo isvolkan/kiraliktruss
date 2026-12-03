@@ -29,7 +29,7 @@ function teklifSuzgeci(sorgu) {
   return { q, durum, degerler, where: kosullar.length ? 'WHERE ' + kosullar.join(' AND ') : '' };
 }
 
-// Liste verisi (A/Teklifler: solda liste, sağda seçili teklif). Okunmamışlar en üstte, sonra en yeni; planlayıcı bağlantısı
+// Liste verisi (solda liste, sağda seçili teklif). Okunmamışlar en üstte, sonra en yeni; planlayıcı bağlantısı
 // listede "3D Planlı" etiketi için okunur. Sorgu dizesi (durum, q, sayfa) seçim bağlantılarında korunur.
 async function listeVerisi(sorgu) {
   const { q, durum, degerler, where } = teklifSuzgeci(sorgu);

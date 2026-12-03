@@ -1,4 +1,4 @@
-/* Yönetim paneli — A yönü "Kalkış Panosu" (docs/yonetim-tasarim/yonler-son.md §3). Ortak kabuk ve bileşenler.
+/* Yönetim paneli — A yönü "Kalkış Panosu". Ortak kabuk ve bileşenler.
    Önce sitenin site.css'i yüklenir (renk/yazı değişkenleri, .gizli, .atla, .alan). Bu dosyada YENİ RENK YOKTUR: her renk site.css
    değişkeni ya da onların color-mix karışımıdır; açık (varsayılan) ve gece teması kendiliğinden çalışır. Sınıflar "y-" ile başlar.
    Sayfaya özel stil public/css/y-<sayfa>.css'tedir (render'a ekCss ile verilir).

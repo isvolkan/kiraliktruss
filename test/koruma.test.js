@@ -6,7 +6,7 @@ const { spawnSync } = require('child_process');
 const { kontrol, zorunlu } = require('../lib/test-koruma');
 const { anahtar, maskele, icIstek, maskeliListe } = require('../lib/istemci-ip');
 
-test('R5 koruma: yerel hostlar geçer, uzak host reddedilir, TEST_DATABASE_URL uzak olsa da kabul edilir', () => {
+test('koruma: yerel hostlar geçer, uzak host reddedilir, TEST_DATABASE_URL uzak olsa da kabul edilir', () => {
   for (const u of ['postgres://u:p@localhost:5432/d', 'postgres://u:p@127.0.0.1/d', 'postgres://u:p@[::1]:5432/d']) {
     assert.strictEqual(kontrol({ DATABASE_URL: u }).ok, true, u);
   }
@@ -20,7 +20,7 @@ test('R5 koruma: yerel hostlar geçer, uzak host reddedilir, TEST_DATABASE_URL u
   assert.strictEqual(kontrol({ DATABASE_URL: 'okunamaz adres' }).ok, false);
 });
 
-test('R5 scripts/test.js: uzak veritabanı adresinde çıkış kodu ≠ 0 ve bağlantı açılmadan çıkar', () => {
+test('scripts/test.js: uzak veritabanı adresinde çıkış kodu ≠ 0 ve bağlantı açılmadan çıkar', () => {
   const env = { ...process.env, DATABASE_URL: 'postgres://u:p@db.example.com:5432/canli', NODE_OPTIONS: '' };
   delete env.TEST_DATABASE_URL;
   // dotenv var olan değişkeni ezmez; DATABASE_URL yukarıda ayarlı olduğu için .env'deki adres kullanılmaz
@@ -30,7 +30,7 @@ test('R5 scripts/test.js: uzak veritabanı adresinde çıkış kodu ≠ 0 ve ba�
   assert.match(r.stderr, /db\.example\.com/);
 });
 
-test('R1 istemci-ip: CF_IP_GUVEN=true iken anahtar CF başlığından; geçersizse req.ip; IPv6 /56 alt ağa indirgenir; maskele son bölümü gizler', (t) => {
+test('istemci-ip: CF_IP_GUVEN=true iken anahtar CF başlığından; geçersizse req.ip; IPv6 /56 alt ağa indirgenir; maskele son bölümü gizler', (t) => {
   const once = process.env.CF_IP_GUVEN;
   process.env.CF_IP_GUVEN = 'true';
   t.after(() => { if (once === undefined) delete process.env.CF_IP_GUVEN; else process.env.CF_IP_GUVEN = once; });
@@ -45,7 +45,7 @@ test('R1 istemci-ip: CF_IP_GUVEN=true iken anahtar CF başlığından; geçersiz
   assert.strictEqual(maskele(undefined), '-');
 });
 
-test('R1 teşhis: IPv6/eşlemeli maskeleme, XFF girdileri tek tek maskelenir, iç sağlık kontrolü ayıklanır', () => {
+test('teşhis: IPv6/eşlemeli maskeleme, XFF girdileri tek tek maskelenir, iç sağlık kontrolü ayıklanır', () => {
   assert.strictEqual(maskele('2001:db8:1:2:3:4:5:6'), '2001:db8:1:2:x:x:x:x');
   assert.strictEqual(maskele('::ffff:1.2.3.4'), '::ffff:1.2.3.x');
   assert.strictEqual(maskele('bozuk'), 'gecersiz');

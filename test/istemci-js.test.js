@@ -1,4 +1,4 @@
-// Yönetimin canlı önizleme betikleri gerçekten ÇALIŞTIRILIR (D8, D15): küçük bir sahte DOM ile node:vm içinde.
+// Yönetimin canlı önizleme betikleri gerçekten ÇALIŞTIRILIR: küçük bir sahte DOM ile node:vm içinde.
 // Tarayıcı ya da paket gerekmez; yalnız betiklerin kullandığı kadarı taklit edilir. Veritabanı gerekmez.
 const { test } = require('node:test');
 const assert = require('node:assert');

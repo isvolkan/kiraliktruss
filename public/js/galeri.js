@@ -1,4 +1,4 @@
-// [coklu-foto] Çalışma sayfası galerisi: küçük resme (ya da kapağa) tıklayınca yerel <dialog> ışık kutusu o fotoğrafta açılır.
+// Çalışma sayfası galerisi: küçük resme (ya da kapağa) tıklayınca yerel <dialog> ışık kutusu o fotoğrafta açılır.
 // Fotoğraflar yatay kaydırmalı şeritte (CSS scroll-snap): telefonda parmakla kaydırılır; oklar ve ← → tuşları geçer, Esc kapatır
 // (dialog'un kendi davranışı). Tam boy resimler yalnız gösterilen ve komşuları için istenir. JS yoksa bağlantılar resmi açar.
 (function () {

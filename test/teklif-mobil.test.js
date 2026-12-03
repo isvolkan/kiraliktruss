@@ -1,4 +1,4 @@
-// Teklif formu, telefon tarayıcıları (2026-12 mobil denetimi; Playwright WebKit/iPhone + Chromium/Android ile bulundu):
+// Teklif formu, telefon tarayıcıları (WebKit/iPhone + Chromium/Android):
 // - iOS Safari'de "Kurulum tarihi" kutusunda Türkçe yazı ile tarayıcının kendi tarih yazısı üst üste biniyordu
 //   (iOS yazıyı ::-webkit-date-and-time-value içinde çizer; yalnız ::-webkit-datetime-edit gizleniyordu).
 // - 320 px'te tarih yazısı takvim simgesinin altına giriyordu.

@@ -1,4 +1,4 @@
-<%_ /* Ana sayfa açılışı (hero, taslak C "gece kurulumu"). anasayfa.ejs ve yönetim önizlemesi (routes/yonetim-onizleme.js) kullanır. Her sahnenin fotoğrafı ve künyesi yönetimden seçilebilir (Vitrin · Açılış; heroFotolar: dolu yuvalar [{ yuva, x, id, v, musteri, etkinlik, sehir, yil }], lib/vitrin.js); boş yuva aşağıdaki hazır fotoğraf (public/img/hero; taslak-c'den) ve metniyle çizilir. Düğme / başlık kelimesi ve teklif türü sahneye bağlıdır, değişmez. Sahne listesi lib/vitrin.js YUVALAR ile aynı sıradadır. "Ne için?" seçimi başlığı, fotoğrafı, künyeyi, "Teklif iste" bağlantısındaki etkinlik türünü ve satır içi teklif formundaki "Ne için" seçimini değiştirir (public/js/site.js heroSecici). "Teklif iste" JS varken yerinde tek satırlık 3 soruluk forma açılır (public/js/site.js heroTeklif; stil: site.css .hero-teklif); form GET /teklif'e gider ve teklif sayfasını önceden doldurur, JS yoksa düğme doğrudan /teklif bağlantısıdır. Değişkenler: firma, planlayiciAcik, turler (etkinlik türleri; yoksa sahnelerin türleri), bugun (YYYY-AA-GG; yoksa İstanbul'un bugünü). */ -%>
+<%_ /* Ana sayfa açılışı (hero, "gece kurulumu"). anasayfa.ejs ve yönetim önizlemesi (routes/yonetim-onizleme.js) kullanır. Her sahnenin fotoğrafı ve künyesi yönetimden seçilebilir (Vitrin · Açılış; heroFotolar: dolu yuvalar [{ yuva, x, id, v, musteri, etkinlik, sehir, yil }], lib/vitrin.js); boş yuva aşağıdaki hazır fotoğraf (public/img/hero) ve metniyle çizilir. Düğme / başlık kelimesi ve teklif türü sahneye bağlıdır, değişmez. Sahne listesi lib/vitrin.js YUVALAR ile aynı sıradadır. "Ne için?" seçimi başlığı, fotoğrafı, künyeyi, "Teklif iste" bağlantısındaki etkinlik türünü ve satır içi teklif formundaki "Ne için" seçimini değiştirir (public/js/site.js heroSecici). "Teklif iste" JS varken yerinde tek satırlık 3 soruluk forma açılır (public/js/site.js heroTeklif; stil: site.css .hero-teklif); form GET /teklif'e gider ve teklif sayfasını önceden doldurur, JS yoksa düğme doğrudan /teklif bağlantısıdır. Değişkenler: firma, planlayiciAcik, turler (etkinlik türleri; yoksa sahnelerin türleri), bugun (YYYY-AA-GG; yoksa İstanbul'un bugünü). */ -%>
 <%
   const varsayilan = 'etkinlik';
   // k: anahtar, kelime: düğme ve başlık, tur: teklif formundaki etkinlik türü (validators ETKINLIK_TURLERI), x: fotoğrafın yatay odağı
@@ -80,7 +80,7 @@
       </div>
       <p class="hero-ara">ya da arayın: <a href="tel:<%= firma.telefonLink %>"><%= firma.telefon %></a></p>
     </div>
-    <% if (locals.planlayiciAcik) { /* [planlayici] ikincil bağlantı: ana CTA'nın altında */ %>
+    <% if (locals.planlayiciAcik) { /* ikincil bağlantı: ana CTA'nın altında */ %>
     <p class="hero-planla"><a href="/planla">Kurulumunu planla</a> <span>metretülü ve parça listesini kendiniz görün</span></p>
     <% } %>
 

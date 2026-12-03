@@ -2,7 +2,7 @@
 <%- include('parca/bas', {
   aciklama: 'Etkinliğiniz için proje bazlı alüminyum truss kiralama teklifi isteyin. Fuar, stand, kongre, konser ve tanıtım kurulumları.',
 }) %>
-<%# [planlayici] plan çizimi ve plan kartı stilleri; sayfanın kendi stilleri teklif.css %><link rel="stylesheet" href="<%= varlikAdres('/css/planla.css') %>">
+<%# plan çizimi ve plan kartı stilleri; sayfanın kendi stilleri teklif.css %><link rel="stylesheet" href="<%= varlikAdres('/css/planla.css') %>">
 <link rel="stylesheet" href="<%= varlikAdres('/css/teklif.css') %>">
 <%
   const d = deger || {};
@@ -24,7 +24,7 @@
   const hataSatiri = (ad) => h[ad] ? `<p class="alan-hata" id="${ad}-hata" aria-live="polite">${kac(h[ad])}</p>` : '';
   const hataSinif = (ad) => (h[ad] ? ' hatali' : '');
 
-  // [planlayici] Planlayıcıdan gelindiyse (routes/planla.js res.locals.plan): ilk açılışta metretül, gün ve mesaj plandan dolar
+  // Planlayıcıdan gelindiyse (routes/planla.js res.locals.plan): ilk açılışta metretül, gün ve mesaj plandan dolar
   const plan = locals.plan || null;
   const refIs = locals.refIs || null;
   const PH = locals.planlaHesap;
@@ -35,7 +35,7 @@
       + (!plan.boyTanimsiz && plan.parcalar.length ? ' Parçalar: ' + PH.parcaYazi(plan.parcalar) + '.' : '');
   }
   const mm = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
-  // Planlayıcının dört kalıbı varsayılan ölçüleriyle: metretül bilinmiyorsa yakın olanı seçilir (plan varken gösterilmez).
+  // Planlayıcının dört kalıbı (daire hariç) varsayılan ölçüleriyle: metretül bilinmiyorsa yakın olanı seçilir (plan varken gösterilmez).
   // Yönetimde kapatılan kalıp burada da görünmez (routes/planla.js planlaKaliplar).
   const acikKaliplar = locals.planlaKaliplar || ['kale', 'cerceve', 'sahne', 'duz'];
   const onayarlar = (locals.planlayiciAcik && PH && !plan) ? ['kale', 'cerceve', 'sahne', 'duz'].filter((k) => acikKaliplar.includes(k)).map((k) => {
@@ -219,7 +219,7 @@
             <input id="web_sitesi" name="web_sitesi" tabindex="-1" autocomplete="off">
           </div>
 
-          <%# [planlayici] Plan kimliği teklif kaydına bağlanır (lib/planlayici.js teklifeBagla) %>
+          <%# Plan kimliği teklif kaydına bağlanır (lib/planlayici.js teklifeBagla) %>
           <% if (plan) { %><input type="hidden" name="plan_id" value="<%= plan.id %>"><% } %>
           <%# Hata sonrası yeniden çizimde örnek iş kartı kaybolmasın %>
           <% if (refIs) { %><input type="hidden" name="ref_id" value="<%= refIs.id %>"><% } %>

@@ -63,7 +63,7 @@
       </div>
       <%- include('parca/harita', { hr, filtre, toplamCalisma }) %>
 
-      <%# Filtre (taslak 5, docs/ai/tasarim/calismalar-filtre-OZET.md): açıkta, kutusuz. Tür = dev dar kelimeler (adet üst simge),
+      <%# Filtre: açıkta, kutusuz. Tür = dev dar kelimeler (adet üst simge),
           yıl = truss kirişi (her yıl bir düğüm, çubuk boyu o yılın gerçek iş sayısı), il = harita şeridiyle aynı süzgeç, arama.
           Tür ve yıl bağlantıdır (JS gerekmez); il ve arama GET formu. Süzme sunucuda. %>
       <form class="suzgec kiris" id="suzgec" method="get" action="/calismalar#suzgec" data-suzgec aria-labelledby="suzgec-baslik">
@@ -80,7 +80,7 @@
           <button class="ks-dugme" type="button" aria-controls="suzgec-icerik" aria-expanded="true" data-suzgec-dugme><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 3.5h12M4.5 8h7M7 12.5h2"/></svg><span data-suzgec-dugme-yazi>Filtreyi gizle</span></button>
         </div>
 
-        <%# Katlanan gövde: D-18 ızgara katlanması (grid-template-rows 0fr↔1fr) + G-01 perde (clip-path), calismalar.css. Kapalıyken yalnız üst satır görünür. %>
+        <%# Katlanan gövde: ızgara katlanması (grid-template-rows 0fr↔1fr) + perde (clip-path), calismalar.css. Kapalıyken yalnız üst satır görünür. %>
         <div class="ks-sar" id="suzgec-icerik" data-suzgec-sar>
         <div class="ks-ic">
 
