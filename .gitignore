@@ -35,26 +35,12 @@ tasarim-taslagi*/
 # Emülatör/ekran deneme çıktıları (geliştirme)
 dev/emu/
 
-# Öneri haritası (≈1,2 GB, git dışında)
-docs/oneri-haritasi/
+# Yerel çalışma malzemesi (diskte kalan görüntüler, raporlar) — public repoya girmesin
+/docs/
 
-# Yerel denetim/tasarım ekran görüntüleri — public repoya girmesin (2026-12-02 kararı)
-docs/denetim-t7/
-docs/taslak3-ekran/
-docs/taslak4-ekran/
-docs/ai/karsilastirma/
-
-# Güvenlik taraması raporları ve yedekleri (2026-12-02) — public repoya girmesin
-docs/guvenlik/
+# Güvenlik taraması raporları ve yedekleri — public repoya girmesin
 CLAUDE-SECURITY-*/
 
-# Canlıya taşıma (tasi.sh): yerel çalışma malzemesi public repoya girmesin
-docs/ai/
-docs/db-geri-al/
-docs/elestiri-raporu/
-docs/tasarim-raporu/
-docs/yonetim-elestiri/
-docs/yonetim-tasarim/
 .claude/settings.local.json
 .claude/*.yedek*
 

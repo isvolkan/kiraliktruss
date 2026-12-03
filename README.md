@@ -7,7 +7,7 @@ Müşteri: **Kiralık Truss** (Hakan Bey, Beylikdüzü / İstanbul). Eski site: 
 
 - **GitHub:** https://github.com/isvolkan/kiraliktruss
 - **Canlı site:** https://kiraliktruss.onrender.com (ücretsiz sunucu uyuyabilir; ilk açılış yaklaşık 1 dakika sürebilir)
-- **Müşteri brief'i ve kanıtı:** teslim ZIP'inde `belgeler/brief/` (kişisel veri içerdiği için repoda yoktur)
+- **Müşteri brief'i ve kanıtı:** teslim ZIP'inde `brief` klasöründe (kişisel veri içerdiği için repoda yoktur)
 
 Brief: 14 Kasım 2026'da Hakan Bey'le telefonda görüşüldü. Eski sitenin iskeleti korunarak modernleştirilmesi ve mevcut bilgi ve fotoğraflarla ilerlenmesi istendi. 16 Kasım'da WhatsApp'tan onaylandı.
 
@@ -24,20 +24,7 @@ Brief: 14 Kasım 2026'da Hakan Bey'le telefonda görüşüldü. Eski sitenin isk
 | Arama motoru ayarı yok | canonical, Open Graph, JSON-LD, `robots.txt`, `sitemap.xml` |
 | — | 3D Truss Planlayıcı (`/planla`): ölçüden metretül hesabı, plan teklife eklenir |
 
-## Tasarım süreci (v1→v6)
-
-| Sürüm | Ana fikir | Görüntü | Kod |
-|---|---|---|---|
-| v1 | Koyu "gece sahnesi" zemini, tek vurgu logo mavisi | [v1](docs/surumler/v1.jpg) | [arsiv/views/kok/](arsiv/views/kok/) |
-| v2 | Açık ızgaralı "teknik çizim kâğıdı", tek turuncu vurgu | [v2](docs/surumler/v2.jpg) | [arsiv/views/v2/](arsiv/views/v2/) |
-| v3 | v2'nin çizim kimliği + v1'in büyük gerçek fotoğrafı | [v3](docs/surumler/v3.jpg) | [arsiv/views/v3/](arsiv/views/v3/) |
-| v4 | Site bir proje paftası gibi okunur (teknik çizim kâğıdı) | [v4](docs/surumler/v4.jpg) | [arsiv/views/v4/](arsiv/views/v4/) |
-| v5 | "Yön tabelası": düz renk levhalar, dar iri harfler, oklar | [v5](docs/surumler/v5.jpg) | [arsiv/views/v5/](arsiv/views/v5/) |
-| v6 | v5'in devamı, firmanın gerçek logosuyla (**seçilen**) | [v6](docs/surumler/v6.jpg) | [views/](views/), [public/](public/) |
-
-Sürümler aynı veritabanıyla yan yana çalıştırılıp karşılaştırıldı. v5'in açılışı beğenildi ve v6 onun üzerine kuruldu.
-v6 köke alındı; `/v2` … `/v6` adresleri öneksiz karşılığına 301 ile yönlenir.
-Eski sürümlerin kodu [arsiv/](arsiv/README.md) klasöründedir ve çalıştırılmaz. Diğer görüntüler: [docs/](docs/README.md).
+Tasarım süreci (v1→v6), yapay zekâ kullanımı ve müşteri brief'i teslim ZIP'inde ayrı klasörlerdedir.
 
 ## Yönerge şartları ve teslim içeriği
 
@@ -50,9 +37,8 @@ Eski sürümlerin kodu [arsiv/](arsiv/README.md) klasöründedir ve çalıştır
 - **Ek değer:** oturum açma, CSRF koruması, istek sınırı, bal küpü, güvenlik başlıkları, e-posta bildirimi, SEO
 - **Örnek veri:** `db/seed.js` ve `veri/` (eski siteden derlenen 96 proje ve fotoğraf)
 - **Bağımlılık ve yapılandırma:** `package.json`, `package-lock.json`, `.env.example`, `render.yaml`
-- **Yapay zekâ kullanımı:** [belgeler/yapay-zeka-kullanimi.md](belgeler/yapay-zeka-kullanimi.md)
-- **ZIP'te:** kaynak kod, şema ve göçler, örnek veri, yapılandırma, `arsiv/` (v1–v5 kodu), `docs/surumler/` (v1–v6 görüntüleri), `belgeler/brief/`
-- **ZIP'te olmayanlar:** `node_modules/`, `.env`, `.git/`; `docs/` altındaki ara tur görüntüleri (yalnız GitHub'da)
+- **ZIP'te:** `web-proje` klasöründe bu repo (kaynak kod, şema ve göçler, örnek veri, yapılandırma); yanında ayrı klasörlerde brief, belgeler ve tasarım arşivi
+- **ZIP'te olmayanlar:** `node_modules/`, `.env`, `.git/`
 
 ## Yönetim paneli ve öne çıkan özellikler
 
@@ -76,9 +62,7 @@ views/              EJS şablonları
 public/             CSS, JavaScript, yazı tipleri, görseller
 scripts/, test/     Yardımcı betikler ve testler (node:test + supertest)
 dev/                Geliştirme yardımcısı (otomatik yenileme)
-veri/               Eski siteden alınan proje listesi, fotoğraflar, düzeltme notları
-belgeler/           Yapay zekâ kullanım kaydı (ZIP'te ayrıca brief/)
-arsiv/, docs/       Eski tasarım sürümleri ve ekran görüntüleri
+veri/               Eski siteden alınan proje listesi ve fotoğraflar (örnek veri)
 ```
 
 ## Kurulum ve çalıştırma

@@ -1,5 +1,5 @@
 // Eski sitedeki proje başlıklarını ("Ermaksan - Konya Metal 2017") alanlara ayırır.
-// Başlıkla dosya adı çeliştiğinde düzeltmeler aşağıdaki DUZELTMELER tablosunda; hepsi veri/duzeltmeler.md'de listeli.
+// Başlıkla dosya adı çeliştiğinde düzeltmeler aşağıdaki DUZELTMELER tablosunda; hepsi düzeltme notunda listeli (teslim ZIP'i, duzeltmeler.md).
 
 const SEHIRLER = ['İstanbul', 'Uludağ', 'Çukurova', 'Bursa', 'Çorlu', 'İzmir', 'Konya', 'Adana', 'Türkmenistan'];
 
